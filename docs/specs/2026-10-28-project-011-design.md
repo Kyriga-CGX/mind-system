@@ -14,7 +14,7 @@ Riferimento visivo dichiarato: il template Pane (Code and Chill), per il guscio 
 
 ## Non obiettivi della v1
 
-Esposizione su internet, autenticazione multiutente, board kanban, calendario, team, insights, CRUD dei progetti, scrittura nei file di progetto, sync bidirezionale, modello locale per dedurre azioni, notifiche push native.
+Esposizione su internet, login e form di autenticazione (il modello dei ruoli invece c'e', vedi "Ruoli e permessi"), board kanban, calendario, team, insights, CRUD dei progetti, scrittura nei file di progetto, sync bidirezionale, modello locale per dedurre azioni, notifiche push native.
 
 ## Architettura
 
@@ -55,12 +55,29 @@ Database dedicato sul motore condiviso. Quattro tabelle, tutte append-only trann
 |---|---|---|
 | `snapshot` | `id`, `generated_at`, `publisher_version`, `item_count`, `payload_hash` | una riga per push riuscito |
 | `item` | `snapshot_id`, `item_id`, `kind`, `project`, `title`, `detail`, `status`, `age_days`, `score`, `reasons jsonb`, `sources jsonb` | le voci di quello snapshot |
-| `action` | `item_id`, `action`, `until`, `created_at` | fatto, rimanda, fissa. Append-only: l'ultima vince |
-| `run` | `started_at`, `finished_at`, `ok`, `item_count`, `error` | log di ogni esecuzione del publisher |
+| `action` | `item_id`, `actor`, `action`, `until`, `created_at` | fatto, rimanda, fissa, con chi l'ha fatto. Append-only: l'ultima vince |
+| `run` | `started_at`, `finished_at`, `ok`, `item_count`, `error`, `triggered_by` | log di ogni esecuzione del publisher e di chi l'ha forzata |
 
 "Loggare" è coperto da `run` (esecuzioni, errori, durata) e da `action` (cosa hai fatto e quando). La freschezza della coda si legge da `max(run.finished_at) where ok`, non da un file.
 
 Niente ORM: SQL esplicito con `pg`, migrazioni come file `.sql` numerati applicati da uno script. Drizzle resta una scelta di Nemvy, non un obbligo qui.
+
+## Ruoli e permessi
+
+I ruoli sono quelli gia in uso in `cloud-gx-aios`: `admin`, `operator`, `viewer`. Project-011 non inventa un secondo modello di identita.
+
+| Azione | admin | operator | viewer |
+|---|---|---|---|
+| Vedere coda, fonti e motivi | si | si | si |
+| `POST /api/state` (fatto, rimanda, fissa) | si | si | no |
+| Forzare un push del publisher | si | no | no |
+| Potare lo storico, cambiare configurazione | si | no | no |
+| `POST /api/publish` | token macchina, non un ruolo umano | | |
+
+- Ogni riga di `action` porta `actor`: id utente, oppure `machine` per il publisher. Ogni riga di `run` porta `triggered_by`: `publisher` o `admin:<id>`.
+- In v1 l'identita e uno **stub**: un unico resolver che restituisce `{ id: 'local', role: 'admin' }`. Il permesso e applicato dallo stesso middleware che domani leggera il JWT di AIOS, quindi la matrice non cambia quando arriva il login.
+- Quando si espone: il resolver verifica il JWT emesso da `cloud-gx-aios` (stesso segreto, tabella `users` esistente, ruoli `admin`, `operator`, `viewer`). Nessuna tabella utenti duplicata.
+- Questa e struttura, non sicurezza: in locale chiunque sulla LAN puo chiamare l'API. Diventa protezione solo con l'identita.
 
 ## Fonti e regole di estrazione
 
@@ -156,6 +173,7 @@ Questa fase è **solo rete locale**: nessuna esposizione su internet, nessun TLS
 - Il server ascolta su `127.0.0.1` e viene reso raggiungibile in LAN solo dal firewall per la porta 4174, non da `0.0.0.0`.
 - CSP restrittiva, nessuna risorsa esterna, nessun font remoto, `X-Robots-Tag: noindex`.
 - Payload costruito per lista bianca, `--dry-run` obbligatorio prima dell'accensione.
+- Permessi applicati da un unico middleware, con identita risolta in un punto solo: quando si espone si cambia il resolver, non i controller.
 
 Rischi noti dell'ambiente, da non peggiorare: i Postgres delle istanze AMP ascoltano su `0.0.0.0` sulle porte 5432-5436 e le password compaiono in `ps aux`. Il database del progetto non deve aggiungere un'altra porta esposta, e il ruolo dedicato non deve poter leggere `atrium`.
 
@@ -182,7 +200,7 @@ Verifica end-to-end: publisher in `--dry-run`, poi push reale in LAN, poi `GET /
 
 1. Database: database e ruolo dedicati sul motore `Dashboard01`, migrazioni iniziali, script di applicazione.
 2. Publisher: raccolta, estrazione, redazione, schema, `--dry-run`, test (TDD).
-3. Web app: API, validazione, scrittura snapshot, coda, dettaglio, azioni.
+3. Web app: API, validazione, scrittura snapshot, permessi con stub e test di permesso, coda, dettaglio, azioni.
 4. Design: `frontend-design`, `design-system` (`DESIGN.md`), `motion` per isola e transizioni.
 5. Layout telefono, isola con timer, installazione sulla home screen.
 6. Verifica end-to-end, documentazione, memoria.
