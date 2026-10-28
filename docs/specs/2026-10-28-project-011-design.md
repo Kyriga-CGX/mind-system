@@ -64,20 +64,20 @@ Niente ORM: SQL esplicito con `pg`, migrazioni come file `.sql` numerati applica
 
 ## Ruoli e permessi
 
-I ruoli sono quelli gia in uso in `cloud-gx-aios`: `admin`, `operator`, `viewer`. Project-011 non inventa un secondo modello di identita.
+I ruoli sono quelli già in uso in `cloud-gx-aios`: `admin`, `operator`, `viewer`. Project-011 non inventa un secondo modello di identità.
 
 | Azione | admin | operator | viewer |
 |---|---|---|---|
-| Vedere coda, fonti e motivi | si | si | si |
-| `POST /api/state` (fatto, rimanda, fissa) | si | si | no |
-| Forzare un push del publisher | si | no | no |
-| Potare lo storico, cambiare configurazione | si | no | no |
+| Vedere coda, fonti e motivi | sì | sì | sì |
+| `POST /api/state` (fatto, rimanda, fissa) | sì | sì | no |
+| Forzare un push del publisher | sì | no | no |
+| Potare lo storico, cambiare configurazione | sì | no | no |
 | `POST /api/publish` | token macchina, non un ruolo umano | | |
 
 - Ogni riga di `action` porta `actor`: id utente, oppure `machine` per il publisher. Ogni riga di `run` porta `triggered_by`: `publisher` o `admin:<id>`.
-- In v1 l'identita e uno **stub**: un unico resolver che restituisce `{ id: 'local', role: 'admin' }`. Il permesso e applicato dallo stesso middleware che domani leggera il JWT di AIOS, quindi la matrice non cambia quando arriva il login.
+- In v1 l'identità è uno **stub**: un unico resolver che restituisce `{ id: 'local', role: 'admin' }`. Il permesso è applicato dallo stesso middleware che domani leggerà il JWT di AIOS, quindi la matrice non cambia quando arriva il login.
 - Quando si espone: il resolver verifica il JWT emesso da `cloud-gx-aios` (stesso segreto, tabella `users` esistente, ruoli `admin`, `operator`, `viewer`). Nessuna tabella utenti duplicata.
-- Questa e struttura, non sicurezza: in locale chiunque sulla LAN puo chiamare l'API. Diventa protezione solo con l'identita.
+- Questa è struttura, non sicurezza: in locale chiunque sulla LAN può chiamare l'API. Diventa protezione solo con l'identità.
 
 ## Fonti e regole di estrazione
 
@@ -173,7 +173,7 @@ Questa fase è **solo rete locale**: nessuna esposizione su internet, nessun TLS
 - Il server ascolta su `127.0.0.1` e viene reso raggiungibile in LAN solo dal firewall per la porta 4174, non da `0.0.0.0`.
 - CSP restrittiva, nessuna risorsa esterna, nessun font remoto, `X-Robots-Tag: noindex`.
 - Payload costruito per lista bianca, `--dry-run` obbligatorio prima dell'accensione.
-- Permessi applicati da un unico middleware, con identita risolta in un punto solo: quando si espone si cambia il resolver, non i controller.
+- Permessi applicati da un unico middleware, con identità risolta in un punto solo: quando si espone si cambia il resolver, non i controller.
 
 Rischi noti dell'ambiente, da non peggiorare: i Postgres delle istanze AMP ascoltano su `0.0.0.0` sulle porte 5432-5436 e le password compaiono in `ps aux`. Il database del progetto non deve aggiungere un'altra porta esposta, e il ruolo dedicato non deve poter leggere `atrium`.
 
