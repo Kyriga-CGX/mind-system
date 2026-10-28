@@ -1,8 +1,8 @@
 # Project-011 - coda di lavoro personale
 
 Data: 2026-10-28
-Stato: bozza per review
-Nome: provvisorio (Project-011), naming definitivo rimandato. Vedi Decisioni aperte.
+Stato: bozza per review (rev. 2: Postgres condiviso con Nemvy, esercizio locale)
+Nome: provvisorio (Project-011), naming e hostname rimandati. Vedi Decisioni aperte.
 
 ## Problema
 
@@ -14,38 +14,53 @@ Riferimento visivo dichiarato: il template Pane (Code and Chill), per il guscio 
 
 ## Non obiettivi della v1
 
-Board kanban, calendario, team, insights, CRUD dei progetti, scrittura nei file di progetto, sync bidirezionale, modello locale per dedurre azioni, multiuser, notifiche push native.
+Esposizione su internet, autenticazione multiutente, board kanban, calendario, team, insights, CRUD dei progetti, scrittura nei file di progetto, sync bidirezionale, modello locale per dedurre azioni, notifiche push native.
 
 ## Architettura
 
-Due pezzi, un confine.
+Tre pezzi, due confini.
 
 ```
-PC (Windows)                          steam (Ubuntu 22.04, 192.168.50.80)
-+-----------------------+             +-------------------------------------+
-| publisher (Node)      |  POST TLS   | nginx -> web container (127.0.0.1)  |
-| legge i file, redige, | ----------> | /api/publish  (service token CF)    |
-| valida, invia         |             | /api/queue    (Access)              |
-+-----------------------+             | /api/state    (Access)              |
-                                      | queue.json + state.json             |
-                                      +-------------------------------------+
-                                                    ^  cloudflared tunnel
-                                                    |  Cloudflare Access (OTP)
-                                              browser (PC, telefono)
+PC (Windows)                       steam (Ubuntu 22.04, 192.168.50.80)
++-----------------------+          +--------------------------------------+
+| publisher (Node)      |  POST    | web app (Node) 127.0.0.1:4174        |
+| legge i file, redige, | -------> | /api/publish   (token)               |
+| valida, invia         |  LAN     | /api/queue, /api/state               |
++-----------------------+          +------------------+-------------------+
+                                                      | pg (rete locale)
+                                                      v
+                                   Postgres AMP Dashboard01 :5434
+                                   database dedicato, ruolo dedicato
 ```
 
-- **Publisher**: Node, zero dipendenze, avviato da Task Scheduler ogni 15 minuti o a mano. Non espone porte.
-- **Host**: container Docker sul server `steam`, in ascolto solo su loopback, nginx davanti, `cloudflared` come tunnel, Cloudflare Access con OTP via email sul hostname pubblico.
-- **Storage**: due file JSON con scrittura atomica (tmp + rename), niente database. Postgres c'è ma una tabella per una riga sola è manutenzione senza guadagno.
-- **Frontend**: HTML, CSS, TypeScript compilato con esbuild, nessun framework. Manifest e service worker per l'installazione (PWA). Nessuna risorsa da CDN o font remoti.
+- **Publisher**: Node sul PC, zero dipendenze, avviato da Task Scheduler ogni 15 minuti o a mano. Non espone porte e non conosce il database.
+- **Web app**: Node su `steam`, in ascolto su `127.0.0.1:4174` per ora, raggiunta dal PC e dal telefono in LAN. Nessun nginx, nessun TLS in questa fase.
+- **Postgres**: lo stesso motore che usa Nemvy (istanza AMP `Dashboard01`, `192.168.50.80:5434`), con **database e ruolo dedicati**. Il server è l'unico client del database.
+- **Frontend**: HTML, CSS, TypeScript compilato con esbuild, nessun framework. Nel servizio Node, niente build separata in v1.
 
 ## Flusso dati
 
 1. Il publisher raccoglie le fonti, normalizza in item, redige, valida contro lo schema, invia.
-2. La webapp legge `GET /api/queue` e `GET /api/state`, unisce per id, ordina, rende.
-3. Le azioni dell'utente vanno a `POST /api/state` con `{id, action, until?}` dove `action` è `done`, `snooze`, `pin`.
+2. La web app valida di nuovo, scrive uno snapshot in Postgres, risponde 200.
+3. Il browser legge `GET /api/queue` e `GET /api/state`, unisce per id, ordina, rende.
+4. Le azioni dell'utente vanno a `POST /api/state` con `{id, action, until?}`, dove `action` è `done`, `snooze`, `pin`.
 
-Il publisher non conosce lo stato dell'utente. La webapp non conosce i file. L'unico contratto è lo schema del payload.
+Il publisher non conosce né il database né lo stato dell'utente. La web app non conosce i file. L'unico contratto è lo schema del payload.
+
+## Persistenza
+
+Database dedicato sul motore condiviso. Quattro tabelle, tutte append-only tranne l'ultimo stato.
+
+| Tabella | Colonne | Scopo |
+|---|---|---|
+| `snapshot` | `id`, `generated_at`, `publisher_version`, `item_count`, `payload_hash` | una riga per push riuscito |
+| `item` | `snapshot_id`, `item_id`, `kind`, `project`, `title`, `detail`, `status`, `age_days`, `score`, `reasons jsonb`, `sources jsonb` | le voci di quello snapshot |
+| `action` | `item_id`, `action`, `until`, `created_at` | fatto, rimanda, fissa. Append-only: l'ultima vince |
+| `run` | `started_at`, `finished_at`, `ok`, `item_count`, `error` | log di ogni esecuzione del publisher |
+
+"Loggare" è coperto da `run` (esecuzioni, errori, durata) e da `action` (cosa hai fatto e quando). La freschezza della coda si legge da `max(run.finished_at) where ok`, non da un file.
+
+Niente ORM: SQL esplicito con `pg`, migrazioni come file `.sql` numerati applicati da uno script. Drizzle resta una scelta di Nemvy, non un obbligo qui.
 
 ## Fonti e regole di estrazione
 
@@ -127,25 +142,26 @@ Isola in alto: timer focus da 25 minuti legato alla voce in lavorazione, e compa
 
 Telefono: stessa coda a tutta larghezza, isola come sheet in basso.
 
-Stati che l'interfaccia deve gestire esplicitamente: coda vuota (con istruzione per avviare il publisher), dati vecchi (ultimo push più vecchio di 2 ore, mostrato in evidenza), errore di rete, sessione scaduta.
+Stati che l'interfaccia deve gestire esplicitamente: coda vuota (con istruzione per avviare il publisher), dati vecchi (ultimo `run` riuscito più vecchio di 2 ore, mostrato in evidenza), errore di rete, database non raggiungibile.
 
 Token visivi, tipografia e motion: fase di design successiva (`frontend-design` per la direzione, `design-system` per i token e `DESIGN.md`, `motion` solo per isola e passaggi di stato).
 
 ## Sicurezza
 
-Asset: la coda e ciò che rivela del lavoro in corso. Avversario: scanner che trovano il hostname, browser o telefono compromesso, token finito in un log. Danno: nomi di progetti e attività, non credenziali.
+Questa fase è **solo rete locale**: nessuna esposizione su internet, nessun TLS, nessuna autenticazione utente. Le decisioni che rendono possibile esporla senza rifare l'app vanno prese ora.
 
-- TLS obbligatorio, HSTS, `noindex` e header `X-Robots-Tag`.
-- Cloudflare Access (OTP email) su tutto tranne `/api/publish`.
-- Service token separato per il publisher, ruotabile in un comando, mai nel repo: variabile d'ambiente o credenziale Windows.
-- CSP restrittiva, nessuna risorsa esterna, nessun font remoto.
-- Rate limit nginx su `/api/publish`.
+- Il publisher usa un token già dal primo giorno, anche in LAN: evita scritture accidentali da altri dispositivi.
+- Credenziali del database solo sul server, mai sul PC, mai nel repository, mai in chat.
+- Ruolo Postgres dedicato con permessi limitati al proprio database: `SELECT`, `INSERT` sulle tabelle del progetto, nessun accesso a `atrium`.
+- Il server ascolta su `127.0.0.1` e viene reso raggiungibile in LAN solo dal firewall per la porta 4174, non da `0.0.0.0`.
+- CSP restrittiva, nessuna risorsa esterna, nessun font remoto, `X-Robots-Tag: noindex`.
 - Payload costruito per lista bianca, `--dry-run` obbligatorio prima dell'accensione.
-- Verifica: `curl` senza token deve dare 403, con token sbagliato 401, con token giusto 200 e schema valido.
+
+Rischi noti dell'ambiente, da non peggiorare: i Postgres delle istanze AMP ascoltano su `0.0.0.0` sulle porte 5432-5436 e le password compaiono in `ps aux`. Il database del progetto non deve aggiungere un'altra porta esposta, e il ruolo dedicato non deve poter leggere `atrium`.
 
 ## Test
 
-Si testano estrattore e redattore, non la UI.
+Si testano estrattore, redattore e validatore, non la UI.
 
 Fixture: schede di sessione finte, `state.json` finti, repo git temporaneo, barra finta, `skills-used.json` finto.
 
@@ -158,17 +174,20 @@ Casi obbligatori:
 5. `state.json` malformato: la fonte viene saltata, il resto del payload si costruisce.
 6. Progetto senza `.mind`, senza piani e senza modifiche: produce solo un item `ferme` con l'età.
 7. Payload conforme allo schema: validazione con lo stesso validator usato in ricezione.
+8. Migrazione applicata due volte: nessun errore, nessun dato duplicato.
 
-Verifica end-to-end: publisher in `--dry-run`, poi push reale, poi `GET /api/queue` dal telefono, poi un'azione di rimando che sopravvive al push successivo.
+Verifica end-to-end: publisher in `--dry-run`, poi push reale in LAN, poi `GET /api/queue` dal telefono, poi un'azione di rimando che sopravvive al push successivo.
 
 ## Fasi
 
-1. Infra: verifica come è esposta `nemvy.cloud-gx.net` (tunnel o porta), `cloudflared` su `steam`, vhost nginx, Access sul nuovo hostname.
+1. Database: database e ruolo dedicati sul motore `Dashboard01`, migrazioni iniziali, script di applicazione.
 2. Publisher: raccolta, estrazione, redazione, schema, `--dry-run`, test (TDD).
-3. Webapp: shell, coda, dettaglio, azioni, stato.
+3. Web app: API, validazione, scrittura snapshot, coda, dettaglio, azioni.
 4. Design: `frontend-design`, `design-system` (`DESIGN.md`), `motion` per isola e transizioni.
-5. PWA, layout telefono, isola con timer.
+5. Layout telefono, isola con timer, installazione sulla home screen.
 6. Verifica end-to-end, documentazione, memoria.
+
+Fuori da queste fasi: nginx, TLS, autenticazione, esposizione pubblica. Diventano il progetto successivo quando il nome è deciso.
 
 ## Criteri "fatto bene"
 
@@ -178,6 +197,6 @@ Verifica end-to-end: publisher in `--dry-run`, poi push reale, poi `GET /api/que
 
 ## Decisioni aperte
 
-- **Nome definitivo e hostname.** Placeholder: Project-011, hostname provvisorio `project-011.cloud-gx.net`. Candidati proposti e non scelti: `coda`, `bandolo`, `adesso`.
-- **Esposizione attuale di nemvy**: la verifica dal PC mostra `200`, `server: nginx/1.18.0 (Ubuntu)` e nessun header `cf-ray`, quindi oggi non passa dal proxy Cloudflare. Da confermare su `steam` prima di configurare Access.
-- **Radice dei progetti**: oggi `F:\OpenCode Project`. Se in futuro cambia, è una riga di configurazione, non un refactor.
+- **Nome definitivo e hostname.** Placeholder: Project-011. Candidati proposti e non scelti: `coda`, `bandolo`, `adesso`. L'hostname pubblico si decide insieme al nome, e con esso nginx, TLS e autenticazione.
+- **Esposizione attuale di `nemvy`**: DNS su No-IP, record A verso l'IP pubblico, porte 80 e 443 inoltrate. Resta così finché non si decide la migrazione a Cloudflare, che è un progetto separato con rollback.
+- **Radice dei progetti**: oggi `F:\OpenCode Project`. Se cambia, è una riga di configurazione, non un refactor.
