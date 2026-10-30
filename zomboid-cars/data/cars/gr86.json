@@ -1,19 +1,39 @@
-{
-  "key": "gr86",
-  "name": "Toyota GR86 (ZN8)",
-  "display_name": "GR86",
-  "mod_id": "CloudGXAutoShow",
-  "model": "CloudGX_GT86",
-  "dims_real": { "length": 4.265, "width": 1.775, "height": 1.31 },
-  "wheelbase": 2.575,
-  "mass_real": 1275,
-  "cv": 234,
-  "mass_pz": 986,
-  "engine_force": 4366,
-  "max_speed_target_kmh": 150,
-  "zero_hundred_target_s": 8.5,
-  "seats": 4,
-  "forward_axis": "-Y (da verificare in gioco)",
-  "panels": {},
-  "wheels": {}
+﻿{
+    "key":  "gr86",
+    "name":  "Toyota GR86 (ZN8)",
+    "display_name":  "GR86",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_GT86",
+    "dims_real":  {
+                      "length":  4.265,
+                      "width":  1.775,
+                      "height":  1.31
+                  },
+    "wheelbase":  2.575,
+    "mass_real":  1275,
+    "cv":  234,
+    "mass_pz":  986,
+    "engine_force":  4366,
+    "max_speed_target_kmh":  150,
+    "zero_hundred_target_s":  8.5,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+                   "axle_a_y":  -1.262,
+                   "axle_b_y":  1.315,
+                   "wheelbase_measured":  2.577,
+                   "wheelbase_declared":  2.575,
+                   "wheelbase_error_pct":  0.1,
+                   "shoulder_x_a":  0.986,
+                   "shoulder_x_b":  0.984,
+                   "body_max_x":  1.133,
+                   "y_min":  -2.132,
+                   "y_max":  2.132,
+                   "overhang_a":  0.87,
+                   "overhang_b":  0.817,
+                   "measure_ok":  true
+               }
 }

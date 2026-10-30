@@ -1,4 +1,4 @@
-{
+﻿{
     "key":  "rs3",
     "name":  "Audi RS3 Sportback (8Y)",
     "display_name":  "Audi RS3 Sportback",
@@ -22,6 +22,18 @@
 
                },
     "wheels":  {
-
+                   "axle_a_y":  -1.372,
+                   "axle_b_y":  1.254,
+                   "wheelbase_measured":  2.626,
+                   "wheelbase_declared":  2.631,
+                   "wheelbase_error_pct":  -0.19,
+                   "shoulder_x_a":  1.066,
+                   "shoulder_x_b":  1.0,
+                   "body_max_x":  1.067,
+                   "y_min":  -2.194,
+                   "y_max":  2.194,
+                   "overhang_a":  0.822,
+                   "overhang_b":  0.94,
+                   "measure_ok":  true
                }
 }

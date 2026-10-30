@@ -1,4 +1,4 @@
-{
+﻿{
     "key":  "civic",
     "name":  "Honda Civic Type R (FK8)",
     "display_name":  "Honda Civic Type R",
@@ -22,6 +22,18 @@
 
                },
     "wheels":  {
-
+                   "axle_a_y":  -1.744,
+                   "axle_b_y":  0.892,
+                   "wheelbase_measured":  2.636,
+                   "wheelbase_declared":  2.7,
+                   "wheelbase_error_pct":  -2.37,
+                   "shoulder_x_a":  1.291,
+                   "shoulder_x_b":  1.13,
+                   "body_max_x":  1.291,
+                   "y_min":  -2.279,
+                   "y_max":  2.279,
+                   "overhang_a":  0.534,
+                   "overhang_b":  1.387,
+                   "measure_ok":  false
                }
 }

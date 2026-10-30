@@ -1,4 +1,4 @@
-{
+﻿{
     "key":  "mx5",
     "name":  "Mazda MX-5 (ND)",
     "display_name":  "Mazda MX-5",
@@ -22,6 +22,18 @@
 
                },
     "wheels":  {
-
+                   "axle_a_y":  -1.048,
+                   "axle_b_y":  1.212,
+                   "wheelbase_measured":  2.259,
+                   "wheelbase_declared":  2.31,
+                   "wheelbase_error_pct":  -2.2,
+                   "shoulder_x_a":  0.926,
+                   "shoulder_x_b":  0.942,
+                   "body_max_x":  0.994,
+                   "y_min":  -1.957,
+                   "y_max":  1.957,
+                   "overhang_a":  0.91,
+                   "overhang_b":  0.746,
+                   "measure_ok":  false
                }
 }

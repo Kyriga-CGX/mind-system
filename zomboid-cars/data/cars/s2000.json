@@ -1,4 +1,4 @@
-{
+﻿{
     "key":  "s2000",
     "name":  "Honda S2000 (AP2)",
     "display_name":  "Honda S2000",
@@ -22,6 +22,18 @@
 
                },
     "wheels":  {
-
+                   "axle_a_y":  -1.264,
+                   "axle_b_y":  0.964,
+                   "wheelbase_measured":  2.228,
+                   "wheelbase_declared":  2.4,
+                   "wheelbase_error_pct":  -7.17,
+                   "shoulder_x_a":  1.226,
+                   "shoulder_x_b":  1.031,
+                   "body_max_x":  1.228,
+                   "y_min":  -2.068,
+                   "y_max":  2.068,
+                   "overhang_a":  0.804,
+                   "overhang_b":  1.103,
+                   "measure_ok":  false
                }
 }

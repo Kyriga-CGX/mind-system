@@ -1,4 +1,4 @@
-{
+﻿{
     "key":  "golf",
     "name":  "VW Golf GTI (Mk8)",
     "display_name":  "VW Golf GTI",
@@ -22,6 +22,18 @@
 
                },
     "wheels":  {
-
+                   "axle_a_y":  -1.363,
+                   "axle_b_y":  1.148,
+                   "wheelbase_measured":  2.511,
+                   "wheelbase_declared":  2.62,
+                   "wheelbase_error_pct":  -4.18,
+                   "shoulder_x_a":  0.923,
+                   "shoulder_x_b":  0.876,
+                   "body_max_x":  0.928,
+                   "y_min":  -2.144,
+                   "y_max":  2.144,
+                   "overhang_a":  0.78,
+                   "overhang_b":  0.996,
+                   "measure_ok":  false
                }
 }
