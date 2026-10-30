@@ -21,6 +21,7 @@ import cgx_common as C
 argv = sys.argv[sys.argv.index("--") + 1:]
 car = argv[0]
 with_rig = "--rig" in argv
+rig_only = "--rig-only" in argv
 thickness = 0.025
 
 cfg = C.load_car(car)
@@ -34,7 +35,19 @@ bpy.context.view_layer.objects.active = ob
 ob.select_set(True)
 print("partenza: tris=%d isole=%d" % (C.mesh_stats(ob)["tris"], C.mesh_stats(ob)["islands"]))
 
-for name, spec in panels.items():
+if rig_only:
+    # Modalita' manuale: i pannelli li ha gia' tagliati l'utente in Blender e i vertex
+    # group esistono. Qui si costruisce solo armatura e azioni.
+    missing = [n for n in panels if not ob.vertex_groups.get(n)]
+    if missing:
+        print("FAIL vertex group mancanti: %s" % ", ".join(missing))
+        print("     creali in Blender con lo stesso nome della parte, poi rilancia.")
+        sys.exit(3)
+    print("modalita' rig-only: uso i vertex group esistenti:", [g.name for g in ob.vertex_groups])
+    st = C.mesh_stats(ob)
+    print("corpo: tris=%d isole=%d bordi_aperti=%d" % (st["tris"], st["islands"], st["boundary_edges"]))
+
+for name, spec in ([] if rig_only else panels.items()):
     x0, x1, y0, y1, z0, z1 = spec["box"]
     lo = Vector((min(x0, x1), min(y0, y1), min(z0, z1)))
     hi = Vector((max(x0, x1), max(y0, y1), max(z0, z1)))
@@ -79,12 +92,13 @@ for name, spec in panels.items():
 
 # Il corpo resta bucato dove sono state tolte le parti. Un buco passante si vedrebbe
 # attraverso l'auto a portiera aperta: si chiude con una pelle interna piatta.
-bpy.context.view_layer.objects.active = ob
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.mesh.fill_holes(sides=0)
-bpy.ops.mesh.normals_make_consistent(inside=False)
-bpy.ops.object.mode_set(mode="OBJECT")
+if not rig_only:
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.fill_holes(sides=0)
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 st = C.mesh_stats(ob)
 print("dopo i tagli: tris=%d isole=%d bordi_aperti=%d" % (st["tris"], st["islands"], st["boundary_edges"]))
