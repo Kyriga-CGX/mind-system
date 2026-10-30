@@ -41,7 +41,9 @@ Il corpo dell'auto NON e' piu' generato: viene da un modello esterno. La proveni
 
 | auto | file | fonte | licenza | cosa include | data |
 |---|---|---|---|---|---|
-| GR86 | da fornire | - | - | - | - |
+| GR86 | non disponibile | - | - | - | - |
+
+| equipaggio di prova | kenney_car-kit (sedan-sports) | kenney.nl | **CC0**, nessuna attribuzione richiesta | UV si, 2.088 tris, ruote separate, nessun interno | 2026-10-30 |
 
 **Da verificare prima di usarlo**: licenza che consenta l'uso in un mod (personale o distribuito), UV presenti, ruote separate dal corpo, interni presenti o assenti dichiarati, numero di triangoli di partenza.
 
