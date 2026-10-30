@@ -42,12 +42,18 @@ def loft_rings(bm, rings, close_ends=True):
             except ValueError:
                 pass
     if close_ends:
+        # Le testate NON si chiudono con un poligono unico: un n-gon sventagliato
+        # produce regioni a diamante. Si chiudono a FASCE ORIZZONTALI lungo la linea
+        # di mezzeria, cosi' griglia, fari e fanali cadono dritti.
         for ring, flip in ((rings[0], False), (rings[-1], True)):
-            try:
-                f = list(ring)
-                made.append(bm.faces.new(tuple(reversed(f)) if flip else tuple(f)))
-            except ValueError:
-                pass
+            y = ring[0].co.y
+            centre = [bm.verts.new((0.0, y, v.co.z)) for v in ring]
+            for k in range(len(ring) - 1):
+                try:
+                    f = (ring[k], ring[k + 1], centre[k + 1], centre[k])
+                    made.append(bm.faces.new(tuple(reversed(f)) if flip else f))
+                except ValueError:
+                    pass
     return made
 
 

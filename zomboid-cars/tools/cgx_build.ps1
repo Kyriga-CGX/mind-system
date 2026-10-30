@@ -1,4 +1,4 @@
-param([string]$Car = "gr86", [switch]$SkipRender)
+param([string]$Car = "gr86", [switch]$SkipRender, [switch]$NoShrink)
 $base = "F:\OpenCode Project\Domande\zomboid-cars"
 $bl = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 $w = Join-Path $base "work\$Car"
@@ -6,8 +6,13 @@ $filt = "corpo:|facce vetro|sventagliate|facce=|normalizzato|dopo shrinkwrap|tag
 
 Write-Output "--- 1/6 loft"
 & $bl --background --python "$base\tools\cgx_loft.py" -- $Car 2>&1 | Select-String -Pattern $filt | ForEach-Object { "    " + $_.Line.Trim() }
-Write-Output "--- 2/6 shrinkwrap su blob denso"
-& $bl --background "$w\body_loft.blend" --python "$base\tools\cgx_shrinkwrap.py" -- $Car "$w\clean.blend" 2>&1 | Select-String -Pattern $filt | ForEach-Object { "    " + $_.Line.Trim() }
+if ($NoShrink) {
+    Write-Output "--- 2/6 shrinkwrap SALTATO (sezioni pure)"
+    Copy-Item -LiteralPath "$w\body_loft.blend" -Destination "$w\body_loft_shrink.blend" -Force
+} else {
+    Write-Output "--- 2/6 shrinkwrap su blob denso"
+    & $bl --background "$w\body_loft.blend" --python "$base\tools\cgx_shrinkwrap.py" -- $Car "$w\clean.blend" 2>&1 | Select-String -Pattern $filt | ForEach-Object { "    " + $_.Line.Trim() }
+}
 Write-Output "--- 3/6 passaruota"
 & $bl --background "$w\body_loft_shrink.blend" --python "$base\tools\cgx_arches.py" -- $Car 0.375 2>&1 | Select-String -Pattern $filt | ForEach-Object { "    " + $_.Line.Trim() }
 Write-Output "--- 4/6 regioni"
