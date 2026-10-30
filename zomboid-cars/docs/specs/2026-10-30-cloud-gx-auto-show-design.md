@@ -188,3 +188,14 @@ Niente è "fatto" senza output.
 6. Gate MP con tutte e dieci.
 
 Se la slice sfora le 25 h, il pack non si fa a 10: si chiude a 4 e si dice perché.
+---
+
+## Limite dichiarato: la carrozzeria (2026-10-30)
+
+La forma dell'auto **non e' ottenibile per via script** con gli strumenti disponibili. Misurato, non supposto: nove tentativi (blob decimato a pannelli, loft a sezioni scelte a mano, loft in due pezzi, shrinkwrap su blob denso e su blob decimato, suddivisione, sfumatura per angolo, estremita' a fasce, sezioni misurate dal blob). Ognuno produce una macchina diversa e sbagliata; il caso piu' noto e' stato l'orientamento invertito (muso a -Y costruito a +Y), che ha fatto leggere il risultato come una Camaro.
+
+Causa: la forma di un'auto e' un **giudizio visivo sulla superficie**, non un sistema di equazioni. I parametri (sezioni, larghezze, altezze) sono necessari ma non sufficienti: manca il giudizio su come si gonfiano le superfici, e senza vederlo mentre si costruisce non si converge.
+
+**Cosa resta valido e accetta qualunque carrozzeria**: `cgx_build.ps1` (passaruota, regioni firma, vernice, sfumatura, ruote), `cgx_texture.py` (atlante per regioni + mask luci), i test, i sottofondi, il ledger licenze.
+
+**Conseguenza pratica**: per avere una GR86 riconoscibile serve partire da un modello esistente (comprato o CC0). La pipeline lo accetta: si sostituisce il corpo e i passi 3-6 rifanno passaruota, regioni, vernice e ruote. In alternativa si accetta una coupé low-poly generica e si dichiara.
