@@ -48,9 +48,9 @@ def paint(m, kind):
         if "Coat Weight" in b.inputs:
             b.inputs["Coat Weight"].default_value = 0.15
     elif kind == "lamp":
-        b.inputs["Base Color"].default_value = (0.72, 0.74, 0.78, 1.0)
-        b.inputs["Metallic"].default_value = 0.1
-        b.inputs["Roughness"].default_value = 0.10
+        b.inputs["Base Color"].default_value = (0.32, 0.34, 0.38, 1.0)
+        b.inputs["Metallic"].default_value = 0.2
+        b.inputs["Roughness"].default_value = 0.28
         if "Coat Weight" in b.inputs:
             b.inputs["Coat Weight"].default_value = 0.8
     else:
@@ -139,8 +139,8 @@ con.track_axis = "TRACK_NEGATIVE_Z"
 con.up_axis = "UP_Y"
 
 views = {
-    "34ant": (Vector((1.0, -1.25, 0.38)), 2.75, (0, 0, 0.12)),
-    "34post": (Vector((-0.9, 1.15, 0.38)), 2.75, (0, 0, 0.12)),
+    "34ant": (Vector((0.95, 1.20, 0.38)), 2.75, (0, 0, 0.12)),
+    "34post": (Vector((-0.95, -1.20, 0.38)), 2.75, (0, 0, 0.12)),
     "lato": (Vector((-1.7, 0.0, 0.20)), 3.05, (0, 0, 0.05)),
 }
 for name, (d, k, off) in views.items():

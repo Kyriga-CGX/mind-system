@@ -1,17 +1,19 @@
-"""Elementi firma: griglia, fari, fanali, vetri, scarico.
+"""Elementi firma come REGIONI del corpo, non oggetti appoggiati.
 
-Uso: blender -b work/<car>/body_a20.blend --python tools/cgx_details.py -- <car> [--out nome]
+Uso: blender -b work/<car>/body_arches.blend --python tools/cgx_details.py -- <car> [--out nome] [--normalize]
 
-Perche' conta piu' della silhouette: a 15 m un'auto si riconosce dalla faccia.
-Slot materiale: 0 carrozzeria, 1 vetro, 2 fanale, 3 griglia.
-Posizioni in data/cars/<car>.json sotto "details".
+In PZ griglia e fari sono regioni di una texture unica stesa su un solo materiale.
+Quindi: le facce del corpo dentro un box vengono inserite (inset) e affondate di poco,
+poi assegnate al materiale della regione. Nessun cubo incollato, nessuna z-fighting.
+Lo scalino di 1-2 cm si legge a 15 m; il colore lo mettera' la texture.
+
+Slot: 0 carrozzeria, 1 vetro, 2 fanale, 3 griglia, 4 fanale posteriore.
 """
 import sys
-import math
 
 import bpy
 import bmesh
-from mathutils import Vector, Euler, Matrix
+from mathutils import Vector, Matrix
 
 sys.path.insert(0, r"F:\OpenCode Project\Domande\zomboid-cars\tools")
 import cgx_common as C
@@ -19,123 +21,99 @@ import cgx_common as C
 argv = sys.argv[sys.argv.index("--") + 1:]
 car = argv[0]
 outname = argv[argv.index("--out") + 1] if "--out" in argv else "body_detail"
+normalize = "--normalize" in argv
 cfg = C.load_car(car)
-D = cfg["details"]
+R = cfg["regions"]
 
 ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
 bpy.context.view_layer.objects.active = ob
+ob.select_set(True)
 
-# via gli slot vuoti lasciati dalle lavorazioni precedenti
 while len(ob.data.materials) > 0 and ob.data.materials[len(ob.data.materials) - 1] is None:
     ob.data.materials.pop(index=len(ob.data.materials) - 1)
 
 for name in ("Carrozzeria", "Vetro", "Fanale", "Griglia"):
-    have = False
-    for m in ob.data.materials:
-        if m is not None and m.name == name:
-            have = True
-    if not have:
+    if not any(m is not None and m.name == name for m in ob.data.materials):
         ob.data.materials.append(bpy.data.materials.new(name))
 
-def slot_index_for(mat_name):
+
+def idx_of(name):
     for i, m in enumerate(ob.data.materials):
-        if m is not None and m.name == mat_name:
+        if m is not None and m.name == name:
             return i
-    raise RuntimeError("slot assente: " + mat_name)
+    raise RuntimeError("slot assente: " + name)
 
 
-IDX_PAINT = slot_index_for("Carrozzeria")
-IDX_GLASS = slot_index_for("Vetro")
-IDX_LAMP = slot_index_for("Fanale")
+IDX_PAINT, IDX_GLASS, IDX_LAMP, IDX_GRILL = (
+    idx_of("Carrozzeria"), idx_of("Vetro"), idx_of("Fanale"), idx_of("Griglia"))
 
-BELT = 0.955
+# --- vetri per normale
 glass = 0
 for poly in ob.data.polygons:
-    c = poly.center
+    c, n = poly.center, poly.normal
     poly.material_index = IDX_PAINT
-    n = poly.normal
-    is_side = abs(n.x) > 0.35
-    is_raked = abs(n.y) > 0.35 and n.z > 0.05
-    if c.z > BELT and -1.15 < c.y < 0.85 and n.z < 0.55 and (is_side or is_raked):
+    if c.z > 0.95 and -1.15 < c.y < 0.85 and n.z < 0.55 and (abs(n.x) > 0.35 or (abs(n.y) > 0.35 and n.z > 0.05)):
         poly.material_index = IDX_GLASS
         glass += 1
-print("facce vetro: %d su %d" % (glass, len(ob.data.polygons)))
+print("facce vetro: %d" % glass)
 
+# --- regioni: inset + affondo
+bm = bmesh.new()
+bm.from_mesh(ob.data)
+bm.faces.ensure_lookup_table()
+# Il muso del loft e' un'unica faccia enorme: senza sventagliarla, qualunque regione
+# la colora per intero. Poke sui poligoni grossi prima di selezionare.
+big = [f for f in bm.faces if len(f.verts) > 4 and f.calc_area() > 0.10]
+if big:
+    bmesh.ops.poke(bm, faces=big)
+    bm.faces.ensure_lookup_table()
+    print("sventagliate %d facce grosse" % len(big))
+report = []
+for spec in R:
+    x0, x1, y0, y1, z0, z1 = spec["box"]
+    pick = [f for f in bm.faces
+            if x0 <= f.calc_center_median().x <= x1
+            and y0 <= f.calc_center_median().y <= y1
+            and z0 <= f.calc_center_median().z <= z1]
+    if not pick:
+        report.append((spec["name"], 0))
+        continue
+    idx = idx_of(spec["mat"])
+    for f in pick:
+        f.material_index = idx
+    if spec.get("depth", 0) != 0:
+        res = bmesh.ops.inset_region(bm, faces=pick, thickness=spec.get("thickness", 0.012),
+                                     depth=spec["depth"], use_even_offset=True)
+        for f in res["faces"]:
+            f.material_index = idx
+    report.append((spec["name"], len(pick)))
 
-def slot_index(mat_name):
-    return slot_index_for(mat_name)
+bm.normal_update()
+bm.to_mesh(ob.data)
+bm.free()
+ob.data.update()
+for name, n in report:
+    print("  %-12s facce=%d" % (name, n))
 
-
-def surface_point(x, z, front):
-    """Vertice piu' avanzato entro una finestra attorno a (x, z).
-
-    Non uso il ray_cast: il raggio a quota fari passa SOPRA un muso basso e colpisce
-    il cofano piu' indietro, piazzando i fari sul cofano. Interrogare i vertici vicini
-    e' immune a questo e non dipende dalla topologia.
-    """
-    best = None
-    for wx, wz in ((0.16, 0.07), (0.28, 0.12), (0.42, 0.18)):
-        cand = [v.co for v in ob.data.vertices
-                if abs(v.co.x - x) <= wx and abs(v.co.z - z) <= wz]
-        if cand:
-            best = max(cand, key=lambda v: v.y) if front else min(cand, key=lambda v: v.y)
-            break
-    if best is None:
-        return None, None
-    # normale approssimata: differenza di quota sul vicinato
-    near = [v.co for v in ob.data.vertices if (v.co - best).length < 0.12 and v.co is not best]
-    if near:
-        avg = sum(near, Vector((0, 0, 0))) / len(near)
-        nor = (best - avg)
-        if nor.length > 1e-6:
-            nor.normalize()
-            return best, nor
-    return best, Vector((0, -1 if front else 1, 0))
-
-
-def add_box(spec):
-    size = Vector(spec["size"])
-    rot = list(spec.get("rot", [0, 0, 0]))
-    centre = Vector(spec["centre"])
-    mode = spec.get("cast", "none")
-    if mode in ("front", "rear"):
-        loc, nor = surface_point(centre.x, centre.z, mode == "front")
-        if loc is None:
-            print("  %-14s SALTATO: nessuna superficie sotto il raggio" % spec["name"])
-            return None
-        centre = loc + nor * (size.y * 0.35)
-        # inclina il pannello secondo la superficie colpita
-        tilt = math.acos(max(-1.0, min(1.0, abs(nor.z))))
-        rot[0] = (tilt if mode == "front" else -tilt) * 0.9
-        print("  %-14s agganciato a y=%.3f  normale z=%.2f" % (spec["name"], centre.y, nor.z))
-    bm = bmesh.new()
-    res = bmesh.ops.create_cube(bm, size=1.0)
-    M = Euler(rot, "XYZ").to_matrix().to_4x4() @ Matrix.Diagonal(size.to_4d())
-    bmesh.ops.transform(bm, matrix=M, verts=res["verts"])
-    me = bpy.data.meshes.new(spec["name"])
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(ob.data.materials[slot_index(spec["mat"])])
-    o = bpy.data.objects.new(spec["name"], me)
-    o.location = centre
-    bpy.context.scene.collection.objects.link(o)
-    if mode == "none":
-        print("  %-14s fisso c=%s" % (spec["name"], spec["centre"]))
-    return o
-
-
-parts = [p for p in (add_box(s) for s in D["boxes"]) if p is not None]
-
-bpy.ops.object.select_all(action="DESELECT")
-for p in parts:
-    p.select_set(True)
-ob.select_set(True)
-bpy.context.view_layer.objects.active = ob
-bpy.ops.object.join()
+if normalize:
+    dims = cfg["dims_real"]
+    mn, mx = C.bbox_world([ob])
+    dim = mx - mn
+    sx = dims["width"] / dim.x
+    sy = dims["length"] / dim.y
+    sz = dims["height"] / mx.z
+    ob.data.transform(Matrix.Diagonal((sx, sy, sz, 1.0)))
+    ob.data.update()
+    mn, mx = C.bbox_world([ob])
+    ob.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2.0, -(mn.y + mx.y) / 2.0, 0.0)))
+    ob.data.update()
+    mn, mx = C.bbox_world([ob])
+    print("normalizzato: L=%.3f W=%.3f tetto=%.3f sottoporta=%.3f" % (
+        mx.y - mn.y, mx.x - mn.x, mx.z, mn.z))
 
 me = ob.data
 me.calc_loop_triangles()
-print("finale: vertici=%d tris=%d slot=%d" % (len(me.vertices), len(me.loop_triangles), len(me.materials)))
+print("finale: vertici=%d tris=%d" % (len(me.vertices), len(me.loop_triangles)))
 out = C.car_work(car, outname + ".blend")
 bpy.ops.wm.save_as_mainfile(filepath=str(out))
 print("OK %s" % out)
