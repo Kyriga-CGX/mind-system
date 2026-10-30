@@ -1,24 +1,30 @@
-"""Blob generato -> topologia pulita a facce piatte, tentativo 2.
+"""Blob generato -> corpo a pannelli con passaruota.
 
-Ordine (vincolato dagli strumenti, non dal gusto):
-  weld -> voxel remesh (chiude i buchi e garantisce manifold) -> decimazione a N facce
-  -> dissolvenza planare (fonde le facce quasi complanari: e' quello che rende "pannello")
-  -> symmetrize (simmetria esatta) -> triangoli -> shade flat
+Ordine (vincolato dagli strumenti, verificato a spese mie):
+  weld -> voxel remesh (manifold pulito) -> BOOLEANI PASSAruota -> decimazione a N
+  -> dissolvenza planare -> symmetrize -> triangoli -> shade flat -> rinormalizza
 
-Uso: blender -b work/<car>/clean.blend --python tools/cgx_rebuild.py -- <car> <faces> [voxel]
+Perche' i booleani stanno QUI e non dopo: la dissolvenza planare crea facce che si
+intersecano tra loro; il solver EXACT su una mesh auto-intersecante cancella geometria
+invece di tagliarla (osservato: il pavimento spariva e i triangoli CALAVANO).
+
+Uso: blender -b work/<car>/clean.blend --python tools/cgx_rebuild.py -- <car> <facce> [voxel] [angolo] [raggio_arco]
 """
 import sys
 import time
 
 import bpy
+from mathutils import Matrix
 
 sys.path.insert(0, r"F:\OpenCode Project\Domande\zomboid-cars\tools")
 import cgx_common as C
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-car, faces = argv[0], int(argv[1])
+car = argv[0]
+faces = int(argv[1]) if len(argv) > 1 else 6000
 voxel = float(argv[2]) if len(argv) > 2 else 0.035
-angle = float(argv[3]) if len(argv) > 3 else 5.0
+angle = float(argv[3]) if len(argv) > 3 else 20.0
+arch_r = float(argv[4]) if len(argv) > 4 else 0.375
 cfg = C.load_car(car)
 ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
 bpy.context.view_layer.objects.active = ob
@@ -27,10 +33,10 @@ t0 = time.time()
 
 
 def stat(label):
-    bpy.ops.object.mode_set(mode="OBJECT") if ob.mode == "EDIT" else None
     st = C.mesh_stats(ob)
-    print("%-14s tris=%7d isole=%5d bordi_aperti=%5d (%.1fs)" % (
-        label, st["tris"], st["islands"], st["boundary_edges"], time.time() - t0))
+    mn, mx = C.bbox_world([ob])
+    print("%-14s tris=%7d isole=%4d aperti=%5d  H=%.3f  z[min %.3f] (%.1fs)" % (
+        label, st["tris"], st["islands"], st["boundary_edges"], (mx - mn).z, mn.z, time.time() - t0))
     return st
 
 
@@ -47,6 +53,29 @@ rm.voxel_size = voxel
 rm.use_smooth_shade = False
 bpy.ops.object.modifier_apply(modifier=rm.name)
 stat("voxel")
+
+w = cfg.get("wheels") or {}
+if "axle_a_y" in w:
+    mn, mx = C.bbox_world([ob])
+    half_x = mx.x
+    for y in (w["axle_a_y"], w["axle_b_y"]):
+        for sign in (1, -1):
+            inner = 0.42
+            outer = half_x + 0.10
+            depth = outer - inner
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=32, radius=arch_r, depth=depth,
+                location=(sign * (inner + depth / 2.0), y, arch_r * 0.62),
+                rotation=(0, 1.5707963, 0))
+            cut = bpy.context.active_object
+            bpy.context.view_layer.objects.active = ob
+            m = ob.modifiers.new("b", "BOOLEAN")
+            m.operation = "DIFFERENCE"
+            m.solver = "EXACT"
+            m.object = cut
+            bpy.ops.object.modifier_apply(modifier=m.name)
+            bpy.data.objects.remove(cut, do_unlink=True)
+    stat("passaruota")
 
 dm = ob.modifiers.new("dec", "DECIMATE")
 dm.decimate_type = "COLLAPSE"
@@ -67,35 +96,30 @@ bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.mesh.quads_convert_to_tris(quad_method="BEAUTY", ngon_method="BEAUTY")
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.ops.object.shade_flat()
-st = stat("simmetrizzato")
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.mesh.fill_holes(sides=0)
+bpy.ops.mesh.delete_loose()
+bpy.ops.object.mode_set(mode="OBJECT")
+stat("simmetrizzato")
 
-# rinormalizzazione finale: la dissolvenza planare mangia qualche centimetro
-from mathutils import Matrix
+# Normalizzazione: la lunghezza sull'asse Y, l'altezza dal TETTO al SUOLO.
+# Non si scala (tetto - sottoporta): tolte le ruote, il punto piu' basso della carrozzeria
+# e' il sottoporta (~0.15 m), e il dato di scheda (1.310) e' tetto-da-terra.
+# Traslare min_z a 0 sarebbe sbagliato: farebbe strisciare la carrozzeria sull'asfalto.
 mn, mx = C.bbox_world([ob])
 dim = mx - mn
 sy = cfg["dims_real"]["length"] / dim.y
-sz = cfg["dims_real"]["height"] / dim.z
+sz = cfg["dims_real"]["height"] / mx.z
 ob.data.transform(Matrix.Diagonal((sy, sy, sz, 1.0)))
 ob.data.update()
 mn, mx = C.bbox_world([ob])
-ob.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2.0, -(mn.y + mx.y) / 2.0, -mn.z)))
+ob.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2.0, -(mn.y + mx.y) / 2.0, 0.0)))
 ob.data.update()
+print("sottoporta a %.3f m da terra (atteso ~0.15)" % mn.z)
 mn, mx = C.bbox_world([ob])
 dim = mx - mn
 print("dimensioni L=%.3f W=%.3f H=%.3f  min_z=%.4f" % (dim.y, dim.x, dim.z, mn.z))
-
-# superfici non verticali/verticali: quota di facce "piatte" entro 5 gradi dai vicini
-import bmesh
-bm = bmesh.new()
-bm.from_mesh(ob.data)
-flat = 0
-for e in bm.edges:
-    if len(e.link_faces) == 2 and e.calc_face_angle(0.0) <= 0.0873:
-        flat += 1
-tot = sum(1 for e in bm.edges if len(e.link_faces) == 2)
-bm.free()
-print("archi quasi complanari: %d/%d (%.0f%%) - piu alto = piu a pannelli" % (flat, tot, 100.0 * flat / max(1, tot)))
-
-out = C.car_work(car, "body_%d_a%d.blend" % (faces, int(angle)))
+out = C.car_work(car, "body_a%d.blend" % int(angle))
 bpy.ops.wm.save_as_mainfile(filepath=str(out))
 print("OK %s" % out)
