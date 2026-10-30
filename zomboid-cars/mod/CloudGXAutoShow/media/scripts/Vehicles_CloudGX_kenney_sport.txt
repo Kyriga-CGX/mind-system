@@ -1,0 +1,10 @@
+module Base
+{
+    model CloudGX_KENNEY_SPORT
+    {
+        mesh = vehicles/CloudGX_KENNEY_SPORT,
+        shader = vehicle_multiuv,
+        invertX = false,
+        scale = 0.008,
+    }
+}
