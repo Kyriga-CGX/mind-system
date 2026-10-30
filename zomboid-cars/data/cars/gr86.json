@@ -16,10 +16,77 @@
     "engine_force":  4366,
     "max_speed_target_kmh":  150,
     "zero_hundred_target_s":  8.5,
-    "seats":  4,
+    "seats":  2,
     "forward_axis":  "-Y (da verificare in gioco)",
     "panels":  {
-
+                   "DoorFL":  {
+                                  "box":  [
+                                              0.55,
+                                              1.15,
+                                              -0.75,
+                                              0.55,
+                                              0.22,
+                                              0.88
+                                          ],
+                                  "hinge":  [
+                                                0.92,
+                                                0.55,
+                                                0.55
+                                            ],
+                                  "axis":  "Z",
+                                  "angle":  62
+                              },
+                   "DoorFR":  {
+                                  "box":  [
+                                              -1.15,
+                                              -0.55,
+                                              -0.75,
+                                              0.55,
+                                              0.22,
+                                              0.88
+                                          ],
+                                  "hinge":  [
+                                                -0.92,
+                                                0.55,
+                                                0.55
+                                            ],
+                                  "axis":  "Z",
+                                  "angle":  -62
+                              },
+                   "Hood":  {
+                                "box":  [
+                                            -0.96,
+                                            0.96,
+                                            0.55,
+                                            2.13,
+                                            0.78,
+                                            1.06
+                                        ],
+                                "hinge":  [
+                                              0,
+                                              0.55,
+                                              0.86
+                                          ],
+                                "axis":  "X",
+                                "angle":  -55
+                            },
+                   "Trunk":  {
+                                 "box":  [
+                                             -0.96,
+                                             0.96,
+                                             -2.13,
+                                             -0.85,
+                                             0.78,
+                                             1.06
+                                         ],
+                                 "hinge":  [
+                                               0,
+                                               -0.85,
+                                               0.86
+                                           ],
+                                 "axis":  "X",
+                                 "angle":  55
+                             }
                },
     "wheels":  {
                    "axle_a_y":  -1.262,
