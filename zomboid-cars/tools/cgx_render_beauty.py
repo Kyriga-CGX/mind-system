@@ -37,7 +37,7 @@ def paint(m, kind):
     if not b:
         return
     if kind == "paint":
-        b.inputs["Base Color"].default_value = (0.055, 0.075, 0.115, 1.0)
+        b.inputs["Base Color"].default_value = (0.035, 0.085, 0.28, 1.0)
         b.inputs["Metallic"].default_value = 0.55
         b.inputs["Roughness"].default_value = 0.30
         if "Coat Weight" in b.inputs:
@@ -69,7 +69,13 @@ def paint(m, kind):
 
 
 # gli slot si cercano per NOME: l'indice non e' affidabile dopo join e lavorazioni
-by_name = {} if keep_materials else {m.name: m for m in ob.data.materials if m}
+# i materiali vanno configurati su TUTTE le mesh: le ruote sono oggetti separati
+by_name = {}
+if not keep_materials:
+    for o in [x for x in bpy.data.objects if x.type == "MESH"]:
+        for m in o.data.materials:
+            if m is not None:
+                by_name[m.name] = m
 for key, kind in (("Carrozzeria", "paint"), ("Vernice", "paint"), ("Material_0", "paint"),
                   ("Vetro", "glass"), ("Fanale", "lamp"), ("Griglia", "dark"),
                   ("Gomma", "rubber"), ("Cerchio", "rim")):
