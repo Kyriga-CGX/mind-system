@@ -52,16 +52,26 @@ def loft_rings(bm, rings, close_ends=True):
 
 
 def body_pts(s):
+    """Sezione trasversale con abbastanza punti da essere una CURVA, non un esagono.
+
+    Con sei punti la sezione e' un esagono: la suddivisione ne arrotonda solo gli
+    angoli e l'auto diventa una saponetta. La GR86 e' bombata, servono punti
+    intermedi sui fianchi e sul cofano.
+    """
     hw, zb, zt = s["hw"], s["zb"], s["zt"]
     span = max(1e-4, zt - zb)
-    # spalla: il punto piu' largo a meta' altezza, poi rientro verso la cintura
     return [
-        (0.0, zb),
-        (0.84 * hw, zb),
-        (0.945 * hw, zb + 0.05 * span),
-        (hw, zb + 0.45 * span),
-        (0.930 * hw, zt),
-        (0.0, zt),
+        (0.00 * hw, zb),
+        (0.55 * hw, zb),
+        (0.86 * hw, zb + 0.045 * span),
+        (0.965 * hw, zb + 0.20 * span),
+        (1.000 * hw, zb + 0.42 * span),   # punto piu' largo
+        (0.990 * hw, zb + 0.60 * span),
+        (0.968 * hw, zb + 0.75 * span),
+        (0.940 * hw, zb + 0.88 * span),
+        (0.905 * hw, zt),                  # cintura
+        (0.560 * hw, zt + 0.004 * span),   # cofano
+        (0.0, zt + 0.006 * span),
     ]
 
 
@@ -83,11 +93,16 @@ def body_at(y):
 
 
 def cabin_pts(s):
+    """Anche il padiglione e' una curva: base, fiancata inclinata, spigolo del tetto."""
     bx, bz = body_at(s["y"])
+    rx, rz = s["rx"], s["rz"]
+    mid = 0.62 * bx + 0.38 * rx
     return [
         (bx, bz),
-        (s["rx"], s["rz"]),
-        (0.0, s["rz"]),
+        (mid, bz + 0.55 * (rz - bz)),
+        (rx, rz),
+        (0.45 * rx, rz + 0.008),
+        (0.0, rz + 0.010),
     ]
 
 

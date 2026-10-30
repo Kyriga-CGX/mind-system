@@ -31,7 +31,7 @@ COL = {
     "Material_0": ((0.52, 0.035, 0.045), 0.0),
     "Vernice": ((0.52, 0.035, 0.045), 0.0),
     "Griglia": ((0.015, 0.015, 0.018), 0.0),
-    "Vetro": ((0.035, 0.045, 0.060), 0.0),
+    "Vetro": ((0.012, 0.016, 0.024), 0.0),
     "Fanale": ((0.55, 0.57, 0.62), 1.0),
 }
 
@@ -131,9 +131,9 @@ tex.image = bpy.data.images.load(str(work / ("%s_diffuse.png" % car)))
 tex.interpolation = "Closest"
 nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 if "Roughness" in bsdf.inputs:
-    bsdf.inputs["Roughness"].default_value = 0.35
+    bsdf.inputs["Roughness"].default_value = 0.45
 if "Metallic" in bsdf.inputs:
-    bsdf.inputs["Metallic"].default_value = 0.35
+    bsdf.inputs["Metallic"].default_value = 0.15
 me.materials.clear()
 me.materials.append(mat)
 for p in me.polygons:
