@@ -1,0 +1,19 @@
+{
+  "key": "gr86",
+  "name": "Toyota GR86 (ZN8)",
+  "display_name": "GR86",
+  "mod_id": "CloudGXAutoShow",
+  "model": "CloudGX_GT86",
+  "dims_real": { "length": 4.265, "width": 1.775, "height": 1.31 },
+  "wheelbase": 2.575,
+  "mass_real": 1275,
+  "cv": 234,
+  "mass_pz": 986,
+  "engine_force": 4366,
+  "max_speed_target_kmh": 150,
+  "zero_hundred_target_s": 8.5,
+  "seats": 4,
+  "forward_axis": "-Y (da verificare in gioco)",
+  "panels": {},
+  "wheels": {}
+}
