@@ -1,0 +1,122 @@
+"""Render di presentazione del corpo: materiale, pavimento, tre luci.
+Uso: blender -b <file.blend> --python tools/cgx_render_beauty.py -- <car> <tag> [--open]
+"""
+import sys
+import math
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, r"F:\OpenCode Project\Domande\zomboid-cars\tools")
+import cgx_common as C
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+car, tag = argv[0], argv[1]
+open_parts = "--open" in argv
+
+cfg = C.load_car(car)
+if open_parts:
+    arm = bpy.data.objects.get("CGX")
+    if arm:
+        for name, spec in cfg["panels"].items():
+            pb = arm.pose.bones.get(name)
+            if pb:
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler[0 if spec["axis"] == "X" else 2] = math.radians(spec["angle"])
+
+ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
+mn, mx = C.bbox_world([ob])
+centre = (mn + mx) / 2
+dim = mx - mn
+
+# materiale vernice
+mat = bpy.data.materials.new("Vernice")
+mat.use_nodes = True
+bsdf = mat.node_tree.nodes.get("Principled BSDF")
+if bsdf:
+    bsdf.inputs["Base Color"].default_value = (0.055, 0.075, 0.115, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.55
+    bsdf.inputs["Roughness"].default_value = 0.32
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.6
+ob.data.materials.clear()
+ob.data.materials.append(mat)
+
+# pavimento
+bpy.ops.mesh.primitive_plane_add(size=40, location=(centre.x, centre.y, 0))
+floor = bpy.context.active_object
+fm = bpy.data.materials.new("Pavimento")
+fm.use_nodes = True
+fb = fm.node_tree.nodes.get("Principled BSDF")
+if fb:
+    fb.inputs["Base Color"].default_value = (0.32, 0.33, 0.35, 1.0)
+    fb.inputs["Roughness"].default_value = 0.65
+floor.data.materials.append(fm)
+
+world = bpy.data.worlds.new("W")
+bpy.context.scene.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes.get("Background")
+if bg:
+    bg.inputs[0].default_value = (0.55, 0.58, 0.62, 1.0)
+    bg.inputs[1].default_value = 1.0
+
+def lamp(loc, energy, size):
+    d = bpy.data.lights.new("L", "AREA")
+    d.energy = energy
+    d.size = size
+    o = bpy.data.objects.new("L", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    tt = bpy.data.objects.new("T", None)
+    bpy.context.scene.collection.objects.link(tt)
+    tt.location = centre
+    c = o.constraints.new("TRACK_TO")
+    c.target = tt
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.up_axis = "UP_Y"
+    return o
+
+s = max(dim.x, dim.y)
+lamp((centre.x + s, centre.y - s, s), 1800, s * 0.9)
+lamp((centre.x - s, centre.y - s * 0.4, s * 0.7), 700, s * 0.9)
+lamp((centre.x - s * 0.3, centre.y + s, s * 0.9), 900, s * 0.8)
+
+sc = bpy.context.scene
+engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
+for want in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "CYCLES"):
+    if want in engines:
+        sc.render.engine = want
+        print("motore:", want)
+        break
+if sc.render.engine == "CYCLES":
+    sc.cycles.samples = 48
+    sc.cycles.device = "CPU"
+sc.render.resolution_x = 1280
+sc.render.resolution_y = 800
+sc.render.film_transparent = False
+
+cam_data = bpy.data.cameras.new("c")
+cam_data.lens = 85
+cam = bpy.data.objects.new("c", cam_data)
+sc.collection.objects.link(cam)
+sc.camera = cam
+tgt = bpy.data.objects.new("t", None)
+sc.collection.objects.link(tgt)
+tgt.location = centre + Vector((0, 0, 0.05))
+con = cam.constraints.new("TRACK_TO")
+con.target = tgt
+con.track_axis = "TRACK_NEGATIVE_Z"
+con.up_axis = "UP_Y"
+
+views = {
+    "34ant": (Vector((1.0, -1.25, 0.38)), 2.75, (0, 0, 0.12)),
+    "34post": (Vector((-0.9, 1.15, 0.38)), 2.75, (0, 0, 0.12)),
+    "lato": (Vector((-1.7, 0.0, 0.20)), 3.05, (0, 0, 0.05)),
+}
+for name, (d, k, off) in views.items():
+    cam.location = centre + d.normalized() * (max(dim) * k)
+    tgt.location = centre + Vector(off)
+    sc.render.filepath = str(C.car_work(car, "beauty_%s_%s.png" % (tag, name)))
+    bpy.ops.render.render(write_still=True)
+    print("RENDERED", sc.render.filepath)
