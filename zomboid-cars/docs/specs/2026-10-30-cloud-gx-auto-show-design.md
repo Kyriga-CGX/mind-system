@@ -176,6 +176,7 @@ Niente è "fatto" senza output.
 | il generato sotto-sottofondo può ingannare sulle proporzioni | confronto con la scheda tecnica (passo, lunghezza, larghezza) al metro |
 | 10 auto in zona su server con 10 GB heap | test MP allo stage 3, non alla fine |
 | brand reali | mod privata, nessuna pubblicazione Workshop = nessun DMCA |
+| foto di riferimento BY-SA contaminano le mesh derivate | efs/SOURCES.md con licenza per auto; pubblicazione solo dopo averle sostituite con CC0 o foto proprie |
 
 ## 11. Ordine di lavoro
 

@@ -1,0 +1,27 @@
+{
+    "key":  "mx5",
+    "name":  "Mazda MX-5 (ND)",
+    "display_name":  "Mazda MX-5",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_MX5",
+    "dims_real":  {
+                      "length":  3.915,
+                      "width":  1.735,
+                      "height":  1.23
+                  },
+    "wheelbase":  2.31,
+    "mass_real":  1058,
+    "cv":  184,
+    "mass_pz":  903,
+    "engine_force":  4129,
+    "max_speed_target_kmh":  145,
+    "zero_hundred_target_s":  8.8,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

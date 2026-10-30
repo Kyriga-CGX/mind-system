@@ -1,0 +1,27 @@
+{
+    "key":  "corolla",
+    "name":  "Toyota GR Corolla",
+    "display_name":  "Toyota GR Corolla",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_COROLLA",
+    "dims_real":  {
+                      "length":  4.41,
+                      "width":  1.85,
+                      "height":  1.455
+                  },
+    "wheelbase":  2.64,
+    "mass_real":  1435,
+    "cv":  304,
+    "mass_pz":  1047,
+    "engine_force":  5031,
+    "max_speed_target_kmh":  150,
+    "zero_hundred_target_s":  6.8,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

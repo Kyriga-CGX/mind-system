@@ -1,0 +1,27 @@
+{
+    "key":  "s2000",
+    "name":  "Honda S2000 (AP2)",
+    "display_name":  "Honda S2000",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_S2000",
+    "dims_real":  {
+                      "length":  4.135,
+                      "width":  1.75,
+                      "height":  1.285
+                  },
+    "wheelbase":  2.4,
+    "mass_real":  1250,
+    "cv":  240,
+    "mass_pz":  977,
+    "engine_force":  4556,
+    "max_speed_target_kmh":  150,
+    "zero_hundred_target_s":  8.1,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

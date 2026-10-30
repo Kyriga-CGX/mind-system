@@ -1,0 +1,27 @@
+{
+    "key":  "m3",
+    "name":  "BMW M3 G80",
+    "display_name":  "BMW M3 G80",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_M3",
+    "dims_real":  {
+                      "length":  4.794,
+                      "width":  1.903,
+                      "height":  1.433
+                  },
+    "wheelbase":  2.857,
+    "mass_real":  1730,
+    "cv":  510,
+    "mass_pz":  1160,
+    "engine_force":  7000,
+    "max_speed_target_kmh":  155,
+    "zero_hundred_target_s":  5.3,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

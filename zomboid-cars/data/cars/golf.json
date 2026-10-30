@@ -1,0 +1,27 @@
+{
+    "key":  "golf",
+    "name":  "VW Golf GTI (Mk8)",
+    "display_name":  "VW Golf GTI",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_GOLF",
+    "dims_real":  {
+                      "length":  4.287,
+                      "width":  1.789,
+                      "height":  1.465
+                  },
+    "wheelbase":  2.62,
+    "mass_real":  1462,
+    "cv":  245,
+    "mass_pz":  1057,
+    "engine_force":  3987,
+    "max_speed_target_kmh":  145,
+    "zero_hundred_target_s":  8.4,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

@@ -1,0 +1,27 @@
+{
+    "key":  "i20n",
+    "name":  "Hyundai i20N",
+    "display_name":  "Hyundai i20N",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_I20N",
+    "dims_real":  {
+                      "length":  4.075,
+                      "width":  1.775,
+                      "height":  1.445
+                  },
+    "wheelbase":  2.58,
+    "mass_real":  1190,
+    "cv":  204,
+    "mass_pz":  954,
+    "engine_force":  4058,
+    "max_speed_target_kmh":  145,
+    "zero_hundred_target_s":  8.4,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

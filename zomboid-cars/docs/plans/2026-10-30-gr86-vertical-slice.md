@@ -241,3 +241,6 @@ Questo task non e' delegabile a un subagent: e' l'unica fase che richiede occhio
 - **nessun cristallo come geometria**: nella prima immagine textured il parabrezza scuro era texture cotta, non una superficie. Da modellare.
 - **passaruota anteriore sinistro bucato**: da chiudere prima di tagliare le parti.
 - **cowl fuso col cofano**: la linea di separazione non esiste, va costruita.
+**A3 — La larghezza non si misura sul bbox.** Il bbox e' dominato dagli outlier: nella matte entra spesso il vicino di parcheggio, e il sottofondo risulta largo il doppio. Metrica sostituita con il **99esimo percentile di |x| nella fascia z 0,35-0,90** (passaruota e specchietti) e banda `[0,93 * larghezza, larghezza + 0,65]`. Con il bbox fallivano 3 auto su 9 di cui solo 1 realmente rotta (Golf: p99 3,515 m contro 1,789 attesi). Civic e S2000 sforavano di 10 cm, cioe' niente.
+
+**Implicazione per le altre nove**: il sottofondo prodotto in serie contiene, quando la foto e' affollata, pezzi delle auto vicine. Va guardato prima di modellarci sopra, e il rimedio e' cambiare riferimento, non tagliare la mesh (un taglio lascia una faccia piatta al posto del vicino).

@@ -1,0 +1,27 @@
+{
+    "key":  "civic",
+    "name":  "Honda Civic Type R (FK8)",
+    "display_name":  "Honda Civic Type R",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_CIVIC",
+    "dims_real":  {
+                      "length":  4.557,
+                      "width":  1.877,
+                      "height":  1.434
+                  },
+    "wheelbase":  2.7,
+    "mass_real":  1380,
+    "cv":  320,
+    "mass_pz":  1026,
+    "engine_force":  5505,
+    "max_speed_target_kmh":  150,
+    "zero_hundred_target_s":  7.7,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

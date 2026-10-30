@@ -1,0 +1,27 @@
+{
+    "key":  "eclipse",
+    "name":  "Mitsubishi Eclipse gen 4",
+    "display_name":  "Mitsubishi Eclipse gen 4",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_ECLIPSE",
+    "dims_real":  {
+                      "length":  4.565,
+                      "width":  1.835,
+                      "height":  1.36
+                  },
+    "wheelbase":  2.575,
+    "mass_real":  1500,
+    "cv":  162,
+    "mass_pz":  1072,
+    "engine_force":  2563,
+    "max_speed_target_kmh":  135,
+    "zero_hundred_target_s":  12.8,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}

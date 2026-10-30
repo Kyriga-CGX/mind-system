@@ -1,0 +1,27 @@
+{
+    "key":  "rs3",
+    "name":  "Audi RS3 Sportback (8Y)",
+    "display_name":  "Audi RS3 Sportback",
+    "mod_id":  "CloudGXAutoShow",
+    "model":  "CloudGX_RS3",
+    "dims_real":  {
+                      "length":  4.389,
+                      "width":  1.851,
+                      "height":  1.436
+                  },
+    "wheelbase":  2.631,
+    "mass_real":  1570,
+    "cv":  400,
+    "mass_pz":  1099,
+    "engine_force":  6051,
+    "max_speed_target_kmh":  155,
+    "zero_hundred_target_s":  5.1,
+    "seats":  4,
+    "forward_axis":  "-Y (da verificare in gioco)",
+    "panels":  {
+
+               },
+    "wheels":  {
+
+               }
+}
