@@ -29,18 +29,35 @@ mn, mx = C.bbox_world([ob])
 centre = (mn + mx) / 2
 dim = mx - mn
 
-# materiale vernice
-mat = bpy.data.materials.new("Vernice")
-mat.use_nodes = True
-bsdf = mat.node_tree.nodes.get("Principled BSDF")
-if bsdf:
-    bsdf.inputs["Base Color"].default_value = (0.055, 0.075, 0.115, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.55
-    bsdf.inputs["Roughness"].default_value = 0.32
-    if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.6
-ob.data.materials.clear()
-ob.data.materials.append(mat)
+# materiali: rispetto gli slot gia' presenti (0 carrozzeria, 1 vetro) se ci sono
+def paint(m, kind):
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    if not b:
+        return
+    if kind == "paint":
+        b.inputs["Base Color"].default_value = (0.055, 0.075, 0.115, 1.0)
+        b.inputs["Metallic"].default_value = 0.55
+        b.inputs["Roughness"].default_value = 0.30
+        if "Coat Weight" in b.inputs:
+            b.inputs["Coat Weight"].default_value = 0.6
+    else:
+        b.inputs["Base Color"].default_value = (0.012, 0.016, 0.022, 1.0)
+        b.inputs["Metallic"].default_value = 0.0
+        b.inputs["Roughness"].default_value = 0.22
+        if "Coat Weight" in b.inputs:
+            b.inputs["Coat Weight"].default_value = 0.15
+
+
+slots = [m for m in ob.data.materials if m]
+if len(slots) >= 2:
+    paint(slots[0], "paint")
+    paint(slots[1], "glass")
+else:
+    m0 = bpy.data.materials.new("Vernice")
+    paint(m0, "paint")
+    ob.data.materials.clear()
+    ob.data.materials.append(m0)
 
 # pavimento
 bpy.ops.mesh.primitive_plane_add(size=40, location=(centre.x, centre.y, 0))
