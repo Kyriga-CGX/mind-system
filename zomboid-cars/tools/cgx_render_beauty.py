@@ -54,6 +54,14 @@ def paint(m, kind):
         b.inputs["Roughness"].default_value = 0.28
         if "Coat Weight" in b.inputs:
             b.inputs["Coat Weight"].default_value = 0.8
+    elif kind == "rubber":
+        b.inputs["Base Color"].default_value = (0.012, 0.012, 0.014, 1.0)
+        b.inputs["Metallic"].default_value = 0.0
+        b.inputs["Roughness"].default_value = 0.75
+    elif kind == "rim":
+        b.inputs["Base Color"].default_value = (0.42, 0.44, 0.47, 1.0)
+        b.inputs["Metallic"].default_value = 0.85
+        b.inputs["Roughness"].default_value = 0.28
     else:
         b.inputs["Base Color"].default_value = (0.008, 0.008, 0.010, 1.0)
         b.inputs["Metallic"].default_value = 0.0
@@ -63,7 +71,8 @@ def paint(m, kind):
 # gli slot si cercano per NOME: l'indice non e' affidabile dopo join e lavorazioni
 by_name = {} if keep_materials else {m.name: m for m in ob.data.materials if m}
 for key, kind in (("Carrozzeria", "paint"), ("Vernice", "paint"), ("Material_0", "paint"),
-                  ("Vetro", "glass"), ("Fanale", "lamp"), ("Griglia", "dark")):
+                  ("Vetro", "glass"), ("Fanale", "lamp"), ("Griglia", "dark"),
+                  ("Gomma", "rubber"), ("Cerchio", "rim")):
     if key in by_name:
         paint(by_name[key], kind)
 if (not keep_materials) and not any(m.name in ("Carrozzeria", "Vernice", "Material_0") for m in ob.data.materials if m):
