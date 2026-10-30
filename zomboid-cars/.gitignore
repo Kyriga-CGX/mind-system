@@ -1,2 +1,4 @@
 work/
-refs/vanilla/
+probe/
+refs/*
+!refs/SOURCES.md
