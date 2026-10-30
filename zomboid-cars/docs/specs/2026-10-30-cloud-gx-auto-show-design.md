@@ -199,3 +199,14 @@ Causa: la forma di un'auto e' un **giudizio visivo sulla superficie**, non un si
 **Cosa resta valido e accetta qualunque carrozzeria**: `cgx_build.ps1` (passaruota, regioni firma, vernice, sfumatura, ruote), `cgx_texture.py` (atlante per regioni + mask luci), i test, i sottofondi, il ledger licenze.
 
 **Conseguenza pratica**: per avere una GR86 riconoscibile serve partire da un modello esistente (comprato o CC0). La pipeline lo accetta: si sostituisce il corpo e i passi 3-6 rifanno passaruota, regioni, vernice e ruote. In alternativa si accetta una coupé low-poly generica e si dichiara.
+### Correzione: il budget di triangoli (2026-10-30, misurato)
+
+In questo spec avevo scritto "le auto di PZ stanno tra 3.000 e 6.000 triangoli". **Era sbagliato e non l'avevo misurato.** Letto direttamente dal FBX vanilla `Vehicles_LuxuryCar.fbx` (ASCII, contando `PolygonVertexIndex`): **1.602 vertici, 870 triangoli**.
+
+Conseguenze:
+- il margine reale e' ~120x, non 20x: una scansione da 141.507 triangoli non e' "un po' sopra", e' fuori scala
+- ridurre per decimazione **distrugge** una scansione: provato a 8.000 (17x) e il risultato sono schegge; a 3.000 il decimatore non ci arriva nemmeno, si ferma a 8.665
+- separare le ruote non aiuta: sono 8.983 triangoli, il 6% del totale
+- quindi una scansione e' un RIFERIMENTO, non un asset: per entrare in gioco serve retopologia manuale o un modello low-poly nato per i videogiochi
+
+Nota pratica: PZ non ha un limite tecnico a 870. Un'auto da 5-8k funziona. Il problema non e' il tetto, e' che la decimazione di una scansione non conserva la forma.
