@@ -210,3 +210,14 @@ Conseguenze:
 - quindi una scansione e' un RIFERIMENTO, non un asset: per entrare in gioco serve retopologia manuale o un modello low-poly nato per i videogiochi
 
 Nota pratica: PZ non ha un limite tecnico a 870. Un'auto da 5-8k funziona. Il problema non e' il tetto, e' che la decimazione di una scansione non conserva la forma.
+
+## Decisione di chiusura (2026-10-30): replicare le auto vere non si fa
+
+Dopo le prove misurate di questa sessione, la decisione e' di abbandonare la replica delle 10 auto reali: silhouette, dettagli e topologia di una macchina specifica richiedono un modello 3D autorevole (comprato o modellato a mano). Generazione, ricostruzione a sezioni e decimazione hanno mostrato un tetto ben sotto la soglia dei 15 metri.
+
+Cosa resta valido: ingestione di un kit esterno (cgx_ingest, cgx_fitkit, cgx_scaleall); tre texture PZ shell/mask/lights (cgx_pztex); export FBX a 295 unita' (cgx_export); generatore di script veicolo sullo schema reale di B42 (cgx_script); catena di verifica.
+
+Due strade: (1) pack in stile Kenney, CC0, circa 15 carrozzerie, coerente e consegnabile, non auto vere e va dichiarato; (2) una singola auto vera quando sara' disponibile un modello game-ready dichiarato tale, che la pipeline accetta senza modifiche.
+
+Non si riprende la modellazione procedurale della carrozzeria: falsificata con 9 tentativi documentati.
+
