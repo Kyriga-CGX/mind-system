@@ -35,3 +35,14 @@ Ogni sottofondo nasce da **una foto** passata a `trellis-cli`. La licenza della 
 | golf | ritaglio di (14) | tagliava il posteriore dell'auto |
 
 ## Ricerca su Wikimedia Commons, filtro sull'estensione (niente PDF/SVG: la prima Eclipse era un *Guantanamo Bay Gazette*), penalita' per interni, motori, badge e **viste posteriori** (la prima Corolla era ripresa da dietro), preferenza per le viste frontali 3/4 con la macchina intera in cornice.
+## Carrozzeria (modello 3D)
+
+Il corpo dell'auto NON e' piu' generato: viene da un modello esterno. La provenienza va registrata qui appena arriva il file.
+
+| auto | file | fonte | licenza | cosa include | data |
+|---|---|---|---|---|---|
+| GR86 | da fornire | - | - | - | - |
+
+**Da verificare prima di usarlo**: licenza che consenta l'uso in un mod (personale o distribuito), UV presenti, ruote separate dal corpo, interni presenti o assenti dichiarati, numero di triangoli di partenza.
+
+**Attenzione**: i modelli "GR86 gratis" che circolano su Sketchfab sono in gran parte rip da giochi (3D Warehouse, CSR2). Licenza vuota o assente. Per una GR86 legittima serve un modello comprato (Hum3D, TurboSquid) o un CC0 generico.
