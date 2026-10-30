@@ -13,6 +13,7 @@ import cgx_common as C
 argv = sys.argv[sys.argv.index("--") + 1:]
 car, tag = argv[0], argv[1]
 open_parts = "--open" in argv
+keep_materials = "--keep" in argv
 
 cfg = C.load_car(car)
 if open_parts:
@@ -60,12 +61,12 @@ def paint(m, kind):
 
 
 # gli slot si cercano per NOME: l'indice non e' affidabile dopo join e lavorazioni
-by_name = {m.name: m for m in ob.data.materials if m}
+by_name = {} if keep_materials else {m.name: m for m in ob.data.materials if m}
 for key, kind in (("Carrozzeria", "paint"), ("Vernice", "paint"), ("Material_0", "paint"),
                   ("Vetro", "glass"), ("Fanale", "lamp"), ("Griglia", "dark")):
     if key in by_name:
         paint(by_name[key], kind)
-if not any(m.name in ("Carrozzeria", "Vernice", "Material_0") for m in ob.data.materials if m):
+if (not keep_materials) and not any(m.name in ("Carrozzeria", "Vernice", "Material_0") for m in ob.data.materials if m):
     m0 = bpy.data.materials.new("Vernice")
     paint(m0, "paint")
     ob.data.materials.clear()
