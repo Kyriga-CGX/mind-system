@@ -27,7 +27,8 @@ def parse_args(argv):
     a = argv[argv.index("--") + 1:] if "--" in argv else []
     car = a[a.index("--car") + 1] if "--car" in a else "gr86"
     obj = a[a.index("--obj") + 1] if "--obj" in a else None
-    return car, obj
+    tag = a[a.index("--tag") + 1] if "--tag" in a else ""
+    return car, obj, tag
 
 
 def make_grid(name, origin, u, v, half_u, half_v):
@@ -57,7 +58,7 @@ def make_grid(name, origin, u, v, half_u, half_v):
 
 
 def main():
-    car, obj_name = parse_args(sys.argv)
+    car, obj_name, tag = parse_args(sys.argv)
     cfg = C.load_car(car)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     body = bpy.data.objects.get(obj_name) if obj_name else meshes[0]
@@ -110,7 +111,7 @@ def main():
         cd.type = "ORTHO"
         cd.ortho_scale = oscale
         cam.location = centre + n.normalized() * 12.0
-        sc.render.filepath = str(outdir / ("silhouette_%s.png" % name))
+        sc.render.filepath = str(outdir / ("silhouette_%s%s.png" % (tag, name)))
         bpy.ops.render.render(write_still=True)
         print("RENDERED", sc.render.filepath)
         bpy.data.objects.remove(grid, do_unlink=True)
@@ -118,7 +119,7 @@ def main():
     cd.type = "PERSP"
     cd.lens = 85
     cam.location = centre + Vector((1.0, -1.15, 0.5)).normalized() * (max(dim) * 2.4)
-    sc.render.filepath = str(outdir / "silhouette_34.png")
+    sc.render.filepath = str(outdir / ("silhouette_%s34.png" % tag))
     bpy.ops.render.render(write_still=True)
     print("RENDERED", sc.render.filepath)
     print("RIFERIMENTO", C.REFS / ("%s.jpg" % car))

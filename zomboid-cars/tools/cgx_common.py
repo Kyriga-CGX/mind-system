@@ -34,7 +34,8 @@ def finish():
 
 
 def load_json(path):
-    with open(path, encoding="utf-8") as fh:
+    # utf-8-sig: tollera il BOM che PowerShell 5.1 scrive con -Encoding UTF8
+    with open(path, encoding="utf-8-sig") as fh:
         return json.load(fh)
 
 
