@@ -17,7 +17,7 @@ Bello = verificabile (scelto dall utente):
 - Rifiuti rispettati: nessuna forma organica via solo parametri (lezione 2026-10-30), smooth+subdiv per volumi bombati, confini manuali dove serve, estetica da GAME.md con esempio non da aggettivi.
 
 Componenti per slice:
-- 2D: TileMapLayer + Parallax2D, GPUParticles2D da preset Effekseer convertiti, SFX mono.
+- 2D: TileMapLayer + Parallax2D, Effekseer runtime Godot (effetti CC0 da contribute.html) + GPUParticles2D solo dove il runtime non basta, SFX mono.
 - 2.5D iso: TileMap iso/grid, sprite billboard + ombre blob, stesso VFX con asse Z finto.
 - 3D stilizzato: kit modulare Blender (prop descrivibili a parole) + 1 hero da image-to-3D con gate IoU, PBR+skybox, GPUParticles3D, luce 1 dir + ambient.
 
