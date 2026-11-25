@@ -106,3 +106,5 @@ For agentic workers: use mind-implementation (multi-subagent parallelo; default 
 ## Task 5: formato per-flusso (V maiuscola, suffissi, tono flusso) + policy auto-post dal 2026-11-25
 
 ## Task 6: voci con Impatto/Prova + maiuscola auto (sezioni davvero informative, fallback se assenti)
+
+## Task 7: post da file d'autore (conversione @orchestrazione, rifiuto altri @)

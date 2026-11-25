@@ -30,7 +30,7 @@ solo dopo ok esplicito di Kyriga:
 
 ## 5. Componenti
 - `scripts/discord-announce.mjs` (unico file, node stdlib, fetch nativa):
-  args `--version X.Y.Z --dry-run/--post --tone N`.
+  args `--version X.Y.Z --dry-run/--post --tone N`. Alternativa per testi d'autore: `--announce-file/--patchnote-file` (post del contenuto cosi com'e, `@orchestrazione` convertito nel tag, qualsiasi altro @ -> exit 2).
   Legge VERSION + CHANGELOG + `git log ultima-tag..HEAD` per il contesto.
 - `.mind/discord/last-tone.txt`: ricorda ultimo tono usato (anti-ripetizione).
 - Nessuna dipendenza npm nuova.

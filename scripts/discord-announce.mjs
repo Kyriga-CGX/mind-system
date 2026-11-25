@@ -28,7 +28,7 @@ function failHttp(msg) {
 }
 
 function parseArgs(argv) {
-  const o = { version: null, project: 'Domande', dryRun: false, post: false, tone: null };
+  const o = { version: null, project: 'Domande', dryRun: false, post: false, tone: null, announceFile: null, patchnoteFile: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--version') o.version = argv[++i] ?? null;
@@ -36,10 +36,13 @@ function parseArgs(argv) {
     else if (a === '--dry-run') o.dryRun = true;
     else if (a === '--post') o.post = true;
     else if (a === '--tone') o.tone = argv[++i] ?? null;
+    else if (a === '--announce-file') o.announceFile = argv[++i] ?? null;
+    else if (a === '--patchnote-file') o.patchnoteFile = argv[++i] ?? null;
     else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run|--post [--tone N|nome])');
   }
   if (o.dryRun && o.post) fail('usa --dry-run oppure --post, non entrambi');
   if (!o.dryRun && !o.post) fail('manca --dry-run o --post');
+  if ((o.announceFile || o.patchnoteFile) && !(o.announceFile && o.patchnoteFile)) fail('servono entrambi --announce-file e --patchnote-file');
   return o;
 }
 
@@ -112,6 +115,20 @@ function loadDotEnv() {
     if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1);
     if (!(m[1] in process.env)) process.env[m[1]] = v;
   }
+}
+
+function readTextFile(rel, label) {
+  try {
+    return fs.readFileSync(path.isAbsolute(rel) ? rel : path.join(ROOT, rel), 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    fail('file non leggibile: ' + label + ' (' + rel + ')');
+  }
+}
+
+function convertMentions(text, role, label) {
+  const stripped = text.split('@orchestrazione').join('');
+  if (/@/.test(stripped)) fail('menzione non permessa in ' + label + ' (solo @orchestrazione)');
+  return text.split('@orchestrazione').join('<@&' + role + '>');
 }
 
 function resolveRoleId() {
@@ -218,6 +235,23 @@ async function postTo(url, content) {
 async function main() {
   loadDotEnv();
   const args = parseArgs(process.argv.slice(2));
+  if (args.announceFile) {
+    const role = resolveRoleId();
+    const announce = convertMentions(readTextFile(args.announceFile, 'annuncio'), role, 'annuncio');
+    const patchnote = convertMentions(readTextFile(args.patchnoteFile, 'patch-note'), role, 'patch-note');
+    if (args.post) {
+      const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
+      const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
+      if (!announceUrl) fail('manca env DISCORD_WEBHOOK_ANNOUNCE (nessuna rete toccata)');
+      if (!patchUrl) fail('manca env DISCORD_WEBHOOK_PATCHNOTES (nessuna rete toccata)');
+      await postTo(announceUrl, announce);
+      await postTo(patchUrl, patchnote);
+      process.stdout.write(JSON.stringify({ posted: true, files: true }) + '\n');
+      return;
+    }
+    process.stdout.write(JSON.stringify({ announce: { content: announce, tone: null }, patchnote: { content: patchnote } }, null, 2) + '\n');
+    return;
+  }
   const version = resolveVersion(args.version);
   const changelog = readChangelogBullets(version);
   const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));

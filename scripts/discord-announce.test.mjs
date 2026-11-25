@@ -279,3 +279,43 @@ test('T6: changelog vecchio formato, fallback invariato', async () => {
   const pn = JSON.parse(r.out).patchnote.content;
   assert.match(pn, /percorri le voci sopra una per una/);
 });
+
+test('T7: --post da file converte @orchestrazione nel tag, exit 0', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    fs.writeFileSync(path.join(dir, 'announce.txt'), '@orchestrazione Game Design V0.0.1-1: nuovi profili.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione **Note**\n\nCorpo di prova.');
+    const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, {
+      ...mockEnv(port),
+      DISCORD_ROLE_ID: '123',
+    });
+    assert.equal(r.exit, 0, r.out);
+    assert.equal(received.length, 2);
+    for (const rec of received) {
+      const body = JSON.parse(rec.body);
+      assert.match(body.content, /<@&123>/);
+      assert.ok(!body.content.includes('@orchestrazione'), 'tag letterale non deve partire');
+    }
+    assert.match(JSON.parse(received[0].body).content, /nuovi profili/);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
+
+test('T7: altro @ nel testo -> exit 2 e zero rete', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    fs.writeFileSync(path.join(dir, 'announce.txt'), '@everyone guardate qui');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione ok');
+    const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, {
+      ...mockEnv(port),
+      DISCORD_ROLE_ID: '123',
+    });
+    assert.equal(r.exit, 2, r.out);
+    assert.equal(received.length, 0);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
