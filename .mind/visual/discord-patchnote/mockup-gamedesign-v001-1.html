@@ -1,0 +1,63 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Mockup - Game Design V0.0.1-1</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #313338; color: #dbdee1; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.45; }
+  .channelbar { background: #2b2d31; border-bottom: 1px solid #1f2124; padding: 10px 16px; font-weight: 700; color: #fff; display: flex; gap: 8px; align-items: center; }
+  .channelbar .hash { color: #80848e; font-size: 20px; }
+  .channelbar .topic { color: #949ba4; font-weight: 400; font-size: 13px; border-left: 1px solid #3f4147; padding-left: 10px; margin-left: 4px; }
+  .chat { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px 72px; }
+  .msg { margin-top: 18px; position: relative; }
+  .msg.compact { margin-top: 4px; }
+  .avatar { position: absolute; left: -56px; top: 2px; width: 40px; height: 40px; border-radius: 50%; background: #5865f2; color: #fff; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; }
+  .head { display: flex; align-items: baseline; gap: 7px; margin-bottom: 2px; }
+  .user { color: #fff; font-weight: 600; font-size: 15px; }
+  .bot { background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; letter-spacing: .5px; }
+  .time { color: #949ba4; font-size: 11px; }
+  .body p { margin: 6px 0; }
+  .body ul { margin: 6px 0 6px 2px; list-style: none; }
+  .body ul li { margin: 8px 0; padding-left: 18px; position: relative; }
+  .body ul li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: #b5bac1; }
+  .body blockquote { border-left: 3px solid #4e5058; background: #2b2d31; border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 8px 0; color: #dbdee1; }
+  .body code { background: #1e1f22; border: 1px solid #161719; border-radius: 4px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 13px; }
+  .mention { background: rgba(88,101,242,.30); color: #dee0fc; font-weight: 500; padding: 0 4px; border-radius: 3px; }
+  .mention:hover { background: #5865f2; color: #fff; }
+  strong { color: #fff; }
+  .div { border-top: 1px solid #3f4147; margin: 26px -16px 0 0; }
+  .note { max-width: 760px; margin: 18px auto 0; padding: 0 16px 0 72px; color: #949ba4; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="channelbar"><span class="hash">#</span> patch-note <span class="topic">Annunci delle pipeline - solo il ruolo orchestrazione viene taggato</span></div>
+  <div class="chat">
+    <div class="msg">
+      <div class="avatar">O</div>
+      <div class="head"><span class="user">Orchestrazione</span><span class="bot">BOT</span><span class="time">Oggi alle 00:41</span></div>
+      <div class="body"><p><span class="mention">@orchestrazione</span> <strong>Game Design V0.0.1-1</strong>: aggiunti profili Combat-First e Hook-First con guida Godot. Dettagli nella patch-note.</p></div>
+    </div>
+    <div class="div"></div>
+    <div class="msg">
+      <div class="avatar">O</div>
+      <div class="head"><span class="user">Orchestrazione</span><span class="bot">BOT</span><span class="time">Oggi alle 00:41</span></div>
+      <div class="body">
+        <p><span class="mention">@orchestrazione</span> <strong>Game Design V0.0.1-1 - note di versione</strong></p>
+        <p><strong>In breve</strong><br>Il combattimento parte da due profili pronti: <strong>Combat-First</strong> e <strong>Hook-First</strong>, con una guida Godot per montarli e provarli.</p>
+        <p><strong>Cosa cambia</strong></p>
+        <ul>
+          <li><strong>Due profili di combattimento pronti all'uso.</strong> Finora progettavi da zero come i nemici ingaggiano il giocatore; ora parti da due basi definite e le adatti al tuo gioco.
+            <blockquote>Esempio: un nemico che ti stanasse fuori copertura: prendi il profilo Hook-First, regoli raggio e danno come da guida, e lo vedi muoversi nel livello di prova.</blockquote>
+          </li>
+          <li><strong>Variante per Action-RPG stile souls-like.</strong> Abbiamo tarato il profilo Combat-First su scontri lenti e punitivi: poche aperture, ogni errore si paga.</li>
+          <li><strong>Ricetta verificata per gli oggetti di scena.</strong> Abbiamo provato due metodi a confronto e ha vinto il nostro: meno tentativi a vuoto quando arredi una scena.</li>
+          <li><strong>Modelli con licenze in regola.</strong> Nuova guida per prendere modelli da Sketchfab filtrando per licenza e ricostruirli in Blender.</li>
+        </ul>
+        <p><strong>Come provarlo</strong><br>Apri la guida Godot, monta un profilo su un nemico di prova e gioca lo scontro. Per segnalazioni: scrivi a assistenza@cloud-gx.net oppure usa il form di supporto su https://nemvy.cloud-gx.net/support (necessita di registrazione).</p>
+      </div>
+    </div>
+    <p class="note">Mockup statico: anteprima di come i due messaggi appaiono nel client Discord (tema scuro). Il testo sopra usa solo markdown supportato da Discord: grassetto, liste, citazioni.</p>
+  </div>
+</body>
+</html>

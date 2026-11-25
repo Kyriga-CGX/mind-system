@@ -16,6 +16,8 @@ const TONES = [
 ];
 const MAX_PATCHNOTE = 1900;
 const ROLE_FALLBACK = '1575272897583386755';
+const SUPPORT_EMAIL = 'assistenza@cloud-gx.net';
+const SUPPORT_URL = 'https://nemvy.cloud-gx.net/support';
 
 function fail(msg) {
   process.stderr.write('discord-announce: ' + msg + '\n');
@@ -126,9 +128,15 @@ function readTextFile(rel, label) {
 }
 
 function convertMentions(text, role, label) {
-  const stripped = text.split('@orchestrazione').join('');
-  if (/@/.test(stripped)) fail('menzione non permessa in ' + label + ' (solo @orchestrazione)');
-  return text.split('@orchestrazione').join('<@&' + role + '>');
+  const emails = [];
+  const masked = text.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (m) => {
+    emails.push(m);
+    return '\u0000' + (emails.length - 1) + '\u0000';
+  });
+  const rest = masked.split('@orchestrazione').join('');
+  if (/@/.test(rest)) fail('menzione non permessa in ' + label + ' (solo @orchestrazione)');
+  const out = masked.split('@orchestrazione').join('<@&' + role + '>');
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => emails[+i]);
 }
 
 function resolveRoleId() {
@@ -209,6 +217,7 @@ function buildPatchnote(project, version, bullets) {
   } else {
     lines.push('Aggiorna alla ' + v + ', apri ' + project + ' e percorri le voci sopra una per una.');
   }
+  lines.push('Per segnalazioni: scrivi a ' + SUPPORT_EMAIL + ' oppure usa il form di supporto su ' + SUPPORT_URL + ' (necessita di registrazione).');
   let text = lines.join('\n');
   if (text.length > MAX_PATCHNOTE) {
     const extra = changed.length - 1;

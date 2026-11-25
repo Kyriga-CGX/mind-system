@@ -185,8 +185,10 @@ test('T3: entrambi i messaggi iniziano con il tag ruolo, nessun altro @', async 
   assert.equal(r.exit, 0, r.out);
   const payload = JSON.parse(r.out);
   for (const k of ['announce', 'patchnote']) {
-    assert.match(payload[k].content, /^<@&123> /, k + ' senza tag ruolo in testa');
-    assert.equal((payload[k].content.match(/@/g) || []).length, 1, k + ' contiene altri @');
+    const body = payload[k].content;
+    assert.match(body, /^<@&123> /, k + ' senza tag ruolo in testa');
+    const rest = body.split('<@&123>').join('').split('assistenza@cloud-gx.net').join('');
+    assert.ok(!rest.includes('@'), k + ' contiene @ non permessi (solo tag ruolo ed email supporto)');
   }
 });
 
@@ -315,6 +317,34 @@ test('T7: altro @ nel testo -> exit 2 e zero rete', async () => {
     });
     assert.equal(r.exit, 2, r.out);
     assert.equal(received.length, 0);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
+
+test('T8: fallback Come provarlo indica email e form supporto', async () => {
+  const dir = fixture({ version: '1.2.3', changelog: false });
+  const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
+  assert.equal(r.exit, 0, r.out);
+  const pn = JSON.parse(r.out).patchnote.content;
+  assert.match(pn, /assistenza@cloud-gx.net/);
+  assert.match(pn, /https:\/\/nemvy\.cloud-gx\.net\/support/);
+  assert.match(pn, /registrazione/);
+});
+
+test('T8: file con email di supporto passa, altro @ no', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    fs.writeFileSync(path.join(dir, 'announce.txt'), '@orchestrazione Game Design V0.0.1-1: nuovi profili.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione Segnala a assistenza@cloud-gx.net oppure sul form.');
+    const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, {
+      ...mockEnv(port),
+      DISCORD_ROLE_ID: '123',
+    });
+    assert.equal(r.exit, 0, r.out);
+    assert.equal(received.length, 2);
+    assert.match(JSON.parse(received[1].body).content, /assistenza@cloud-gx.net/);
   } finally {
     server.closeAllConnections(); server.close();
   }

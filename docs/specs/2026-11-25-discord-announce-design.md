@@ -37,7 +37,7 @@ solo dopo ok esplicito di Kyriga:
 
 ## 6. Contenuti
 - Annuncio (webhook A): breve, creativo, mai identico al precedente.
-  4 toni seri a rotazione (diretto, istituzionale, essenziale, flusso; niente toni giocosi: progetto serio). Formato flusso: `<NomeFlusso> V<versione>: <cosa>. Dettagli nella patch-note.` Versione con suffisso ammesso (es. 0.0.1-1), V maiuscola. Voci changelog con `Impatto:` e `Prova:` opzionali (maiuscola automatica): se presenti alimentano le sezioni, altrimenti fallback.
+  4 toni seri a rotazione (diretto, istituzionale, essenziale, flusso; niente toni giocosi: progetto serio). Formato flusso: `<NomeFlusso> V<versione>: <cosa>. Dettagli nella patch-note.` Versione con suffisso ammesso (es. 0.0.1-1), V maiuscola. Voci changelog con `Impatto:` e `Prova:` opzionali `Come provarlo` chiude sempre con i contatti di supporto (email + form con registrazione). (maiuscola automatica): se presenti alimentano le sezioni, altrimenti fallback.
   domanda-coinvolgente, retro). Una versione = un tono, mai lo stesso due volte.
   Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
 - Tag ruolo: entrambi i messaggi iniziano con <@&ROLE_ID> (docs.discord.com, Message Formatting); id da env DISCORD_ROLE_ID con fallback sul ruolo orchestrazione; nessun altro @ nel testo. POST con allowed_mentions parse roles.
