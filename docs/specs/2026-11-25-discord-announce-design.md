@@ -23,7 +23,7 @@ solo dopo ok esplicito di Kyriga:
 ## 4. Segreti (legge ferrea)
 - I due URL webhook NON stanno mai in chat, repo, log, memoria o spec.
   Solo riferimenti: DISCORD_WEBHOOK_ANNOUNCE e DISCORD_WEBHOOK_PATCHNOTES.
-- Lettura solo da `.env` locale git-ignorato. Aggiungere `.env` a `.gitignore`.
+- Lettura da `.env` locale git-ignorato, caricato dallo script in automatico (le env di processo vincono). Aggiungere `.env` a `.gitignore`.
 - I valori incollati in chat il 2026-11-25 restano in opencode.db: da ruotare
   nel Developer Portal. Fino alla rotazione sono da considerarsi esposti.
 - Senza env impostato lo script abortisce con errore esplicito, mai post parziale.
@@ -37,7 +37,7 @@ solo dopo ok esplicito di Kyriga:
 
 ## 6. Contenuti
 - Annuncio (webhook A): breve, creativo, mai identico al precedente.
-  6 toni a rotazione (es. diretto, giocoso, epico-minimo, changelog-poetico,
+  3 toni seri a rotazione (diretto, istituzionale, essenziale; niente toni giocosi: progetto serio),
   domanda-coinvolgente, retro). Una versione = un tono, mai lo stesso due volte.
   Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
 - Tag ruolo: entrambi i messaggi iniziano con <@&ROLE_ID> (docs.discord.com, Message Formatting); id da env DISCORD_ROLE_ID con fallback sul ruolo orchestrazione; nessun altro @ nel testo. POST con allowed_mentions parse roles.

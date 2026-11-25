@@ -10,11 +10,8 @@ import { execSync } from 'node:child_process';
 const ROOT = process.cwd();
 const TONES = [
   'diretto',
-  'giocoso',
-  'epico-minimo',
-  'changelog-poetico',
-  'domanda-coinvolgente',
-  'retro',
+  'istituzionale',
+  'essenziale',
 ];
 const MAX_PATCHNOTE = 1900;
 const ROLE_FALLBACK = '1575272897583386755';
@@ -90,6 +87,24 @@ function ledgerPath() {
   return path.join(ROOT, '.mind', 'discord', 'last-tone.txt');
 }
 
+function loadDotEnv() {
+  let text;
+  try {
+    text = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    const m = t.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let v = m[2].trim();
+    if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1);
+    if (!(m[1] in process.env)) process.env[m[1]] = v;
+  }
+}
+
 function resolveRoleId() {
   const v = process.env.DISCORD_ROLE_ID || ROLE_FALLBACK;
   if (!/^\d+$/.test(v)) fail('DISCORD_ROLE_ID malformato');
@@ -124,16 +139,10 @@ function buildAnnounce(tone, project, version, highlight) {
   const v = 'v' + version;
   const h = highlight ? stripDot(highlight) : 'aggiornamento disponibile';
   switch (tone) {
-    case 'giocoso':
-      return 'Fresco di rilascio: ' + project + ' ' + v + ' e arrivato. ' + h + '.';
-    case 'epico-minimo':
-      return project + ' ' + v + '. ' + h + '.';
-    case 'changelog-poetico':
-      return 'Piccole cose, grande cura: ' + project + ' ' + v + '. ' + h + '.';
-    case 'domanda-coinvolgente':
-      return 'Hai gia provato ' + project + ' ' + v + '? ' + h + '.';
-    case 'retro':
-      return project + ' ' + v + ' e fuori. ' + h + '.';
+    case 'istituzionale':
+      return project + ' ' + v + ' disponibile. ' + h + '. Dettagli nella patch-note.';
+    case 'essenziale':
+      return project + ' ' + v + ': ' + h + '.';
     case 'diretto':
     default:
       return project + ' ' + v + ' disponibile: ' + h + '.';
@@ -187,6 +196,7 @@ async function postTo(url, content) {
 }
 
 async function main() {
+  loadDotEnv();
   const args = parseArgs(process.argv.slice(2));
   const version = resolveVersion(args.version);
   const changelog = readChangelogBullets(version);

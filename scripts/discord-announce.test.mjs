@@ -208,3 +208,32 @@ test('T3: il POST include allowed_mentions roles', async () => {
     server.closeAllConnections(); server.close();
   }
 });
+
+test('T4: toni sempre seri e mai ripetuti nel ciclo', async () => {
+  const dir = fixture();
+  const seen = new Set();
+  for (let i = 0; i < 3; i++) {
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
+    assert.equal(r.exit, 0, r.out);
+    const payload = JSON.parse(r.out);
+    assert.ok(['diretto', 'istituzionale', 'essenziale'].includes(payload.announce.tone), 'tono non serio: ' + payload.announce.tone);
+    seen.add(payload.announce.tone);
+  }
+  assert.equal(seen.size, 3);
+});
+
+test('T4: --post legge gli URL da .env senza env di processo', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture();
+    fs.writeFileSync(
+      path.join(dir, '.env'),
+      'DISCORD_WEBHOOK_ANNOUNCE=http://127.0.0.1:' + port + '/announce\nDISCORD_WEBHOOK_PATCHNOTES=http://127.0.0.1:' + port + '/patchnotes\n'
+    );
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--post'], dir, { DISCORD_ROLE_ID: '123' }, ['DISCORD_WEBHOOK_ANNOUNCE', 'DISCORD_WEBHOOK_PATCHNOTES']);
+    assert.equal(r.exit, 0, r.out);
+    assert.equal(received.length, 2);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
