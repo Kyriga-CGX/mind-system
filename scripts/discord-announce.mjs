@@ -1,8 +1,8 @@
 ﻿#!/usr/bin/env node
 // scripts/discord-announce.mjs
-// Prepara gli annunci Discord per nuove versioni (dry-run di default).
+// Prepara e posta gli annunci Discord per nuove versioni.
 // Segreti solo da env: DISCORD_WEBHOOK_ANNOUNCE, DISCORD_WEBHOOK_PATCHNOTES.
-// (--post arriva nel Task 2: per ora qualsiasi flag oltre quelli sotto -> exit 2.)
+// Default: --dry-run (nessuna rete). --post solo dopo ok esplicito di Kyriga.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -23,17 +23,24 @@ function fail(msg) {
   process.exit(2);
 }
 
+function failHttp(msg) {
+  process.stderr.write('discord-announce: ' + msg + '\n');
+  process.exit(1);
+}
+
 function parseArgs(argv) {
-  const o = { version: null, project: 'Domande', dryRun: false, tone: null };
+  const o = { version: null, project: 'Domande', dryRun: false, post: false, tone: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--version') o.version = argv[++i] ?? null;
     else if (a === '--project') o.project = argv[++i] ?? null;
     else if (a === '--dry-run') o.dryRun = true;
+    else if (a === '--post') o.post = true;
     else if (a === '--tone') o.tone = argv[++i] ?? null;
-    else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run [--tone N|nome])');
+    else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run|--post [--tone N|nome])');
   }
-  if (!o.dryRun) fail('manca --dry-run (il post reale arriva nel Task 2)');
+  if (o.dryRun && o.post) fail('usa --dry-run oppure --post, non entrambi');
+  if (!o.dryRun && !o.post) fail('manca --dry-run o --post');
   return o;
 }
 
@@ -158,7 +165,21 @@ function buildPatchnote(project, version, bullets) {
   return text;
 }
 
-function main() {
+async function postTo(url, content) {
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    });
+  } catch {
+    failHttp('Discord post fallito: errore di rete');
+  }
+  if (!res.ok) failHttp('Discord post fallito: HTTP ' + res.status);
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const version = resolveVersion(args.version);
   const changelog = readChangelogBullets(version);
@@ -168,7 +189,20 @@ function main() {
   const tone = resolveTone(args.tone);
   const announce = buildAnnounce(tone, args.project, version, changelog[0] ?? ctx[0] ?? null);
   const patchnote = buildPatchnote(args.project, version, changelog.length > 0 ? changelog : bullets);
+  if (args.post) {
+    const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
+    const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
+    if (!announceUrl) fail('manca env DISCORD_WEBHOOK_ANNOUNCE (nessuna rete toccata)');
+    if (!patchUrl) fail('manca env DISCORD_WEBHOOK_PATCHNOTES (nessuna rete toccata)');
+    await postTo(announceUrl, announce);
+    await postTo(patchUrl, patchnote);
+    process.stdout.write(JSON.stringify({ posted: true, version }) + '\n');
+    return;
+  }
   process.stdout.write(JSON.stringify({ announce: { content: announce, tone }, patchnote: { content: patchnote } }, null, 2) + '\n');
 }
 
-main();
+main().then(() => process.exit(0)).catch((e) => {
+  process.stderr.write('discord-announce: ' + ((e && e.message) || e) + '\n');
+  process.exit(1);
+});

@@ -1,6 +1,6 @@
 ﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,7 @@ function run(args, cwd, env = {}) {
     const out = execFileSync(process.execPath, [SCRIPT, ...args], {
       cwd,
       encoding: 'utf8',
+      timeout: 30000,
       env: { ...process.env, ...env },
     });
     return { exit: 0, out };
@@ -71,4 +72,107 @@ test('T1: due dry-run consecutivi usano toni diversi', () => {
     run(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir).out
   );
   assert.notEqual(a.announce.tone, b.announce.tone);
+});
+function runAsync(args, cwd, env = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [SCRIPT, ...args], {
+      cwd,
+      env: { ...process.env, ...env },
+    });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    const killer = setTimeout(() => {
+      child.kill('SIGKILL');
+      resolve({ exit: null, out: out + err + 'TIMEOUT', timedOut: true });
+    }, 20000);
+    child.on('exit', (code) => {
+      clearTimeout(killer);
+      resolve({ exit: code, out: out + err, timedOut: false });
+    });
+    child.on('error', (e) => {
+      clearTimeout(killer);
+      resolve({ exit: null, out: String((e && e.message) || e), timedOut: false });
+    });
+  });
+}
+import http from 'node:http';
+
+function startMock({ failPatchnotes = false } = {}) {
+  const received = [];
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      received.push({ url: req.url, body });
+      if (failPatchnotes && req.url === '/patchnotes') {
+        res.writeHead(400);
+        res.end('no');
+      } else {
+        res.writeHead(204);
+        res.end();
+      }
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, received, port: server.address().port });
+    });
+  });
+}
+
+function mockEnv(port) {
+  return {
+    DISCORD_WEBHOOK_ANNOUNCE: 'http://127.0.0.1:' + port + '/announce',
+    DISCORD_WEBHOOK_PATCHNOTES: 'http://127.0.0.1:' + port + '/patchnotes',
+  };
+}
+
+test('T2: --post con mock riceve 2 POST diversi, exit 0', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture();
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--post'], dir, mockEnv(port));
+    assert.equal(r.exit, 0, r.out);
+    assert.equal(received.length, 2);
+    assert.equal(received[0].url, '/announce');
+    assert.equal(received[1].url, '/patchnotes');
+    const a = JSON.parse(received[0].body);
+    const p = JSON.parse(received[1].body);
+    assert.ok(a.content.length > 0 && p.content.length > 0);
+    assert.notEqual(a.content, p.content);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
+
+test('T2: --post senza env -> exit 2 e zero richieste in rete', async () => {
+  const { server, received, port } = await startMock();
+  void port;
+  try {
+    const dir = fixture();
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--post'], dir, {
+      DISCORD_WEBHOOK_ANNOUNCE: '',
+      DISCORD_WEBHOOK_PATCHNOTES: '',
+    });
+    assert.equal(r.exit, 2, r.out);
+    assert.equal(received.length, 0);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
+
+test('T2: errore HTTP su un canale -> exit 1 con solo status', async () => {
+  const { server, received, port } = await startMock({ failPatchnotes: true });
+  try {
+    const dir = fixture();
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--post'], dir, mockEnv(port));
+    assert.equal(r.exit, 1, r.out);
+    assert.match(r.out, /HTTP 400/);
+    assert.ok(!r.out.includes('127.0.0.1'), 'le URL non devono finire nei log');
+    assert.equal(received.length, 2);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
 });
