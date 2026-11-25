@@ -44,7 +44,7 @@ solo dopo ok esplicito di Kyriga:
 - Patch-note (webhook B): ricca e chiara, non tecnica. Sezioni fisse:
   Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1800 caratteri,
   niente hash, niente gergo interno.
-- Gate consenso (dal 2026-11-25 autorizzazione permanente di Kyriga): al trigger posto diretto e riporto contenuto + esito HTTP; prima serviva ok esplicito
+- Gate consenso (dal 2026-11-25 autorizzazione permanente di Kyriga) - Ogni pipeline ha la propria versione (es. Game Design V0.0.1-1): nome + versione nell'annuncio sono quelli del flusso, non del repo.: al trigger posto diretto e riporto contenuto + esito HTTP; prima serviva ok esplicito
   "si, pushalo" di Kyriga. Vale solo il consenso scritto in questa sessione.
 
 ## 7. Errori
