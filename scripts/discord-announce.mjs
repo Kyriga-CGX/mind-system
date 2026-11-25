@@ -1,0 +1,174 @@
+﻿#!/usr/bin/env node
+// scripts/discord-announce.mjs
+// Prepara gli annunci Discord per nuove versioni (dry-run di default).
+// Segreti solo da env: DISCORD_WEBHOOK_ANNOUNCE, DISCORD_WEBHOOK_PATCHNOTES.
+// (--post arriva nel Task 2: per ora qualsiasi flag oltre quelli sotto -> exit 2.)
+import fs from 'node:fs';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+
+const ROOT = process.cwd();
+const TONES = [
+  'diretto',
+  'giocoso',
+  'epico-minimo',
+  'changelog-poetico',
+  'domanda-coinvolgente',
+  'retro',
+];
+const MAX_PATCHNOTE = 1900;
+
+function fail(msg) {
+  process.stderr.write('discord-announce: ' + msg + '\n');
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const o = { version: null, project: 'Domande', dryRun: false, tone: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--version') o.version = argv[++i] ?? null;
+    else if (a === '--project') o.project = argv[++i] ?? null;
+    else if (a === '--dry-run') o.dryRun = true;
+    else if (a === '--tone') o.tone = argv[++i] ?? null;
+    else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run [--tone N|nome])');
+  }
+  if (!o.dryRun) fail('manca --dry-run (il post reale arriva nel Task 2)');
+  return o;
+}
+
+function resolveVersion(flag) {
+  if (flag) {
+    if (!/^\d+\.\d+\.\d+$/.test(flag)) fail('versione malformata: ' + flag + ' (atteso X.Y.Z)');
+    return flag;
+  }
+  const p = path.join(ROOT, 'VERSION');
+  if (!fs.existsSync(p)) fail('VERSION assente e --version non passato');
+  const v = fs.readFileSync(p, 'utf8').trim();
+  if (!/^\d+\.\d+\.\d+$/.test(v)) fail('VERSION malformata: ' + JSON.stringify(v));
+  return v;
+}
+
+function readChangelogBullets(version) {
+  const p = path.join(ROOT, 'CHANGELOG.md');
+  if (!fs.existsSync(p)) return [];
+  const text = fs.readFileSync(p, 'utf8');
+  const lines = text.split(/\r?\n/);
+  const head = '## [' + version + ']';
+  let start = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startsWith(head)) { start = i + 1; break; }
+  }
+  if (start < 0) return [];
+  const bullets = [];
+  for (let i = start; i < lines.length; i++) {
+    if (/^##\s/.test(lines[i])) break;
+    const m = lines[i].match(/^\s*[-*]\s+(.+)\s*$/);
+    if (m) bullets.push(m[1]);
+  }
+  return bullets;
+}
+
+function gitContext() {
+  try {
+    const out = execSync('git log --oneline -15', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((l) => l.trim()).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function ledgerPath() {
+  return path.join(ROOT, '.mind', 'discord', 'last-tone.txt');
+}
+
+function resolveTone(flag) {
+  let idx = -1;
+  if (flag !== null && flag !== undefined) {
+    if (/^\d+$/.test(flag)) idx = Number(flag) % TONES.length;
+    else idx = TONES.indexOf(flag);
+    if (idx < 0) fail('tono sconosciuto: ' + flag + ' (0-' + (TONES.length - 1) + ' o ' + TONES.join('|') + ')');
+  } else {
+    let last = -1;
+    try {
+      last = TONES.indexOf(fs.readFileSync(ledgerPath(), 'utf8').trim());
+    } catch {
+      last = -1;
+    }
+    idx = (last + 1) % TONES.length;
+  }
+  fs.mkdirSync(path.dirname(ledgerPath()), { recursive: true });
+  fs.writeFileSync(ledgerPath(), TONES[idx] + '\n');
+  return TONES[idx];
+}
+
+function stripDot(s) {
+  return s.replace(/\s*\.\s*$/, '');
+}
+
+function buildAnnounce(tone, project, version, highlight) {
+  const v = 'v' + version;
+  const h = highlight ? stripDot(highlight) : 'aggiornamento disponibile';
+  switch (tone) {
+    case 'giocoso':
+      return 'Fresco di rilascio: ' + project + ' ' + v + ' e arrivato. ' + h + '.';
+    case 'epico-minimo':
+      return project + ' ' + v + '. ' + h + '.';
+    case 'changelog-poetico':
+      return 'Piccole cose, grande cura: ' + project + ' ' + v + '. ' + h + '.';
+    case 'domanda-coinvolgente':
+      return 'Hai gia provato ' + project + ' ' + v + '? ' + h + '.';
+    case 'retro':
+      return project + ' ' + v + ' e fuori. ' + h + '.';
+    case 'diretto':
+    default:
+      return project + ' ' + v + ' disponibile: ' + h + '.';
+  }
+}
+
+function capabilityLine(bullet) {
+  const b = stripDot(bullet);
+  const m = b.match(/^(Aggiunt[oaie]+|Nuov[oaie]+)\s+(.*)$/i);
+  if (m) return '- Usa: ' + m[2].charAt(0).toLowerCase() + m[2].slice(1);
+  const f = b.match(/^(Corrett[oaie]+|Fix\w*|Risol\w+|Sistemat[oaie]+)\s+(.*)$/i);
+  if (f) return '- Controlla che non ricapiti: ' + f[2].charAt(0).toLowerCase() + f[2].slice(1);
+  return '- Provalo: ' + b.charAt(0).toLowerCase() + b.slice(1);
+}
+
+function buildPatchnote(project, version, bullets) {
+  const v = 'v' + version;
+  const changed = bullets.length > 0 ? bullets : ['Nessuna voce registrata: vedi i commit recenti.'];
+  const lines = [];
+  lines.push('**' + project + ' ' + v + ' - note di versione**');
+  lines.push('');
+  lines.push('Cosa e cambiato');
+  for (const b of changed) lines.push('- ' + stripDot(b));
+  lines.push('');
+  lines.push('Cosa puoi farci');
+  for (const b of changed) lines.push(capabilityLine(b));
+  lines.push('');
+  lines.push('Come provarlo');
+  lines.push('Aggiorna alla ' + v + ', apri ' + project + ' e percorri le voci sopra una per una.');
+  let text = lines.join('\n');
+  if (text.length > MAX_PATCHNOTE) {
+    const extra = changed.length - 1;
+    text = lines.slice(0, 4).join('\n') + '\n- ... (altre ' + extra + ' voci nel changelog)';
+    text += '\n\nCosa puoi farci\nVedi il changelog completo.\n\nCome provarlo\nAggiorna alla ' + v + '.';
+  }
+  return text;
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const version = resolveVersion(args.version);
+  const changelog = readChangelogBullets(version);
+  const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));
+  const seen = new Set(changelog);
+  const bullets = [...changelog, ...ctx.filter((l) => !seen.has(l))].slice(0, 20);
+  const tone = resolveTone(args.tone);
+  const announce = buildAnnounce(tone, args.project, version, changelog[0] ?? ctx[0] ?? null);
+  const patchnote = buildPatchnote(args.project, version, changelog.length > 0 ? changelog : bullets);
+  process.stdout.write(JSON.stringify({ announce: { content: announce, tone }, patchnote: { content: patchnote } }, null, 2) + '\n');
+}
+
+main();
