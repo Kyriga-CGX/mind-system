@@ -251,3 +251,31 @@ test('T5: versione malformata -> exit 2', async () => {
   const r = await runAsync(['--version', 'abc', '--project', 'Game Design', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
   assert.equal(r.exit, 2, r.out);
 });
+
+test('T6: voci con Impatto e Prova finiscono nelle sezioni giuste', async () => {
+  const dir = fixture({ version: '0.0.2' });
+  fs.writeFileSync(
+    path.join(dir, 'CHANGELOG.md'),
+    '# Changelog\n\n## [0.0.2] - 2026-11-25\n\n' +
+      '- Aggiunto profilo Stealth.\n' +
+      '  Impatto: puoi progettare missioni furtive senza disegnare le regole da zero.\n' +
+      '  Prova: monta un livello di prova e aggira due guardie con il profilo Stealth.\n' +
+      '- Corretto bilanciamento boss finale.\n'
+  );
+  const r = await runAsync(['--version', '0.0.2', '--project', 'Game Design', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
+  assert.equal(r.exit, 0, r.out);
+  const payload = JSON.parse(r.out);
+  const pn = payload.patchnote.content;
+  assert.match(pn, /Puoi progettare missioni furtive/);
+  assert.match(pn, /Monta un livello di prova e aggira due guardie/);
+  assert.match(pn, /Controlla che non ricapiti: bilanciamento boss finale/);
+  assert.ok(!pn.includes('percorri le voci sopra una per una'), 'fallback generico non deve comparire');
+});
+
+test('T6: changelog vecchio formato, fallback invariato', async () => {
+  const dir = fixture();
+  const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
+  assert.equal(r.exit, 0, r.out);
+  const pn = JSON.parse(r.out).patchnote.content;
+  assert.match(pn, /percorri le voci sopra una per una/);
+});

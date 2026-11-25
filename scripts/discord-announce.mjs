@@ -70,7 +70,15 @@ function readChangelogBullets(version) {
   for (let i = start; i < lines.length; i++) {
     if (/^##\s/.test(lines[i])) break;
     const m = lines[i].match(/^\s*[-*]\s+(.+)\s*$/);
-    if (m) bullets.push(m[1]);
+    if (m) {
+      bullets.push({ text: m[1], impatto: null, prova: null });
+      continue;
+    }
+    const f = lines[i].match(/^\s{2,}(Impatto|Prova)\s*:\s*(.+?)\s*$/);
+    if (f && bullets.length > 0) {
+      if (f[1] === 'Impatto') bullets[bullets.length - 1].impatto = f[2];
+      else bullets[bullets.length - 1].prova = f[2];
+    }
   }
   return bullets;
 }
@@ -132,6 +140,10 @@ function resolveTone(flag) {
   return TONES[idx];
 }
 
+function cap(s) {
+  return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
 function stripDot(s) {
   return s.replace(/\s*\.\s*$/, '');
 }
@@ -163,18 +175,23 @@ function capabilityLine(bullet) {
 
 function buildPatchnote(project, version, bullets) {
   const v = 'V' + version;
-  const changed = bullets.length > 0 ? bullets : ['Nessuna voce registrata: vedi i commit recenti.'];
+  const changed = bullets.length > 0 ? bullets : [{ text: 'Nessuna voce registrata: vedi i commit recenti.', impatto: null, prova: null }];
   const lines = [];
   lines.push('**' + project + ' ' + v + ' - note di versione**');
   lines.push('');
   lines.push('Cosa e cambiato');
-  for (const b of changed) lines.push('- ' + stripDot(b));
+  for (const b of changed) lines.push('- ' + stripDot(b.text));
   lines.push('');
   lines.push('Cosa puoi farci');
-  for (const b of changed) lines.push(capabilityLine(b));
+  for (const b of changed) lines.push(b.impatto ? '- ' + cap(stripDot(b.impatto)) : capabilityLine(b.text));
   lines.push('');
   lines.push('Come provarlo');
-  lines.push('Aggiorna alla ' + v + ', apri ' + project + ' e percorri le voci sopra una per una.');
+  const prove = changed.filter((b) => b.prova);
+  if (prove.length > 0) {
+    for (const b of prove) lines.push('- ' + cap(stripDot(b.prova)));
+  } else {
+    lines.push('Aggiorna alla ' + v + ', apri ' + project + ' e percorri le voci sopra una per una.');
+  }
   let text = lines.join('\n');
   if (text.length > MAX_PATCHNOTE) {
     const extra = changed.length - 1;
@@ -204,12 +221,13 @@ async function main() {
   const version = resolveVersion(args.version);
   const changelog = readChangelogBullets(version);
   const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));
-  const seen = new Set(changelog);
-  const bullets = [...changelog, ...ctx.filter((l) => !seen.has(l))].slice(0, 20);
+  const seen = new Set(changelog.map((b) => b.text));
+  const ctxObjs = ctx.filter((l) => !seen.has(l)).map((l) => ({ text: l, impatto: null, prova: null }));
+  const entries = [...changelog, ...ctxObjs].slice(0, 20);
   const tone = resolveTone(args.tone);
   const tag = '<@&' + resolveRoleId() + '> ';
-  const announce = buildAnnounce(tone, args.project, version, changelog[0] ?? ctx[0] ?? null);
-  const patchnote = buildPatchnote(args.project, version, changelog.length > 0 ? changelog : bullets);
+  const announce = buildAnnounce(tone, args.project, version, changelog[0]?.text ?? ctx[0] ?? null);
+  const patchnote = buildPatchnote(args.project, version, entries);
   if (args.post) {
     const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
     const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
