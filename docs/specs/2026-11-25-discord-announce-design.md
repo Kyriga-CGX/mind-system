@@ -1,0 +1,63 @@
+﻿# Design: annunci Discord versioni + patch-note (Domande)
+
+Data: 2026-11-25. Stato: approvato, da pianificare.
+
+## 1. Obiettivo
+Quando una PR viene accettata e la versione viene bumpata, su frase utente
+"Sto facendo l'annuncio su discord:" preparare due messaggi diversi e postarli
+solo dopo ok esplicito di Kyriga:
+- webhook A (announce): annuncio creativo nuova versione disponibile.
+- webhook B (patchnotes): patch-note ricca, non troppo tecnica.
+
+## 2. Non-obiettivi
+- Niente bot Discord, niente lettura da Discord, niente auto-post in CI.
+- Niente hosting h24. Solo on-demand da questa sessione a PC acceso.
+
+## 3. Sorgente verita (default progetto: Domande, override con --project)
+- `VERSION` in root (es. 0.3.0, semver, una riga).
+- `CHANGELOG.md` in root con sezione `## [X.Y.Z] - YYYY-MM-DD`.
+- Se assenti al primo giro, lo script li crea con la versione dichiarata.
+- Flusso: "committa su github" -> commit+push+PR. A PR accettata -> bump
+  VERSION + voce CHANGELOG -> trigger annuncio -> dry-run -> ok -> post.
+
+## 4. Segreti (legge ferrea)
+- I due URL webhook NON stanno mai in chat, repo, log, memoria o spec.
+  Solo riferimenti: DISCORD_WEBHOOK_ANNOUNCE e DISCORD_WEBHOOK_PATCHNOTES.
+- Lettura solo da `.env` locale git-ignorato. Aggiungere `.env` a `.gitignore`.
+- I valori incollati in chat il 2026-11-25 restano in opencode.db: da ruotare
+  nel Developer Portal. Fino alla rotazione sono da considerarsi esposti.
+- Senza env impostato lo script abortisce con errore esplicito, mai post parziale.
+
+## 5. Componenti
+- `scripts/discord-announce.mjs` (unico file, node stdlib, fetch nativa):
+  args `--version X.Y.Z --dry-run/--post --tone N`.
+  Legge VERSION + CHANGELOG + `git log ultima-tag..HEAD` per il contesto.
+- `.mind/discord/last-tone.txt`: ricorda ultimo tono usato (anti-ripetizione).
+- Nessuna dipendenza npm nuova.
+
+## 6. Contenuti
+- Annuncio (webhook A): breve, creativo, mai identico al precedente.
+  6 toni a rotazione (es. diretto, giocoso, epico-minimo, changelog-poetico,
+  domanda-coinvolgente, retro). Una versione = un tono, mai lo stesso due volte.
+  Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
+- Patch-note (webhook B): ricca e chiara, non tecnica. Sezioni fisse:
+  Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1800 caratteri,
+  niente hash, niente gergo interno.
+- Gate consenso: anteprima completa qui in chat (dry-run) -> post solo dopo
+  "si, pushalo" di Kyriga. Vale solo il consenso scritto in questa sessione.
+
+## 7. Errori
+- Env mancante -> exit 2, messaggio quale variabile manca, nessun post.
+- HTTP non-2xx da Discord -> exit 1, stampa status senza corpo segreto,
+  nessun retry automatico sul canale vero (solo su canale prova su richiesta).
+- VERSION malformata o CHANGELOG senza sezione -> exit 2, dice cosa sistemare.
+
+## 8. Testing / verifica
+- `node scripts/discord-announce.mjs --dry-run` stampa i due payload senza rete.
+- Prova rete solo verso canale prova e solo dopo ok, con output HTTP citato.
+- Gate finale mind-verification: comandi eseguiti + output citati, niente "fatto" a parole.
+
+## 9. Alternative scartate
+- Bot completo: YAGNI, per postare bastano webhook.
+- Auto-post su tag in CI: viola il vincolo solo-su-consenso di Kyriga.
+
