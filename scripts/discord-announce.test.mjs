@@ -287,7 +287,7 @@ test('T7: --post da file converte @orchestrazione nel tag, exit 0', async () => 
   try {
     const dir = fixture({ version: null, changelog: false });
     fs.writeFileSync(path.join(dir, 'announce.txt'), '@orchestrazione Game Design V0.0.1-1: nuovi profili.');
-    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione **Note**\n\nCorpo di prova.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione **Note**\n\n**In breve**\nCorpo di prova.\n\n**Cosa cambia**\n- Nuovi profili.\n\n**Come provarlo**\nProva i profili. Per segnalazioni: scrivi a assistenza@cloud-gx.net oppure usa il form di supporto su https://nemvy.cloud-gx.net/support (necessita di registrazione).');
     const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, {
       ...mockEnv(port),
       DISCORD_ROLE_ID: '123',
@@ -337,7 +337,7 @@ test('T8: file con email di supporto passa, altro @ no', async () => {
   try {
     const dir = fixture({ version: null, changelog: false });
     fs.writeFileSync(path.join(dir, 'announce.txt'), '@orchestrazione Game Design V0.0.1-1: nuovi profili.');
-    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione Segnala a assistenza@cloud-gx.net oppure sul form.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione **Note**\n\n**In breve**\nCorpo di prova.\n\n**Cosa cambia**\n- Nuovi profili.\n\n**Come provarlo**\nProva i profili. Per segnalazioni: scrivi a assistenza@cloud-gx.net oppure usa il form di supporto su https://nemvy.cloud-gx.net/support (necessita di registrazione).');
     const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, {
       ...mockEnv(port),
       DISCORD_ROLE_ID: '123',
@@ -348,4 +348,29 @@ test('T8: file con email di supporto passa, altro @ no', async () => {
   } finally {
     server.closeAllConnections(); server.close();
   }
+});
+
+test('T9: file senza @orchestrazione iniziale -> exit 2, zero rete', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    fs.writeFileSync(path.join(dir, 'announce.txt'), 'Senza menzione: nuovi profili. Dettagli nella patch-note.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione **Note**\n\n**In breve**\nB.\n\n**Cosa cambia**\n- V.\n\n**Come provarlo**\nP. Per segnalazioni: scrivi a assistenza@cloud-gx.net oppure usa il form di supporto su https://nemvy.cloud-gx.net/support (necessita di registrazione).');
+    const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, { ...mockEnv(port), DISCORD_ROLE_ID: '123' });
+    assert.equal(r.exit, 2, r.out);
+    assert.equal(received.length, 0);
+  } finally { server.closeAllConnections(); server.close(); }
+});
+
+test('T9: patch-note senza sezione e senza footer -> exit 2, zero rete', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    fs.writeFileSync(path.join(dir, 'announce.txt'), '@orchestrazione vfx V0.0.1-2: cose. Dettagli nella patch-note.');
+    fs.writeFileSync(path.join(dir, 'patchnote.txt'), '@orchestrazione testo libero senza struttura.');
+    const r = await runAsync(['--post', '--announce-file', 'announce.txt', '--patchnote-file', 'patchnote.txt'], dir, { ...mockEnv(port), DISCORD_ROLE_ID: '123' });
+    assert.equal(r.exit, 2, r.out);
+    assert.match(r.out, /sezione/);
+    assert.equal(received.length, 0);
+  } finally { server.closeAllConnections(); server.close(); }
 });

@@ -241,13 +241,29 @@ async function postTo(url, content) {
   if (!res.ok) failHttp('Discord post fallito: HTTP ' + res.status);
 }
 
+function validateAuthorFiles(ar, pr, a, q) {
+  if (!ar.trimStart().startsWith('@orchestrazione')) fail('file annuncio: deve iniziare con @orchestrazione');
+  if (!pr.trimStart().startsWith('@orchestrazione')) fail('file patch-note: deve iniziare con @orchestrazione');
+  for (const s of ['In breve', 'Cosa cambia', 'Come provarlo']) {
+    if (!pr.includes(s)) fail('file patch-note: manca la sezione ' + s);
+  }
+  if (!pr.includes('Per segnalazioni:') || !pr.includes('nemvy.cloud-gx.net/support'))
+    fail('file patch-note: manca il footer segnalazioni');
+  if (a.length > MAX_PATCHNOTE) fail('file annuncio: oltre ' + MAX_PATCHNOTE + ' caratteri');
+  if (q.length > MAX_PATCHNOTE) fail('file patch-note: oltre ' + MAX_PATCHNOTE + ' caratteri');
+}
+
 async function main() {
   loadDotEnv();
   const args = parseArgs(process.argv.slice(2));
   if (args.announceFile) {
     const role = resolveRoleId();
-    const announce = convertMentions(readTextFile(args.announceFile, 'annuncio'), role, 'annuncio');
-    const patchnote = convertMentions(readTextFile(args.patchnoteFile, 'patch-note'), role, 'patch-note');
+
+    const announceRaw = readTextFile(args.announceFile, 'annuncio');
+    const patchnoteRaw = readTextFile(args.patchnoteFile, 'patch-note');
+    const announce = convertMentions(announceRaw, role, 'annuncio');
+    const patchnote = convertMentions(patchnoteRaw, role, 'patch-note');
+    validateAuthorFiles(announceRaw, patchnoteRaw, announce, patchnote);
     if (args.post) {
       const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
       const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
