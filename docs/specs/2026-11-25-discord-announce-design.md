@@ -42,7 +42,7 @@ solo dopo ok esplicito di Kyriga:
   Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
 - Tag ruolo: entrambi i messaggi iniziano con <@&ROLE_ID> (docs.discord.com, Message Formatting); id da env DISCORD_ROLE_ID con fallback sul ruolo orchestrazione; nessun altro @ nel testo. POST con allowed_mentions parse roles.
 - Patch-note (webhook B): ricca e chiara, non tecnica. Sezioni fisse:
-  Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1800 caratteri,
+  Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1900 caratteri (margine sui 2000 di Discord), mai riempitivo: se il materiale e poco si chiede altro invece di allungare. Sostanza senza filler (decisione 2026-11-25),
   niente hash, niente gergo interno.
 - Gate consenso (dal 2026-11-25 autorizzazione permanente di Kyriga) - Ogni pipeline ha la propria versione (es. Game Design V0.0.1-1): nome + versione nell'annuncio sono quelli del flusso, non del repo.: al trigger posto diretto e riporto contenuto + esito HTTP; prima serviva ok esplicito
   "si, pushalo" di Kyriga. Vale solo il consenso scritto in questa sessione.
