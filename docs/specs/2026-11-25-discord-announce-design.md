@@ -40,6 +40,7 @@ solo dopo ok esplicito di Kyriga:
   6 toni a rotazione (es. diretto, giocoso, epico-minimo, changelog-poetico,
   domanda-coinvolgente, retro). Una versione = un tono, mai lo stesso due volte.
   Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
+- Tag ruolo: entrambi i messaggi iniziano con <@&ROLE_ID> (docs.discord.com, Message Formatting); id da env DISCORD_ROLE_ID con fallback sul ruolo orchestrazione; nessun altro @ nel testo. POST con allowed_mentions parse roles.
 - Patch-note (webhook B): ricca e chiara, non tecnica. Sezioni fisse:
   Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1800 caratteri,
   niente hash, niente gergo interno.

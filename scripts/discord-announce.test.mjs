@@ -176,3 +176,35 @@ test('T2: errore HTTP su un canale -> exit 1 con solo status', async () => {
     server.closeAllConnections(); server.close();
   }
 });
+
+test('T3: entrambi i messaggi iniziano con il tag ruolo, nessun altro @', async () => {
+  const dir = fixture();
+  const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, {
+    DISCORD_ROLE_ID: '123',
+  });
+  assert.equal(r.exit, 0, r.out);
+  const payload = JSON.parse(r.out);
+  for (const k of ['announce', 'patchnote']) {
+    assert.match(payload[k].content, /^<@&123> /, k + ' senza tag ruolo in testa');
+    assert.equal((payload[k].content.match(/@/g) || []).length, 1, k + ' contiene altri @');
+  }
+});
+
+test('T3: il POST include allowed_mentions roles', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture();
+    const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--post'], dir, {
+      ...mockEnv(port),
+      DISCORD_ROLE_ID: '123',
+    });
+    assert.equal(r.exit, 0, r.out);
+    for (const rec of received) {
+      const body = JSON.parse(rec.body);
+      assert.match(body.content, /^<@&123> /);
+      assert.deepEqual(body.allowed_mentions, { parse: ['roles'] });
+    }
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});

@@ -97,3 +97,8 @@ For agentic workers: use mind-implementation (multi-subagent parallelo; default 
   spento e senza env -> exit 0 senza rete.
 - [ ] Commit (verificare con `git status --short` e `git diff --cached --stat`
   che nessun URL o `.env` finisca nel commit).
+
+## Task 3: tag ruolo @orchestrazione (entrambi i messaggi)
+
+- Modify: scripts/discord-announce.mjs (prefisso `<@&ID>` + allowed_mentions roles nel POST; id da DISCORD_ROLE_ID con fallback `1575272897583386755`), scripts/discord-announce.test.mjs (2 casi: tag in testa + unico @; allowed_mentions nel body).
+- Doc: spec sezione 6. Verifica: suite 9/9.

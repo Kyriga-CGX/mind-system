@@ -17,6 +17,7 @@ const TONES = [
   'retro',
 ];
 const MAX_PATCHNOTE = 1900;
+const ROLE_FALLBACK = '1575272897583386755';
 
 function fail(msg) {
   process.stderr.write('discord-announce: ' + msg + '\n');
@@ -87,6 +88,12 @@ function gitContext() {
 
 function ledgerPath() {
   return path.join(ROOT, '.mind', 'discord', 'last-tone.txt');
+}
+
+function resolveRoleId() {
+  const v = process.env.DISCORD_ROLE_ID || ROLE_FALLBACK;
+  if (!/^\d+$/.test(v)) fail('DISCORD_ROLE_ID malformato');
+  return v;
 }
 
 function resolveTone(flag) {
@@ -171,7 +178,7 @@ async function postTo(url, content) {
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, allowed_mentions: { parse: ['roles'] } }),
     });
   } catch {
     failHttp('Discord post fallito: errore di rete');
@@ -187,6 +194,7 @@ async function main() {
   const seen = new Set(changelog);
   const bullets = [...changelog, ...ctx.filter((l) => !seen.has(l))].slice(0, 20);
   const tone = resolveTone(args.tone);
+  const tag = '<@&' + resolveRoleId() + '> ';
   const announce = buildAnnounce(tone, args.project, version, changelog[0] ?? ctx[0] ?? null);
   const patchnote = buildPatchnote(args.project, version, changelog.length > 0 ? changelog : bullets);
   if (args.post) {
@@ -194,12 +202,12 @@ async function main() {
     const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
     if (!announceUrl) fail('manca env DISCORD_WEBHOOK_ANNOUNCE (nessuna rete toccata)');
     if (!patchUrl) fail('manca env DISCORD_WEBHOOK_PATCHNOTES (nessuna rete toccata)');
-    await postTo(announceUrl, announce);
-    await postTo(patchUrl, patchnote);
+    await postTo(announceUrl, tag + announce);
+    await postTo(patchUrl, tag + patchnote);
     process.stdout.write(JSON.stringify({ posted: true, version }) + '\n');
     return;
   }
-  process.stdout.write(JSON.stringify({ announce: { content: announce, tone }, patchnote: { content: patchnote } }, null, 2) + '\n');
+  process.stdout.write(JSON.stringify({ announce: { content: tag + announce, tone }, patchnote: { content: tag + patchnote } }, null, 2) + '\n');
 }
 
 main().then(() => process.exit(0)).catch((e) => {
