@@ -102,3 +102,5 @@ For agentic workers: use mind-implementation (multi-subagent parallelo; default 
 
 - Modify: scripts/discord-announce.mjs (prefisso `<@&ID>` + allowed_mentions roles nel POST; id da DISCORD_ROLE_ID con fallback `1575272897583386755`), scripts/discord-announce.test.mjs (2 casi: tag in testa + unico @; allowed_mentions nel body).
 - Doc: spec sezione 6. Verifica: suite 9/9.
+
+## Task 5: formato per-flusso (V maiuscola, suffissi, tono flusso) + policy auto-post dal 2026-11-25

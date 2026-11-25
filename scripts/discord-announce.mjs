@@ -12,6 +12,7 @@ const TONES = [
   'diretto',
   'istituzionale',
   'essenziale',
+  'flusso',
 ];
 const MAX_PATCHNOTE = 1900;
 const ROLE_FALLBACK = '1575272897583386755';
@@ -44,13 +45,13 @@ function parseArgs(argv) {
 
 function resolveVersion(flag) {
   if (flag) {
-    if (!/^\d+\.\d+\.\d+$/.test(flag)) fail('versione malformata: ' + flag + ' (atteso X.Y.Z)');
+    if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(flag)) fail('versione malformata: ' + flag + ' (atteso X.Y.Z[-suffisso])');
     return flag;
   }
   const p = path.join(ROOT, 'VERSION');
   if (!fs.existsSync(p)) fail('VERSION assente e --version non passato');
   const v = fs.readFileSync(p, 'utf8').trim();
-  if (!/^\d+\.\d+\.\d+$/.test(v)) fail('VERSION malformata: ' + JSON.stringify(v));
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)) fail('VERSION malformata: ' + JSON.stringify(v));
   return v;
 }
 
@@ -136,13 +137,15 @@ function stripDot(s) {
 }
 
 function buildAnnounce(tone, project, version, highlight) {
-  const v = 'v' + version;
+  const v = 'V' + version;
   const h = highlight ? stripDot(highlight) : 'aggiornamento disponibile';
   switch (tone) {
     case 'istituzionale':
       return project + ' ' + v + ' disponibile. ' + h + '. Dettagli nella patch-note.';
     case 'essenziale':
       return project + ' ' + v + ': ' + h + '.';
+    case 'flusso':
+      return project + ' ' + v + ': ' + h + '. Dettagli nella patch-note.';
     case 'diretto':
     default:
       return project + ' ' + v + ' disponibile: ' + h + '.';
@@ -159,7 +162,7 @@ function capabilityLine(bullet) {
 }
 
 function buildPatchnote(project, version, bullets) {
-  const v = 'v' + version;
+  const v = 'V' + version;
   const changed = bullets.length > 0 ? bullets : ['Nessuna voce registrata: vedi i commit recenti.'];
   const lines = [];
   lines.push('**' + project + ' ' + v + ' - note di versione**');

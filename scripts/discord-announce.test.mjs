@@ -237,3 +237,17 @@ test('T4: --post legge gli URL da .env senza env di processo', async () => {
     server.closeAllConnections(); server.close();
   }
 });
+
+test('T5: versione con suffisso ammessa, formato flusso con V maiuscola', async () => {
+  const dir = fixture({ version: '0.0.1-1' });
+  const r = await runAsync(['--version', '0.0.1-1', '--project', 'Game Design', '--dry-run', '--tone', 'flusso'], dir, { DISCORD_ROLE_ID: '123' });
+  assert.equal(r.exit, 0, r.out);
+  const payload = JSON.parse(r.out);
+  assert.match(payload.announce.content, /^<@&123> Game Design V0\.0\.1-1: .+\. Dettagli nella patch-note\./);
+});
+
+test('T5: versione malformata -> exit 2', async () => {
+  const dir = fixture();
+  const r = await runAsync(['--version', 'abc', '--project', 'Game Design', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
+  assert.equal(r.exit, 2, r.out);
+});

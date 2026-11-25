@@ -37,14 +37,14 @@ solo dopo ok esplicito di Kyriga:
 
 ## 6. Contenuti
 - Annuncio (webhook A): breve, creativo, mai identico al precedente.
-  3 toni seri a rotazione (diretto, istituzionale, essenziale; niente toni giocosi: progetto serio),
+  4 toni seri a rotazione (diretto, istituzionale, essenziale, flusso; niente toni giocosi: progetto serio). Formato flusso: `<NomeFlusso> V<versione>: <cosa>. Dettagli nella patch-note.` Versione con suffisso ammesso (es. 0.0.1-1), V maiuscola.
   domanda-coinvolgente, retro). Una versione = un tono, mai lo stesso due volte.
   Contiene solo: nome progetto + versione + una riga sul perche aggiornare.
 - Tag ruolo: entrambi i messaggi iniziano con <@&ROLE_ID> (docs.discord.com, Message Formatting); id da env DISCORD_ROLE_ID con fallback sul ruolo orchestrazione; nessun altro @ nel testo. POST con allowed_mentions parse roles.
 - Patch-note (webhook B): ricca e chiara, non tecnica. Sezioni fisse:
   Cosa e cambiato / Cosa puoi farci / Come provarlo. Max ~1800 caratteri,
   niente hash, niente gergo interno.
-- Gate consenso: anteprima completa qui in chat (dry-run) -> post solo dopo
+- Gate consenso (dal 2026-11-25 autorizzazione permanente di Kyriga): al trigger posto diretto e riporto contenuto + esito HTTP; prima serviva ok esplicito
   "si, pushalo" di Kyriga. Vale solo il consenso scritto in questa sessione.
 
 ## 7. Errori
