@@ -553,15 +553,21 @@ const barraFiles = (projectDir) => {
 
 // La barra cresce in fondo ("## Rifiuti"): tagliare i primi N caratteri
 // farebbe sparire i rifiuti piu' recenti. Si tiene tutta la sezione Barra e
-// gli ultimi MAX_RIFIUTI.
-const MAX_RIFIUTI = 8;
+// gli ultimi MAX_RIFIUTI. V3-beta: budget esplicito e compattazione numerata
+// (mai rimozione di skill o regole, solo peso iniettato).
+const BARRA_MAX_CHARS = Number(process.env.MIND_BARRA_MAX) > 0 ? Number(process.env.MIND_BARRA_MAX) : 1800;
+const BARRA_TESTA_MAX = Number(process.env.MIND_BARRA_TESTA_MAX) > 0 ? Number(process.env.MIND_BARRA_TESTA_MAX) : 1200;
+const MAX_RIFIUTI = Number(process.env.MIND_MAX_RIFIUTI) > 0 ? Number(process.env.MIND_MAX_RIFIUTI) : 5;
 
 const clipRifiuti = (text) => {
   const idx = text.indexOf('## Rifiuti');
   if (idx === -1) return clip(text, BARRA_MAX_CHARS);
-  const testa = text.slice(0, idx).trim();
+  const testa = clip(text.slice(0, idx).trim(), BARRA_TESTA_MAX);
   const righe = text.slice(idx).split('\n').filter((l) => l.trim().startsWith('- '));
-  return testa + '\n## Rifiuti\n' + righe.slice(-MAX_RIFIUTI).join('\n');
+  const recenti = righe.slice(-MAX_RIFIUTI);
+  const nascosti = righe.length - recenti.length;
+  const nota = nascosti > 0 ? `\n- (... altri ${nascosti} rifiuti precedenti: vedi file)` : '';
+  return testa + '\n## Rifiuti\n' + recenti.join('\n') + nota;
 };
 
 const readBarra = (projectDir) => {
