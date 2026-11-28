@@ -1,10 +1,8 @@
-﻿TASK: aggiungi login con OAuth2 al backend || FULL: INTENT=costruire
-``` || SLIM: INTENT=costruire
+﻿TASK: aggiungi login con OAuth2 al backend || FULL: INTENT=costruire || SLIM: INTENT=costruire
 TASK: ridisegna la dashboard con nuova palette || FULL: INTENT=design-ui || SLIM: INTENT=design-ui
 TASK: fix crash all avvio su Android || FULL: INTENT=fixare || SLIM: INTENT=fixare
 TASK: spiega come funziona il combat system in questo repo || FULL: INTENT=esplorare || SLIM: INTENT=esplorare
 TASK: scegli database per 1M utenti || FULL: INTENT=decidere || SLIM: INTENT=decidere
 TASK: pubblica la release 2.0 sullo store || FULL: INTENT=rilasciare || SLIM: INTENT=rilasciare
-TASK: traduci la landing in inglese e tedesco || FULL: INTENT=tradurre || SLIM: INTENT=traduci la landing in inglese e tedesco. Rispondi con una sola riga nel formato
-TASK: aggiorna le skill all upstream || FULL: INTENT=manutenere
-``` || SLIM: INTENT=manutenere
+TASK: traduci la landing in inglese e tedesco || FULL: INTENT=scrivere || SLIM: INTENT=scrivere
+TASK: aggiorna le skill all upstream || FULL: INTENT=manutenere || SLIM: INTENT=manutenere
