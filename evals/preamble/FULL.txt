@@ -118,3 +118,6 @@ I rifiuti specifici di un progetto stanno nel suo `.mind/barra.md`, non qui: que
 - mind-verification: --- name: mind-verification description: Da usare PRIMA di dichiarare lavoro completo, fixato o passante, prima di commit o PR. Richiede di eseguire i comandi di verifica e confermare l'output prima di qualsiasi affermaz
 - project-011-tickets: 
 - using-mind: --- name: using-mind description: Entry point globale e orchestratore del sistema di skill. Attivala per QUALSIASI task: nuova feature, lavoro creativo, UI, motion/3D, prosa/copy, bug, domande su librerie, piani, init pr
+
+
+ESEMPI DI ROUTING (vincolanti): traduzioni e localizzazione (i18n/l10n, aggiungere lingue) -> INTENT=scrivere. Bugfix -> fixare. Nuova feature -> costruire. Redesign -> design-ui. Confronto librerie -> decidere. Release -> rilasciare. Docs -> scrivere. Sync skill -> manutenere.
