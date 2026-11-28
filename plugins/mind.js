@@ -402,10 +402,8 @@ const buildUpdateNotice = (sessionID) => {
   return `<MIND_UPDATE>
 Segnale automatico mind: ${lines.join('; ')}.
 Domanda da porre una volta sola, al primo scambio: "Sincronizzo ora? si'/no".
-Se risponde si': \`git pull\` se ci sono commit da origin, poi \`sync.ps1\`; chiudi dicendo cosa e' stato installato e in che data.
-Se risponde no: non riproporre nella stessa sessione.
-Se ci sono file .new non adottarli da solo: sono proposte da confrontare, e la scelta e' dell'utente.
-Non allineare da solo: sync sovrascrive file (con backup) e la scelta e' dell'utente.
+Se si': \`git pull\` + \`sync.ps1\`, poi cosa installato e data. Se no: non riproporre in sessione.
+Non adottare file .new da solo e non allineare da solo: sync sovrascrive (con backup), la scelta e' dell'utente.
 </MIND_UPDATE>`;
 };
 
@@ -422,8 +420,8 @@ const getNoSkillWarning = (sessionID) => {
     const n = entry.consecutiveNoSkill || 0;
     if (n < threshold) return null;
     return `<MIND_SIGNAL>
-Segnale automatico mind: in questa sessione sono passati ${n} turni consecutivi senza caricare nessuna skill mind ne' dispatchare subagent.
-Se il turno e' piu' di una domanda singola, verifica la rotta: dichiara \`INTENT=... -> STAGE=... -> GATE=verification\` e carica la skill giusta (vedi using-mind). Se davvero non serve alcuna skill (saluto, domanda one-shot), ignora questo segnale e prosegui.
+In questa sessione sono passati ${n} turni senza skill mind ne' subagent.
+Se il turno e' piu' di una domanda singola: dichiara \`INTENT=... -> STAGE=... -> GATE=verification\` e carica la skill giusta. Se e' saluto o domanda one-shot, ignora e prosegui.
 </MIND_SIGNAL>`;
   } catch {
     return null;
