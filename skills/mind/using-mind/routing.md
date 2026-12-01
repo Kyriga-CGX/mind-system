@@ -135,6 +135,7 @@ Regola handoff: ogni skill passa il suo **risultato** come input alla successiva
 - Parallelo solo se file disgiunti (stesso file = serializza); mappa i file prima del dispatch. Burst in ondate da max 3 alla volta con fan-in e ledger tra un'ondata e l'altra; coda l'eccedenza in `queue.json` (`mind-runner`), mai tutto insieme. Niente chat diretta tra subagent: blackboard su ledger/digest condiviso, handoff via orchestratore.
 - Runner autonomo (`mind-runner`): coda su file + checkpoint + ripresa tra sessioni; halt obbligatorio ai limiti sopra. Trigger "lavora N ore / tutta la notte" → scomponi in queue.json con done verificabile, budget N ore / N task, proattività vincolata 85/15 con proposte in ledger.md (mai implementate a sorpresa).
 - MCP solo on-demand (es. `context7-mcp` per docs), mai all'avvio.
+- Fast lane trivial (proporzionalita): docs-only o ≤3 file senza cambio di comportamento/token/gate → branch + PR con squash, batch di micro-patch affini in un'unica PR, niente tag/announce-post (solo riga in ledger). Tutto il resto = cerimonia piena. Mai fast lane su auth/prod/contract.
 
 ## Memoria: search → recall → salva
 
