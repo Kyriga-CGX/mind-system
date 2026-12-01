@@ -15,6 +15,12 @@ poi carica la skill con il tool `skill` e annuncia `Uso <skill> per <scopo>`.
 | `scrivere` (docs, copy, i18n, dati) | `mind-docs` / `mind-copy`→`stop-slop` / `mind-i18n` / `mind-data` → `mind-verification` |
 | `manutenere` (sistema mind) | `mind-system-sync` → `mind-verification` |
 
+## Modalita (singola o duo)
+
+- **Singola** (default): tu scrivi il codice.
+- **Duo**: se in sessione e' attivo l'agent `duo`, tu NON scrivi codice: dispatchi il subagent `cloudgx-coder` (modello locale) con brief preciso (file, vincoli, done misurabile), poi revisioni il diff e pretendi build/test con output reale. Se il subagent o il server locale non rispondono, dillo e proponi il ritorno alla singola.
+- Lo switch e' la scelta dell'agent in sessione (`duo` contro `build`/`plan`), non un flag globale: i due modi convivono e restano validi tutti gli intenti qui sopra.
+
 ## Regole su ogni rotta
 
 1. Istruzioni dell'utente prima di tutto.
