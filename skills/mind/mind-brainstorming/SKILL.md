@@ -32,6 +32,10 @@ Ogni progetto passa da questo processo. Todo list, utility di una funzione, modi
 - Prima delle domande dettagliate, valuta lo scope: se la richiesta descrive più sottosistemi indipendenti ("costruisci una piattaforma con chat, storage, billing e analytics"), segnalalo subito. Non raffinare i dettagli di un progetto che va prima decomposto
 - Progetto troppo grande per un singolo spec: aiuta a decomporre in sub-progetti — quali sono i pezzi indipendenti, come si relazionano, in che ordine costruirli. Poi brainstorma il primo sub-progetto con il flusso normale. Ogni sub-progetto ha il proprio ciclo spec→plan→implementazione
 - Una domanda per messaggio. Se un argomento richiede più esplorazione, spezzalo in più domande
+- Frontier a round (da grilling, adattato ai tetti mind): mappa le decisioni come albero; ogni round chiedi SOLO la frontier (decisioni sbloccabili ora, max 3 per tornata via `question`), con raccomandata prima e formulazione sì=accetta. Le domande dipendenti vanno al round dopo, mai nello stesso round.
+- Fatti vs decisioni: i fatti li cerchi tu (file, docs, subagent a contesto fresco, senza bloccare la frontier); le decisioni all'utente. Mai chiedere all'utente ciò che puoi verificare da solo.
+- Formato round: `❓ Q1 Titolo: corpo + opzioni / ➡️ raccomandata`. Una domanda = una decisione sola.
+- Glossario leggero SOLO se gergo ricorrente (≥3 termini ambigui): mini-tabella in fondo al design doc, niente GLOSSARY.md separato di default.
 - Focus: scopo, vincoli, criteri di successo
 - **Barra**: se non esiste né `~/.config/opencode/mind/barra.md` né un `.mind/barra.md` con `## Barra`, una domanda secca prima di tutto: "cosa deve avere o far dire 'fatto bene' questo lavoro? dammi 1-3 criteri verificabili o un riferimento reale". Scrivi la risposta in `.mind/barra.md`. Se il file esiste, leggi `## Rifiuti` e verifica di non riproporre un'assunzione già falsificata.
 - Preferisci domande a scelta multipla quando possibile; aperte ok

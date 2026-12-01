@@ -82,7 +82,7 @@ caso non coperto (nessuna skill gestisce il caso)      → mind-forge (proposta 
 
 ```
 DESIGN-TRACK:
-  1. direzione  → frontend-design (personalità, signature element, restraint; prima cerca preferenze in memoria)
+  1. direzione  → frontend-design + mind-design-explore SE sito/landing nuovo (2 direzioni, gate utente, brief vince sempre); fix <3 file o solo token → salta a 2. Prima cerca preferenze in memoria
   2. strumento  → design-system (create.md → enforce.md → anti-slop.md: 9 check binari,
                   token var(--*), WCAG 4.5:1, catalogo ~80 brand OKLch, DESIGN.md source of truth)
   3. movimento  → motion SOLO se animato (ladder CSS→WAAPI→Motion→GSAP→SVG→Three.js,
@@ -147,6 +147,7 @@ SE VUOTA/CORROTTA: procedi con default + segnala, mai bloccare.
 ## Casi particolari
 
 - **Task UI+BE**: rotta del dominio predominante; il gate copre l'intero delta.
+- **Sito nuovo**: divergenza obbligatoria (explore 2 direzioni → gate) prima di codice; eccezione solo fix <3 file. Senza DESIGN.md nessun DONE FE.
 - **Dubbio sul tipo**: route conservativa (creativo→costruire, anomalia→fixare, domanda→decidere); se sbagliata, rifalla.
 - **Domanda scarna di implementazione**: riscrivi in prompt arricchito (obiettivo, file/area, vincoli, done) + max 3 domande secche in una tornata via `question` → `mind-brainstorming` → `mind-planning`. In run autonoma/notturna non bloccare: default dichiarati + assunzioni nel ledger.
 - **Domande all'utente (legge globale, 2026-11-13)**: ogni domanda si pone con tool `question` e opzioni concrete, raccomandata per prima; il descrittivo dentro le opzioni (una riga ciascuna); una domanda = una decisione sola. Risposta libera mai elencata (automatica). Eccezioni: domande genuinamente aperte (la risposta la conosce solo l'utente), run autonoma (default + ledger), tetti anti-spam. Esempio: "I fix restano aperti — come procedo?" → "Apri fix 1+2 e committa (Recommended)" / "Solo fix 1" / "Committa così".

@@ -85,6 +85,10 @@ L'orchestratore non rilegge *tutte* le immagini: le immagini restano nel contest
 6. Stato vuoto, di errore, di caricamento o disabled: assente, o brutto.
 7. Layout rotto a un breakpoint reale (390px e 1440px).
 8. Asset mancanti: font, icona, immagine (404 in console).
+9. Bordi non pari: contenuto con edge sinistro != destro a 1440px (misura, non occhio). Una sezione per schermata a desktop: se due hero stanno nello stesso viewport, è densità da template.
+10. Placeholder / testo inventato: lorem, indirizzi o numeri civici inventati, icone finte per brand reali. Ogni foto ha fonte o è dichiarata stand-in; niente caption solo per riempire.
+11. Tre look default (cream #F4F1EA + serif + terracotta / near-black + acid / broadsheet hairline zero-radius): ammessi SOLO se il brief li chiede esplicitamente o se `mind-design-explore` li ha scelti contro 2 alternative. Altrimenti FAIL → torna a enforce.
+12. Prova a 3 larghezze per ogni sito nuovo: 1440 + 768 + 390. Salva i 3 file in `.mind/visual/<feature>/`; basta 1 elemento per larghezza + full viewport.
 
 ## Quando non si può guardare
 
