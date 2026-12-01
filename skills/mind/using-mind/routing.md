@@ -178,3 +178,4 @@ SE VUOTA/CORROTTA: procedi con default + segnala, mai bloccare.
 - A epic chiuso, prima di mind-verification e memory-save, 3 domande obbligatorie: (1) cosa ho fatto a mano che una skill copriva? (2) cosa ha rifiutato lutente e perche: ogni rifiuto d'approccio ha una riga in `## Rifiuti` di `.mind/barra.md`? (3) cosa manca o duplica nel routing?
 - Se emerge un pattern (stesso lavoro manuale 2+ volte, rifiuto al 2o consecutivo, skill mai instradata): apri diagnosi mind-forge se manca copertura, oppure correggi il routing o vai di mind-eval. Non aspettare la segnalazione dellutente.
 - Salva esito e pattern in mind-memory: la proattivita si misura dai pattern chiusi, non dalle intenzioni.
+- Proposta di fine lavoro (1 sola, mai a meta): a lavoro chiuso, UNA riga in ledger.md + UNA domanda secca ("ho notato che X ti farebbe risparmiare Y, preparo la proposta?"). Mai implementare senza ok. Solo se grounded su barra/memory/epic appena chiuso; altrimenti silenzio.
