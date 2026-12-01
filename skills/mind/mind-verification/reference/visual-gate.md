@@ -89,6 +89,8 @@ L'orchestratore non rilegge *tutte* le immagini: le immagini restano nel contest
 10. Placeholder / testo inventato: lorem, indirizzi o numeri civici inventati, icone finte per brand reali. Ogni foto ha fonte o è dichiarata stand-in; niente caption solo per riempire.
 11. Tre look default (cream #F4F1EA + serif + terracotta / near-black + acid / broadsheet hairline zero-radius): ammessi SOLO se il brief li chiede esplicitamente o se `mind-design-explore` li ha scelti contro 2 alternative. Altrimenti FAIL → torna a enforce.
 12. Prova a 3 larghezze per ogni sito nuovo: 1440 + 768 + 390. Salva i 3 file in `.mind/visual/<feature>/`; basta 1 elemento per larghezza + full viewport.
+13. Shell: header sticky e magro con breadcrumb leggibile a 390px; sidebar con active parent+child visibili e drawer mobile funzionante; footer con crediti reali o stand-in dichiarato. Dettaglio in `mind-design-pipeline/reference/shell.md`.
+14. Componenti + motion: button/dropdown/selectbox/frame seguono `mind-design-pipeline/reference/componenti.md` (stati, tastiera, matrice 0/50/100/150/200/250/400/600ms, reduced-motion con feedback conservato).
 
 ## Quando non si può guardare
 
