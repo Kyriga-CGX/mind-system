@@ -538,7 +538,6 @@ const _rifiutoSignal = {};
 // --- Barra: cosa significa "fatto bene" + rifiuti (assunzioni falsificate) ---
 // Un file per progetto (.mind/barra.md) e uno globale (mind/barra.md).
 // La lettura e' garantita dall'iniezione nel context; la scrittura la fa il modello.
-const BARRA_MAX_CHARS = 1800;
 
 const clip = (text, max) => (text.length > max ? text.slice(0, max) + '\n[...troncato]' : text);
 
