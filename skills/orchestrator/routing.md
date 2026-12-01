@@ -16,6 +16,7 @@ La tabella di routing è la **fonte unica** per instradare un task alla sequenza
 | Prosa / testi / copy (pulizia esistente) | stop-slop |
 | Copywriting / contenuti / landing / email | mind-copy → stop-slop → (frontend-design se in UI) → gate |
 | Comprendere / esplorare codice sconosciuto / onboarding / impatto cambio | mind-explore (digest) → (mind-docs se da documentare) → mind-memory |
+| Esplorazione vincolata stile CrewAI, basso consumo (condizionale T1→T2→T3) | crew-explorer (steps<=8, read-only) → crew-sage (steps<=6, solo se decisione) → crew-lust (steps<=6, solo UI critica) → verification-leggera |
 | Decisione architetturale / ADR | mind-brainstorming (spec) → mind-architecture (ADR) → mind-planning |
 | Incidente in produzione / postmortem | mind-incident (triage+mitigazione) → (mind-debugging / mind-security / mind-devops) → mind-docs (postmortem) → gate |
 | Incidente/breach complesso (risposta strutturata a stage) | mind-incident-pipeline (detection→triage→mitigazione→root cause→verifica stabilità→postmortem→hardening) |

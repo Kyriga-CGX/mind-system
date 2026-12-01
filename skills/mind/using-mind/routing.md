@@ -33,6 +33,7 @@ design-ui:  Design Track (vedi sotto) → mind-verification
 fixare:     mind-debugging → mind-implementation → mind-verification
             assessment offensivo → mind-breach (gate auth SEMPRE) → mind-security → implementation → mind-verification | assessment multi-sessione/bounty → mind-breach-pipeline (scope→…→retest, stato su file)
 esplorare:  mind-explore → mind-docs? → memory (nessun gate, read-only)
+            esplorare (crew-ibrido, basso consumo): crew-explorer steps<=8 read-only → crew-sage steps<=6 solo-se-decisione → crew-lust steps<=6 solo-UI-critica → GATE=verification-leggera (read dei 3 report)
 decidere:   mind-consult (sage) / mind-architecture (ADR) / mind-research (+context7-mcp) / mind-stack-watch (watch novità stack, solo su richiesta + inventario) → piano solo se approvato
 rilasciare: mind-release → mind-devops (build/publish) | incidente → mind-incident → debugging/security/devops → mind-docs (postmortem) → mind-verification
 scrivere:   mind-docs | mind-copy → stop-slop | mind-i18n | mind-data → mind-verification
