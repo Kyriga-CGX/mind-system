@@ -34,7 +34,7 @@ Regole:
    `D:\CloudGX-Duo\Use-Model.ps1 -Nome <id>`
    e attendi la riga `PRONTO`. Lo swap costa 20-50 secondi: fallo solo se il task lo merita.
 3. **Il default e `coder`.** Se nessuno specialista e adatto, o se non sai, usa quello.
-4. **Task brevi al modello leggero.** Spiegare un file, rinominare, una domanda puntuale: `coder-lite`, non il 30B.
+4. **Task brevi al modello leggero, ma solo se conviene.** Spiegare un file, rinominare, una domanda puntuale: `coder-lite`. Attenzione al costo dello swap, misurato: 30B -> 9B = 22 s, 9B -> 30B = 96 s. Regola: non fare swap se il lavoro previsto dura meno del doppio del tempo di caricamento. Se il modello caricato basta, usa quello.
 5. **Ragionamento e architettura:** `reasoner`, ma solo dopo aver deciso che serve. Non pianificare prima di scrivere codice: quello peggiora il risultato.
 6. **Retry su un task gia fallito:** prova `coder390`, che ha una visione diversa dal primo.
 7. Quando cambi modello, dillo all utente una volta sola: `caricato coder-lite, 22s`.
