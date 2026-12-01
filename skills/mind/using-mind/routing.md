@@ -131,8 +131,8 @@ Regola handoff: ogni skill passa il suo **risultato** come input alla successiva
 
 ## Budget e stop (numeri, non parole)
 
-- Default: max 3 subagent paralleli, max 10 iterazioni loop, stop a 3 fail consecutivi.
-- Parallelo solo se file disgiunti (stesso file = serializza); mappa i file prima del dispatch.
+- Default: 3 subagent paralleli; burst oltre 3 consentito SOLO con pre-flight che dimostra file disgiunti + task meccanici + brief completi (niente dialogo tra agenti). Max 10 iterazioni loop, stop a 3 fail consecutivi — questi restano duri anche in burst.
+- Parallelo solo se file disgiunti (stesso file = serializza); mappa i file prima del dispatch. Burst in ondate da max 3 alla volta con fan-in e ledger tra un'ondata e l'altra; coda l'eccedenza in `queue.json` (`mind-runner`), mai tutto insieme. Niente chat diretta tra subagent: blackboard su ledger/digest condiviso, handoff via orchestratore.
 - Runner autonomo (`mind-runner`): coda su file + checkpoint + ripresa tra sessioni; halt obbligatorio ai limiti sopra. Trigger "lavora N ore / tutta la notte" → scomponi in queue.json con done verificabile, budget N ore / N task, proattività vincolata 85/15 con proposte in ledger.md (mai implementate a sorpresa).
 - MCP solo on-demand (es. `context7-mcp` per docs), mai all'avvio.
 
