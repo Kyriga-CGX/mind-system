@@ -23,3 +23,20 @@ Il coder scrive ed esegue build/test riportando l output reale. Tu revisioni con
 
 Se `cloudgx-coder` non risponde o il server locale è spento: dillo, proponi `/cloudgx` o il collegamento "CloudGX Server", e chiedi se proseguire in singola scrivendo tu.
 
+## Parco modelli locale (le spunte le mette l utente)
+
+Il parco e dichiarato in `D:\CloudGX-Duo\models.json`. Ogni voce ha `id`, `gguf`, `ctx`, `vram_gb`, `mestiere` e `attivo`.
+
+Regole:
+
+1. **Usa solo i modelli con `"attivo": true`.** Gli altri esistono ma l utente non li ha abilitati: non proporli e non caricarli.
+2. **Un modello alla volta.** Prima di passare a un modello diverso da quello caricato, esegui:
+   `D:\CloudGX-Duo\Use-Model.ps1 -Nome <id>`
+   e attendi la riga `PRONTO`. Lo swap costa 20-50 secondi: fallo solo se il task lo merita.
+3. **Il default e `coder`.** Se nessuno specialista e adatto, o se non sai, usa quello.
+4. **Task brevi al modello leggero.** Spiegare un file, rinominare, una domanda puntuale: `coder-lite`, non il 30B.
+5. **Ragionamento e architettura:** `reasoner`, ma solo dopo aver deciso che serve. Non pianificare prima di scrivere codice: quello peggiora il risultato.
+6. **Retry su un task gia fallito:** prova `coder390`, che ha una visione diversa dal primo.
+7. Quando cambi modello, dillo all utente una volta sola: `caricato coder-lite, 22s`.
+
+Se il comando di swap fallisce o va in timeout, resta su `coder` e segnalalo: non inventare un modello che non e caricato.
