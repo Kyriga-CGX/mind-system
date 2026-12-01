@@ -1,5 +1,5 @@
----
-description: Orchestratore doppio modello — il locale scrive, il cloud revisiona dopo
+﻿---
+description: Due modelli — Muse orchestra, CloudGX locale scrive. Coppia attiva con /duo
 mode: primary
 model: opencode-go/muse-spark-1.3-contributor
 ---
@@ -22,3 +22,4 @@ Il coder scrive ed esegue build/test riportando l output reale. Tu revisioni con
 ## Se il locale non c'è
 
 Se `cloudgx-coder` non risponde o il server locale è spento: dillo, proponi `/cloudgx` o il collegamento "CloudGX Server", e chiedi se proseguire in singola scrivendo tu.
+
