@@ -79,7 +79,7 @@ Se usi il corpus come baseline, `snapshot.mjs --check`: se l'ultimo snapshot ha 
 Se il brief fissa già la direzione visiva → le parole del brief vincono: salta la divergenza, scrivi `03-scelta.md` citando il brief.
 
 ### Stage 4 — Token e DESIGN.md
-Se manca `DESIGN.md` → `design-system/create.md` (survey, scansione codebase, scrittura, validazione). Se esiste → aggiorna i token perché servano la direzione scelta, senza riscrivere la rationale storica senza motivo. Scrivi `04-design.md`.
+Se manca `DESIGN.md` → `design-system/create.md` (survey, scansione codebase, scrittura, validazione). Base di partenza ammessa: un DESIGN.md reale affine per mestiere da `reference/design-md-sources.md` (vendora 1 file, poi divergi con explore — esempio `reference/awesome-linear-vendored.md`). Se esiste → aggiorna i token perché servano la direzione scelta, senza riscrivere la rationale storica senza motivo. Scrivi `04-design.md`.
 **Gate**: frontmatter con `colors`/`typography`/`rounded`/`spacing`, rationale specifica del soggetto, direzione estetica scritta, validazione ok (o "validazione rimandata" se lo script non esiste).
 
 `04-design.md` deve contenere anche le **generazioni**: tre righe per ogni giro di design (cosa non funzionava · cosa misura la nuova versione · cosa ha rotto), più la lista dei fix di superficie. Senza registro, il risultato sembra nato già così — che è esattamente come sembra un template. Il metodo e il caso misurato che l'ha generato: `design-system/skin.md`.
@@ -91,7 +91,7 @@ Verifica i criteri di `## Barra` uno per uno prima di presentare, ognuno con la 
 **Presenta il mockup come link cliccabile**: nel `05-mockup.md` e nel messaggio all'utente cita il file con hyperlink `file://` assoluto (es. `[apri mockup](file:///F:/OpenCode%20Project/.../docs/mockups/nome.html)`) così si apre con Ctrl+click senza cercarlo.
 
 ### Stage 6 — Componenti e pattern
-Dal mockup estrai l'inventario dei componenti, mappa ognuno ai token del DESIGN.md, decidi i pattern di maturità P1-P3 (`design-system/patterns.md`) con criterio binario APPLICATO / NON APPLICATO e motivazione. Definisci la gerarchia: chi è il protagonista e chi sta in silenzio. Scrivi `06-components.md`.
+Dal mockup estrai l'inventario dei componenti, mappa ognuno ai token del DESIGN.md, decidi i pattern di maturità P1-P3 (`design-system/patterns.md`) con criterio binario APPLICATO / NON APPLICATO e motivazione. Anatomie chiuse in `reference/componenti.md` (button/dropdown/selectbox/frame + motion) e `reference/shell.md` (sidebar/header/footer). Definisci la gerarchia: chi è il protagonista e chi sta in silenzio. Scrivi `06-components.md`.
 **Gate**: nessun componente senza token, gerarchia esplicita.
 
 ### Stage 6b — Superfici native (gate N1-N8)
