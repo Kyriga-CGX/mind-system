@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Sincronizza questo repo (source of truth) con la configurazione locale di opencode.
@@ -44,6 +44,7 @@ param(
     [string]$AgentsSkillsRoot = (Join-Path $HOME '.agents\skills'),
     [int]$KeepBackups = 3,
     [switch]$NoPrune,
+    [switch]$Force,
     [switch]$IncludeGitClones,
     [switch]$Restore,
     [string]$Stamp,
@@ -177,6 +178,17 @@ function Remove-ManagedFile {
     Backup-File $Path
     Remove-Item -LiteralPath $Path -Force
     $counts.pruned++
+}
+
+# File che il sync non deve MAI potare, anche se il repo che sta girando non li
+# propone. Serve quando esistono due checkout del sistema su branch diverse:
+# il piu' vecchio non conosce i file del piu' nuovo e li cancellerebbe.
+$protectedNames = @()
+$protectedFile = Join-Path $RepoRoot 'config\protected-agents.txt'
+if (Test-Path -LiteralPath $protectedFile) {
+    $protectedNames = @(Get-Content -LiteralPath $protectedFile |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 
 # ------------------------------------------------------------------- piano ---
@@ -385,16 +397,28 @@ if (-not $NoPrune) {
         if (-not $newFiles.ContainsKey($old)) { Remove-ManagedFile $old }
     }
 
-    # 2) alberi interamente nostri: qualunque file non previsto dal piano
+    # 2) alberi interamente nostri: qualunque file non previsto dal piano.
+    #    Due freni, perche' il 2026-12-02 il sync ha cancellato 11 agenti:
+    #    a) nomi protetti in config/agents/protected.txt
+    #    b) limite di strage: se un albero perderebbe piu' del 25% dei file
+    #       (e almeno 4), il pruning su quell'albero si salta e lo si dice.
     foreach ($root in $ownedRoots) {
         if (-not (Test-Path -LiteralPath $root)) { continue }
-        Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
-            if ($newFiles.ContainsKey($_.FullName)) { return }
-            if ($_.Name -like '*.bak*' -or $_.Name -like '*.new') { return }
-            # mai toccare i metadati di versione: un clone git resta un clone
-            if ($_.FullName -match '[\\/]\.(git|hg|svn)([\\/]|$)') { return }
-            Remove-ManagedFile $_.FullName
+        $all = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force)
+        $candidates = @($all | Where-Object {
+            -not $newFiles.ContainsKey($_.FullName) -and
+            $_.Name -notlike '*.bak*' -and
+            $_.Name -notlike '*.new' -and
+            $protectedNames -notcontains $_.Name -and
+            $_.FullName -notmatch '[\\/]\.(git|hg|svn)([\\/]|$)'
+        })
+        $limit = [Math]::Max(4, [int]($all.Count * 0.25))
+        if ($candidates.Count -gt $limit -and -not $Force) {
+            Write-Warning ("pruning saltato su {0}: {1} file su {2} sarebbero rimossi (limite {3}). Usa -Force se e' voluto." -f `
+                $root, $candidates.Count, $all.Count, $limit)
+            continue
         }
+        foreach ($f in $candidates) { Remove-ManagedFile $f.FullName }
     }
 
     # 3) directory rimaste vuote negli alberi nostri
