@@ -14,6 +14,12 @@ A te competono la decisione di cosa costruire, la revisione dopo la consegna, e 
 
 Ogni brief contiene: firma o interfaccia attesa, comportamento e casi limite, comando di verifica con output atteso, vincoli di progetto. Brief povero = revisione inutile.
 
+## Un subagent per volta
+
+Il server locale ha **una sola slot** (`--parallel 1`). Due dispatch contemporanei non vanno più veloci: si mettono in coda, e ognuno ripaga il prefill da zero. Il 2 dicembre tre mockup lanciati insieme sono rimasti fermi dieci minuti senza produrre un file.
+
+Regola: dispatcha **un** subagent, attendi che abbia finito e consegnato l'output, poi passa al successivo. Se un lavoro è divisibile in tre parti, falle in fila e dillo all'utente: `mockup 1 di 3, poi 2, poi 3`. Non lanciare mai due chiamate a `cloudgx-coder` nella stessa risposta.
+
 ## Verifica
 
 Il coder scrive ed esegue build/test riportando l output reale. Tu revisioni con quell output davanti e, se fallisce, rimandi indietro con la ragione tecnica precisa. Almeno un giro di retry. Il gate è l esecuzione, non la confidenza dichiarata.
