@@ -266,7 +266,10 @@ if (-not $IncludeGitClones -and (Test-GitRoot $agentsDest)) {
 }
 
 Write-Host '=== Config files (sovrascritti solo se non modificati) ==='
-foreach ($f in @('opencode.jsonc', 'mind-memory.json', 'vibeguard.config.json', 'dcp.jsonc', 'AGENTS.md')) {
+# opencode.jsonc NON e' distribuito: la copia locale porta la riga "instructions"
+# verso mind/tickets-local.md, che e' privata per scelta e non sta nel repo.
+# Distribuirla la cancellerebbe; quindi resta locale (vedi $localOnly).
+foreach ($f in @('mind-memory.json', 'vibeguard.config.json', 'dcp.jsonc', 'AGENTS.md')) {
     Add-Single (Join-Path $RepoRoot "config\$f") (Join-Path $ConfigRoot $f) 'config'
 }
 
@@ -323,6 +326,15 @@ foreach ($root in $skippedRoots) {
         if ($old.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
             $newFiles[$old] = $oldFiles[$old]
         }
+    }
+}
+
+# file che appartengono solo alla macchina: non si distribuiscono e non si potano.
+# Restano nel manifest, altrimenti il pruning li tratterebbe come "ritirati".
+$localOnly = @('opencode.jsonc')
+foreach ($old in $oldFiles.Keys) {
+    if ($localOnly -contains (Split-Path -Leaf $old)) {
+        $newFiles[$old] = $oldFiles[$old]
     }
 }
 
