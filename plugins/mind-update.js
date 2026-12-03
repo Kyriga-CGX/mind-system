@@ -78,3 +78,5 @@ export const installedOn = (manifest) => {
   const d = new Date((manifest && manifest.at) || '');
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 };
+// modulo helper, non un plugin: default no-op per evitare il warning di caricamento
+export default { id: 'mind-update-helper', setup() {} };

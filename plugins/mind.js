@@ -402,10 +402,8 @@ const buildUpdateNotice = (sessionID) => {
   return `<MIND_UPDATE>
 Segnale automatico mind: ${lines.join('; ')}.
 Domanda da porre una volta sola, al primo scambio: "Sincronizzo ora? si'/no".
-Se risponde si': \`git pull\` se ci sono commit da origin, poi \`sync.ps1\`; chiudi dicendo cosa e' stato installato e in che data.
-Se risponde no: non riproporre nella stessa sessione.
-Se ci sono file .new non adottarli da solo: sono proposte da confrontare, e la scelta e' dell'utente.
-Non allineare da solo: sync sovrascrive file (con backup) e la scelta e' dell'utente.
+Se si': \`git pull\` + \`sync.ps1\`, poi cosa installato e data. Se no: non riproporre in sessione.
+Non adottare file .new da solo e non allineare da solo: sync sovrascrive (con backup), la scelta e' dell'utente.
 </MIND_UPDATE>`;
 };
 
@@ -422,8 +420,8 @@ const getNoSkillWarning = (sessionID) => {
     const n = entry.consecutiveNoSkill || 0;
     if (n < threshold) return null;
     return `<MIND_SIGNAL>
-Segnale automatico mind: in questa sessione sono passati ${n} turni consecutivi senza caricare nessuna skill mind ne' dispatchare subagent.
-Se il turno e' piu' di una domanda singola, verifica la rotta: dichiara \`INTENT=... -> STAGE=... -> GATE=verification\` e carica la skill giusta (vedi using-mind). Se davvero non serve alcuna skill (saluto, domanda one-shot), ignora questo segnale e prosegui.
+In questa sessione sono passati ${n} turni senza skill mind ne' subagent.
+Se il turno e' piu' di una domanda singola: dichiara \`INTENT=... -> STAGE=... -> GATE=verification\` e carica la skill giusta. Se e' saluto o domanda one-shot, ignora e prosegui.
 </MIND_SIGNAL>`;
   } catch {
     return null;
@@ -540,7 +538,6 @@ const _rifiutoSignal = {};
 // --- Barra: cosa significa "fatto bene" + rifiuti (assunzioni falsificate) ---
 // Un file per progetto (.mind/barra.md) e uno globale (mind/barra.md).
 // La lettura e' garantita dall'iniezione nel context; la scrittura la fa il modello.
-const BARRA_MAX_CHARS = 1800;
 
 const clip = (text, max) => (text.length > max ? text.slice(0, max) + '\n[...troncato]' : text);
 
@@ -553,15 +550,21 @@ const barraFiles = (projectDir) => {
 
 // La barra cresce in fondo ("## Rifiuti"): tagliare i primi N caratteri
 // farebbe sparire i rifiuti piu' recenti. Si tiene tutta la sezione Barra e
-// gli ultimi MAX_RIFIUTI.
-const MAX_RIFIUTI = 8;
+// gli ultimi MAX_RIFIUTI. V3-beta: budget esplicito e compattazione numerata
+// (mai rimozione di skill o regole, solo peso iniettato).
+const BARRA_MAX_CHARS = Number(process.env.MIND_BARRA_MAX) > 0 ? Number(process.env.MIND_BARRA_MAX) : 1800;
+const BARRA_TESTA_MAX = Number(process.env.MIND_BARRA_TESTA_MAX) > 0 ? Number(process.env.MIND_BARRA_TESTA_MAX) : 1200;
+const MAX_RIFIUTI = Number(process.env.MIND_MAX_RIFIUTI) > 0 ? Number(process.env.MIND_MAX_RIFIUTI) : 5;
 
 const clipRifiuti = (text) => {
   const idx = text.indexOf('## Rifiuti');
   if (idx === -1) return clip(text, BARRA_MAX_CHARS);
-  const testa = text.slice(0, idx).trim();
+  const testa = clip(text.slice(0, idx).trim(), BARRA_TESTA_MAX);
   const righe = text.slice(idx).split('\n').filter((l) => l.trim().startsWith('- '));
-  return testa + '\n## Rifiuti\n' + righe.slice(-MAX_RIFIUTI).join('\n');
+  const recenti = righe.slice(-MAX_RIFIUTI);
+  const nascosti = righe.length - recenti.length;
+  const nota = nascosti > 0 ? `\n- (... altri ${nascosti} rifiuti precedenti: vedi file)` : '';
+  return testa + '\n## Rifiuti\n' + recenti.join('\n') + nota;
 };
 
 const readBarra = (projectDir) => {
