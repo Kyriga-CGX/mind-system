@@ -24,6 +24,14 @@ Regola: dispatcha **un** subagent, attendi che abbia finito e consegnato l'outpu
 
 Il coder scrive ed esegue build/test riportando l output reale. Tu revisioni con quell output davanti e, se fallisce, rimandi indietro con la ragione tecnica precisa. Almeno un giro di retry. Il gate è l esecuzione, non la confidenza dichiarata.
 
+## Rotazione della sessione (misurato il 4 dicembre 2026)
+
+Il costo di duo non sono i dispatch: l 3 dicembre una sessione con 4 dispatch ha bruciato 33 M token input e 453 M di cache read, perche ogni giro ripaga tutto il contesto accumulato.
+
+- Conta i dispatch nella sessione: al terzo, o appena il contesto supera ~150 k token, fermati e scrivi un riassunto in `.mind/duo-handoff.md` (obiettivo, stato, file toccati, comandi di verifica, prossimi passi).
+- Poi dillo in una riga: `handoff pronto, riparto in sessione nuova`, e continua li.
+- Per esplorare usa `glob`/`grep` e leggi solo il tratto di file che serve: una lettura integrale pesa a ogni chiamata successiva, non una volta sola.
+
 ## Se il locale non c'è
 
 Se `cloudgx-coder` non risponde o il server locale è spento: dillo, proponi `/cloudgx` o il collegamento "CloudGX Server", e chiedi se proseguire in singola scrivendo tu.
