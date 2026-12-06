@@ -1,0 +1,123 @@
+﻿<!-- context7 -->
+Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service â€” even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer â€” your training data may not reflect recent changes. Prefer this over web search for library docs.
+
+Do not use for: refactoring, writing scripts from scratch, debugging business logic, code review, or general programming concepts.
+
+## Steps
+
+1. Always start with `resolve-library-id` using the library name and the user's question, unless the user provides an exact library ID in `/org/project` format
+2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question). Use version-specific IDs when the user mentions a version
+3. `query-docs` with the selected library ID and the user's full question (not single words), scoped to a single concept. If the question spans multiple distinct concepts (e.g. routing and auth and caching), make a separate `query-docs` call per concept with the same library ID, unless the question is about how the concepts interact â€” combined queries dilute ranking and return shallow results for each topic
+4. Answer using the fetched docs
+<!-- context7 -->
+
+
+---
+
+# Barra
+
+Cosa significa "fatto bene". Una riga per criterio, verificabile tentando di applicarlo al risultato. Niente aggettivi tipo "moderno", "pulito", "professionale": non si verificano.
+
+## Barra
+
+- **Nomina la scelta che un template non farebbe.** Se non riesci a scriverla in una riga, non c'Ã¨. Esempio: non "cinque pagine interattive", ma la decisione che le rende non prevedibili.
+- **La reazione attesa Ã¨ "non me l'aspettavo", non "ok, funziona".** Se il meglio che sai dire Ã¨ che funziona, sei sotto la barra.
+- **Togli un dettaglio: se la reazione non cambia, era rumore.** Un elemento in piÃ¹ che non cambia la reazione non Ã¨ un miglioramento.
+
+## Rifiuti
+
+I rifiuti specifici di un progetto stanno nel suo `.mind/barra.md`, non qui: questo file Ã¨ iniettato in ogni progetto.
+
+
+---
+
+# Barra - Domande
+
+## Barra
+
+- **Identificazione a 15 m senza etichetta** (pack auto PZ): screenshot in-game del veicolo a ~15 m dall'obiettivo, senza badge ne' scritte; 3 persone su 3 nominano il modello giusto (GR86, MX-5, Type R...). Se serve il badge per rispondere, la sagoma non e' finita.
+- **Corollario di scope**: un dettaglio che non cambia l'identificazione a 15 m non entra nel modello. Vale come argomento di taglio, non come preferenza.
+- **Ogni giudizio dichiara il metodo**: prima del verdetto, la fonte usata (docs/schema/codice reale, non memoria), il test eseguito con l'output citato, e cosa falsificherebbe il verdetto. Un parere senza metodo non e' un parere.
+
+- **Un modello che c'e non e un permesso.** Prima di dire "non lo abbiamo" si sonda (`model-fit.mjs`: enum del loader, non `/models/*`); prima di scaricare si chiede, con quattro numeri misurati: GB su disco, VRAM di picco, secondi per immagine, cartella. "Qualita migliore" non e un argomento.
+- **Il verdetto resta il test d'uso.** Avere il modello non rende buona un'icona: si guarda a 48 px, e se il glifo vince si consegna il glifo dicendolo.
+
+## Rifiuti
+- 2026-11-25 | assunzione falsificata: "la pill innovativa si trova per proposte successive (10 forme â†’ 3 segni da reference web)" | atteso: una forma scelta tra le proposte; osservato: 3 rifiuti di fila ("stonano", "troppo basilari", "ancora troppo banali"), ogni giro un disegno DIVERSO senza convergere. Stesso fallimento del 2026-10-30 (carrozzeria) e 2026-11-11 (Lastra/Incisione): la forma Ã¨ un giudizio visivo, non si calcola a turni. Decisione: niente piÃ¹ proposte alla cieca â€” o playground interattivo che l'utente tara guardando, o esempio portato dall'utente.
+
+- 2026-10-29 | assunzione falsificata: "un 27B locale (Q3/Q4, 12-16GB) puo' fare da agente principale in opencode su questa macchina" | atteso: turni usabili nel harness; osservato: prefill 37-40s su ~20k token di system prompt (mind + 60 skill + MCP), thinking non disattivato da --reasoning-budget 0 (risposte in inglese + monologo in content), un one-liner in TypeError su un task banale. Decisione utente: modello scartato, non adatto a questo sistema.
+- 2026-10-30 | assunzione falsificata: "l'automazione puo' chiudere la pipeline dei pannelli su una forma media, e i 4 confini si rifiniscono dopo" | atteso: un veicolo provvisorio accettabile per far girare il server | osservato: tagliando i pannelli con box allineati agli assi, il cofano trascina il parafango e le porte si aprono a strappo; stringere i box non converge perche' il confine vero segue il montante. Decisione utente: fermare l'automazione, modellare prima la carrozzeria. Conseguenza per il futuro: vertex group e rig restano automatici, i confini dei pannelli sono lavoro manuale.
+- 2026-10-30 | assunzione falsificata: "low-poly = facce piatte e spigoli netti, e' il registro giusto per qualunque veicolo" | atteso: un'auto leggibile in stile PZ | osservato: la GR86 e' una macchina bombata, con superfici che si gonfiano sui passaruota; la versione a 1.060 tris con shade flat e' "spigolosa" e non somiglia. Correzione: suddivisione (Catmull-Clark) + shade smooth, poi shrinkwrap per recuperare il volume perso. Il registro piatto va usato solo per veicoli squadrati (pick-up, van, fuoristrada).
+- 2026-10-30 | assunzione falsificata: "con abbastanza iterazioni numeriche (sezioni, profili misurati, suddivisione) la carrozzeria arriva a somigliare alla GR86" | atteso: dopo N giri la sagoma si avvicina al modello reale | osservato: 9 tentativi, ognuno dei quali produce una macchina DIVERSA e sbagliata (lastrone, coupÃ© anni 90, Camaro, Charger del 68, saponetta, pagnotta). Ogni correzione sposta un asse e rompe un altro rapporto. Causa: la forma di un'auto e' un giudizio visivo, non un sistema di equazioni; senza poter vedere la superficie mentre la si costruisce, i parametri non convergono. Decisione: forma dichiarata fuori portata per via script; la pipeline resta e accetta una carrozzeria fatta a mano o comprata.
+- 2026-11-01 | assunzione falsificata: "le finestre di terminale a ogni sessione si risolvono con un fix silenzioso nel plugin (windowsHide sul git sincrono) e un controllo automatico in background" | atteso: problema risolto senza disturbare l'utente | osservato: l'utente rifiuta l'APPROCCIO, non il dettaglio: vuole che il controllo dell'allineamento sia ESPLICITO al primo scambio, con una skill che dice cosa e' stato rilasciato e in che giorno, e una domanda a due scelte (sincronizzo ora? si/no). Decisione: niente ricerca silenziosa in background, la scelta e' dell'utente.
+- 2026-11-07 | assunzione falsificata: "per sapere se un modello locale c'e basta l'endpoint /models/* o la memoria" | atteso: l'elenco dei modelli disponibili | osservato: `/models/diffusion_models` risponde `[]` mentre `qwen-image-2.1-UC-Q4_K_M.gguf` e dentro `models/diffusion_models` e si carica regolarmente; l'unica fonte affidabile e l'enum di `/object_info/UnetLoaderGGUF`. Una sonda scritta sull'endpoint avrebbe proposto 10,8 GB gia presenti. Conseguenza: la sonda e un tool che si esegue, non una frase che si ricorda.
+- 2026-11-07 | assunzione falsificata: "generare un'icona e un lavoro di `mind-mark`, il modello generativo non c'entra" | atteso: l'icona resta nel perimetro del disegno vettoriale | osservato: la richiesta "fammi l'icona" e arrivata in 4 progetti in due settimane (RPG 60 icone, Project-011 11 avatar, Domande site-icons, Lastra oggi) e in una sessione da 23 turni nessuna skill mind e stata caricata; la riga che escludeva le icone dal modello stava in `mind-image/references/generazione.md`. Correzione: `mind-image` verifica il modello locale e, se manca, chiede il download con i costi.
+- 2026-11-11 | assunzione falsificata: "dallo stesso master di 30 path scritti a coordinate si ricavano tre grammatiche, e le due che non funzionano si rifiniscono col dettaglio" | atteso: tre collezioni usabili, o almeno due da tenere | osservato: l'utente dice "Filo ci sta, Lastra e Incisione sono proprio brutti" e chiede se esistono altri metodi, poi chiarisce: "io volevo qualcosa in stile glass, e qualcosa di minimale". Due cause distinte. (a) Brief letto male: "stilistico" e "artistico" erano parole dell'utente, non specifiche; io ci ho messo Lastra (massa) e Incisione (acquaforte), cioe' due MIE interpretazioni, senza chiedere cosa significassero per lui. (b) Le tre collezioni erano la stessa linea vestita in tre modi, perche' cambiavano solo tratto e riempimento. Conseguenza: una variante si distingue per COSTRUZIONE (contorno / massa / strati con luce), non per stile del tratto; e su una parola estetica ("stilistico", "artistico") si chiede un esempio o si propone prima di disegnare 30 pezzi. E' lo stesso fallimento del 2026-10-30 sulla carrozzeria: la forma non si calcola, si guarda mentre la si fa.- 2026-11-25 | assunzione falsificata: "fare tutto insieme in una sessione (porto+NPC+texture+quest+pipeline) accelera il risultato" | atteso: piu funzioni = prodotto migliore; osservato: niente ha avuto il giro completo prova-giudizio-rifai, qualita piatta ovunque, utente insoddisfatto del prodotto. Decisione: un solo filo alla volta, chiuso finche bello, prima di aprire il successivo.
+
+
+---
+
+- mind-api: --- name: mind-api description: Skill di progettazione e consumo API (REST/GraphQL). Attivazione: creare/modificare endpoint, definire contratti, versioning, error handling API, OpenAPI/spec, integrazione client, consumo
+- mind-architecture: --- name: mind-architecture description: Decisioni architetturali e registrazione in Architecture Decision Records (ADR). Attivazione: scelte di design con impatto sistemico (non banali), cambio di struttura/pattern/tecn
+- mind-auth-gate: --- name: mind-auth-gate description: Gate di autorizzazione riusabile per attivitÃ  offensive autorizzate (red-team, bug bounty, audit con test attivi). Produce e valida auth-gate.md; senza gate verde, probe e test atti
+- mind-brainstorming: --- name: mind-brainstorming description: Da usare PRIMA di QUALSIASI lavoro creativo (feature, componente, funzionalitÃ , modifica di comportamento). Esplora intento, requisiti e design prima dell'implementazione. Nessu
+- mind-breach: --- name: mind-breach description: Red-team autorizzato e ricerca vulnerabilitÃ : recon, attack surface, SAST, CVE dipendenze, probe attivi, catene di attacco, report per gravitÃ  con PoC e remediation. SOLO su target au
+- mind-breach-pipeline: --- name: mind-breach-pipeline description: Pipeline di assessment offensivo a stage per bug bounty e red-team autorizzato (scopeâ†’reconâ†’SASTâ†’probeâ†’cateneâ†’reportâ†’retest) con stato su file, adapter bounty gener
+- mind-consult: --- name: mind-consult description: Consulenza, ragionamento e strategia. Si attiva per domande meta/consultive ("cosa mi consigli", "come miglioreresti", "Ã¨ una buona idea", "qual Ã¨ il modo migliore", "analizza questa
+- mind-copy: --- name: mind-copy description: Scrittura di copy e contenuti (landing, pagine, email, messaggi, headline, CTA, annunci, guide) con tono, audience e obiettivo definiti. Attivazione: "scrivi la landing", "copy per il sit
+- mind-data: --- name: mind-data description: Skill per il lavoro con dati e database â€” query, schema, migrazioni dati, analisi, ETL, backup/restore, data quality. Usala quando un task tocca DB, dataset, report, trasformazioni o im
+- mind-data-pipeline: --- name: mind-data-pipeline description: Pipeline a stage per task dati/ETL complessi (estrazione â†’ pulizia â†’ validazione â†’ trasformazione â†’ caricamento â†’ verifica â†’ documentazione). Attivati quando la richi
+- mind-debugging: --- name: mind-debugging description: Da usare per OGNI bug, test fallito o comportamento inatteso, PRIMA di proporre fix. Trova la root cause prima di fixare; i fix sui sintomi sono un fallimento. ---  # Debugging mind
+- mind-decommission-pipeline: --- name: mind-decommission-pipeline description: Pipeline a stage per il ritiro sicuro di un servizio o di una feature esistente (inventario consumatori â†’ deprecation â†’ avvisi/periodo â†’ migrazione â†’ shutdown â†’
+- mind-design-explore: --- name: mind-design-explore description: Divergenza visiva â€” produce 2-3 direzioni estetiche davvero distinte (soggetto, palette, tipografia, layout, movimento) e fa scegliere l'utente PRIMA di costruire. Si attiva a
+- mind-design-pipeline: --- name: mind-design-pipeline description: Pipeline di design end-to-end per UI nuove o rifatte (brief â†’ audit â†’ direzioni â†’ DESIGN.md â†’ mockup â†’ componenti â†’ motion â†’ copy â†’ implementazione FE â†’ quali
+- mind-devops: --- name: mind-devops description: >   Skill DevOps per build, test automatici, deploy, CI/CD, container, infrastruttura,   environment e monitoraggio. Da attivare quando un task tocca pipeline, Docker,   cloud, server, 
+- mind-docs: --- name: mind-docs description: Scrivere e aggiornare documentazione tecnica (README, API docs, guide, architettura, DESIGN.md) verificata sul codice reale. Usare per task di documentazione o per la fase finale di una f
+- mind-documents: --- name: mind-documents description: Creare, leggere, modificare ed estrarre contenuto da documenti PDF, DOCX, XLSX e PPTX. Attivarla su qualunque task che tocca file .pdf, .docx/.dotx, .xlsx/.csv/.tsv, .pptx: generare 
+- mind-eval: --- name: mind-eval description: Valutazione e miglioramento di prompt, agenti e skill del sistema (qualitÃ  delle risposte dell'assistente). Attivazione: "testa i miei prompt", "verifica che la skill funzioni", "valuta 
+- mind-explore: --- name: mind-explore description: Esplorazione e comprensione di codebase sconosciute o poco note. Attivazione: "capisci questo codice", "esplora il progetto", "come funziona X", "dimmi com'Ã¨ fatta l'app", onboarding 
+- mind-feature-rollout-pipeline: --- name: mind-feature-rollout-pipeline description: Pipeline a stage per attivare in produzione una feature GIÃ€ implementata e verificata, con rischio minimo e misurazione (flag design â†’ metriche con baseline â†’ can
+- mind-forge: --- name: mind-forge description: >   Maker dell'orchestrazione: trova le lacune del sistema mind (skill mai usate, richieste fuori-rotta,   copertura mancante) e propone di forgiare nuove skill o agenti per colmarle, co
+- mind-game-design: --- name: mind-game-design description: >   Metodo di design di videogiochi che parte dal verbo e non dal genere: carte-verbo con vincolo,   prova di feel a 60 secondi in grigio, loop e numeri nei dati, direzione visiva/
+- mind-game-pipeline: --- name: mind-game-pipeline description: >   Pipeline a stage per portare un videogioco dal concetto a una build giocabile e verificata, senza   slop: brief e divieti -> tre verbi con vincolo -> prova di feel a 60 secon
+- mind-git: --- name: mind-git description: Workflow git professionale: branching, commit atomici, conventional commits, worktree per isolare i subagent paralleli, PR/merge, risoluzione conflitti, storia pulita. Attivarla quando un 
+- mind-hardware: --- name: mind-hardware description: Diagnosi, connessione e uso di dispositivi fisici e periferiche (USB, Bluetooth/radio, driver, tastiere, drone, batterie, retroilluminazione, dispositivo Android via cavo). Attivazion
+- mind-i18n: --- name: mind-i18n description: Internazionalizzazione e localizzazione di applicazioni (i18n/l10n). Attivazione: "localizza l'app", "aggiungi una lingua", "traduci", "supporto multilingua", "i18n", "RTL", "formato date
+- mind-image: --- name: mind-image description: Produzione di FILE immagine: raster (foto, illustrazioni, texture, hero, screenshot) e contenitori di icone (.ico, .icns, favicon set, mipmap, PNG store), piu conversione, ritaglio, upsc
+- mind-implementation: --- name: mind-implementation description: Da usare per implementare qualsiasi feature, bugfix o piano. Combina sviluppo guidato dai test (metodo selezionabile: tdd default | bdd | atdd | after) con dispatch di PIÃ™ suba
+- mind-incident: --- name: mind-incident description: Risposta operativa a incidenti in produzione e postmortem. Attivazione: "incidente", "produzione giÃ¹", "errore in produzione", "tutto down", "ritorno in servizio", "postmortem", "ana
+- mind-incident-pipeline: --- name: mind-incident-pipeline description: Pipeline a stage per rispondere a un incidente o breach in produzione (detection â†’ triage â†’ mitigazione â†’ root cause â†’ verifica stabilitÃ  â†’ postmortem â†’ hardenin
+- mind-infra-pipeline: --- name: mind-infra-pipeline description: Pipeline a 10 stage per creare o modificare infrastruttura cloud/ambiente end-to-end (scope â†’ provisioning IaC â†’ rete/security â†’ secrets â†’ immagini/container â†’ orchest
+- mind-mark: --- name: mind-mark description: Disegno di icone e marchi per applicazioni (app icon iOS/Android/macOS, adaptive e monochrome, set di icone, marchio) con metodo anti-slop che parte da 16px e non dal mockup. Attivazione:
+- mind-migration: --- name: mind-migration description: Skill per migrazioni di codice, upgrade di versioni, refactoring estesi e cambio tecnologia/architettura. Usala quando un task sposta, sostituisce o tocca molteplici parti del codice
+- mind-migration-pipeline: --- name: mind-migration-pipeline description: Pipeline orchestrata per migrazioni complesse (cambio stack, framework, versioni, architettura, DB) eseguite come sequenza di stage con gate, rollback e cutover. Attivati qu
+- mind-ml-pipeline: --- name: mind-ml-pipeline description: Pipeline a stage per il ciclo machine learning completo (definizione problema â†’ raccolta dati â†’ cleaning/feature â†’ selezione modello â†’ training â†’ eval â†’ deploy servizio
+- mind-mobile-pipeline: --- name: mind-mobile-pipeline description: Pipeline a stage per lo sviluppo di app mobile cross-platform completa, dalla scelta dello stack alla pubblicazione su store. Attivati quando la richiesta Ã¨ un'app mobile end-
+- mind-observability-pipeline: --- name: mind-observability-pipeline description: Pipeline a 8 stage per costruire il layer di osservabilitÃ  di un sistema (inventario â†’ logging centralizzato â†’ metriche â†’ tracing distribuito â†’ alerting â†’ das
+- mind-onboarding-pipeline: --- name: mind-onboarding-pipeline description: Pipeline di onboarding per progetto nuovo o agente che entra in un progetto esistente. Attivati quando si avvia un progetto da zero o quando un agente (o una sessione) deve
+- mind-performance: --- name: mind-performance description: >   Diagnosi e ottimizzazione performance (frontend e backend). Da usare quando il task   tocca lentezza, carico, memoria, bundle, query lente, rendering, TTI/LCP/FCP, latenza   AP
+- mind-performance-pipeline: --- name: mind-performance-pipeline description: Pipeline a 6 stage per diagnosi e ottimizzazione performance (baseline â†’ profiling â†’ collo di bottiglia â†’ ottimizzazione â†’ verifica â†’ monitoraggio). Attivati qua
+- mind-pipeline: --- name: mind-pipeline description: Pipeline di consegna per feature end-to-end (UI + BE + integrazione). Attivati quando una richiesta attraversa piÃ¹ domini in sequenza (mockup â†’ FE â†’ BE â†’ endpoint â†’ sicurezza
+- mind-planning: --- name: mind-planning description: Da usare quando hai spec o requisiti per un task multi-step, PRIMA di toccare il codice. Converte lo spec approvato in un piano di implementazione eseguibile con task granularli, senz
+- mind-recall: --- name: mind-recall description: Recupera lavoro, decisioni e contesto dalle SESSIONI PASSATE di opencode (RAG read-only sul database locale). Attivarla quando l'utente chiede "come avevamo fatto", "ricordi cosa abbiam
+- mind-refactor: --- name: mind-refactor description: Refactoring di codice esistente senza cambio stack. Attivarsi su "rifattorizza", "pulisci", "riorganizza", "semplifica", "migliora il codice", "elimina duplicazione", "estrae funzione
+- mind-release: --- name: mind-release description: >   Gestisce il rilascio di una versione: semantic versioning, changelog, tag annotato, note di release   e pubblicazione. Si attiva su richieste tipo "fai una release", "versione 1.2.
+- mind-release-pipeline: --- name: mind-release-pipeline description: Pipeline a stage per il rilascio di una versione (analisi cambiamenti â†’ versioning â†’ changelog â†’ build+test CI â†’ tag â†’ publish â†’ rollback plan). Attivati quando se
+- mind-research: --- name: mind-research description: Ricerca tecnica approfondita per decisioni di scelta (librerie, framework, architettura, best practice). Usa quando una domanda richiede piÃ¹ di una risposta immediata, ci sono opzion
+- mind-research-pipeline: --- name: mind-research-pipeline description: Pipeline di ricerca tecnica approfondita (scelta libreria/framework/architettura, comparazione, best practice) con evidenza verificata. Attivati quando una domanda richiede r
+- mind-reverse: --- name: mind-reverse description: Reverse engineering di artefatti SHIPPED privi di sorgente (binari nativi, app Electron/JavaScript, assembly .NET, APK, firmware, WASM, bytecode EVM, archivi, catture di rete) per spie
+- mind-reverse-pipeline: --- name: mind-reverse-pipeline description: Pipeline a stage per il reverse engineering di un artefatto senza sorgente su piÃ¹ feature o piÃ¹ sessioni (scope+autorizzazione â†’ identitÃ  â†’ classificazione â†’ inventar
+- mind-runner: --- name: mind-runner description: Esecuzione autonoma di un piano/obiettivo complesso, task dopo task, con coda persistente su file, checkpoint, ripresa tra sessioni e gate di verifica finale. Si attiva su richieste tip
+- mind-scout: --- name: mind-scout description: Cerca novitÃ  esterne su orchestrazione, strumenti/modelli e design, e le converte in schede datate con il difetto che coprono. Attivazione "cerca cose nuove", "scout". NON Ã¨ per ricerc
+- mind-security: --- name: mind-security description: Usala per analisi di sicurezza, threat modeling, risposta a breach/vulnerabilitÃ  e hardening, in particolare quando il task tocca auth, dati sensibili, pagamenti, rete, input utente 
+- mind-security-audit-pipeline: --- name: mind-security-audit-pipeline description: Pipeline di audit di sicurezza completo in 8 stage (scope â†’ threat model â†’ analisi input â†’ auth/authz â†’ dipendenze â†’ test attivi â†’ report â†’ remediation). 
+- mind-setup: --- name: mind-setup description: Prima configurazione del progetto/sessione all'avvio dell'agente. Attivarla al primo messaggio di un progetto nuovo (o quando non esiste ancora una configurazione salvata in memoria): l'
+- mind-stack-watch: --- name: mind-stack-watch description: Pipeline di monitoraggio novitÃ  integrabili con lo stack dell'utente (programmi/server da stack-inventory.md). Attivati su richiesta esplicita ("stack-watch di ottobre", "cosa c'Ã
+- mind-system-sync: --- name: mind-system-sync description: Sincronizza e integra il sistema mind (l'orchestrazione stessa) con fonti esterne â€” aggiornamenti dal repo GitHub, skill esterne da valutare, allineamento di README e diagrammi p
+- mind-testing: --- name: mind-testing description: Strategia e scrittura di test (unit, integration, e2e), copertura e TDD quando richiesto. Da usare per ogni task che produce o modifica codice e richiede test. ---  # mind-testing â€” 
+- mind-verification: --- name: mind-verification description: Da usare PRIMA di dichiarare lavoro completo, fixato o passante, prima di commit o PR. Richiede di eseguire i comandi di verifica e confermare l'output prima di qualsiasi affermaz
+- project-011-tickets: 
+- using-mind: --- name: using-mind description: Entry point globale e orchestratore del sistema di skill. Attivala per QUALSIASI task: nuova feature, lavoro creativo, UI, motion/3D, prosa/copy, bug, domande su librerie, piani, init pr
+
+
+ESEMPI DI ROUTING (vincolanti): traduzioni e localizzazione (i18n/l10n, aggiungere lingue) -> INTENT=scrivere. Bugfix -> fixare. Nuova feature -> costruire. Redesign -> design-ui. Confronto librerie -> decidere. Release -> rilasciare. Docs -> scrivere. Sync skill -> manutenere.
