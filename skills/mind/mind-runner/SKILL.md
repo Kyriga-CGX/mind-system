@@ -29,6 +29,16 @@ Directory: `.mind/run/<run-id>/` (run-id = `YYYYMMDD-HHMMSS` di avvio).
 
 Se `.mind/run/` esiste già a inizio lavoro → è una **ripresa**, non un nuovo avvio (leggi `state.json` e `ledger.md` prima di fare altro).
 
+### Autonomia reale (hook, 2026-12-03)
+
+Un turno finisce quando il modello si ferma: "N ore" senza driver non esiste. Per una run autonoma scrivi in `state.json`:
+
+```json
+"autonomy": { "active": true, "expires": "<ISO, max 24h>", "max_rounds": 96, "cooldown_ms": 15000 }
+```
+
+Il plugin globale `plugins/mind-autorun.js` legge `.mind/run/<id>/` a ogni `session.idle` e ri-prompta il primo task `pending`, senza timer. Si ferma con coda finita, scadenza, 2 giri senza progresso nella coda, `max_rounds`, o file `STOP` accanto a `state.json`. Se serve una decisione umana: scrivi `HOLD` con la domanda e fermati. Armatura automatica anche dal prompt ("lavora N ore", "in autonomia", "non fermarti") se il run esiste già.
+
 ## Ciclo di esecuzione
 
 - **FASE 0 — Init/Resume**: se `.mind/run/` non esiste, leggi il piano (`mind-planning`) e inizializza `queue.json` con tutti i task `pending`; registra il run-id. Se esiste, carica `state.json` + `queue.json` + `ledger.md` e riprendi dal primo task `pending`/`running`.
