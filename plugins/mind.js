@@ -553,7 +553,7 @@ const barraFiles = (projectDir) => {
 // gli ultimi MAX_RIFIUTI. V3-beta: budget esplicito e compattazione numerata
 // (mai rimozione di skill o regole, solo peso iniettato).
 const BARRA_MAX_CHARS = Number(process.env.MIND_BARRA_MAX) > 0 ? Number(process.env.MIND_BARRA_MAX) : 1800;
-const BARRA_TESTA_MAX = Number(process.env.MIND_BARRA_TESTA_MAX) > 0 ? Number(process.env.MIND_BARRA_TESTA_MAX) : 1200;
+const BARRA_TESTA_MAX = Number(process.env.MIND_BARRA_TESTA_MAX) > 0 ? Number(process.env.MIND_BARRA_TESTA_MAX) : 2000;
 const MAX_RIFIUTI = Number(process.env.MIND_MAX_RIFIUTI) > 0 ? Number(process.env.MIND_MAX_RIFIUTI) : 5;
 
 const clipRifiuti = (text) => {

@@ -109,4 +109,24 @@ await new Promise((r) => setTimeout(r, 30));
 t = runContext('ses_move');
 assert.ok(t.includes('SECONDO PROGETTO: criterio tre'), 'prefetch: la barra segue la location della sessione');
 
-console.log('TEST OK: barra globale+progetto, sezioni, precedenza, guardie a tag, frasi reali, rifiuto 1o, loop 2o, reset, contatore, stato vuoto, isolamento');
+// budget della testa: sotto il default (2000) i criteri restano tutti
+const projGrande = path.join(root, 'proj-grande');
+fs.mkdirSync(path.join(projGrande, '.mind'), { recursive: true });
+const criteriLunghi = Array.from({ length: 8 }, (_, i) => '- CRITERIO ' + (i + 1) + ': ' + 'x'.repeat(200));
+fs.writeFileSync(path.join(projGrande, '.mind', 'barra.md'), '# Barra\n\n## Barra\n' + criteriLunghi.join('\n') + '\n\n## Rifiuti\n- 2026-12-01 | assunzione falsificata: "y" | atteso: "z"\n');
+process.env.OPENCODE_CONFIG_DIR = path.join(root, 'cfg-vuota');
+await plugin.setup({ location: { directory: projGrande }, session: ctx.session, tool: ctx.tool });
+t = runContext('ses_grande');
+assert.ok(t.includes('CRITERIO 8'), 'testa sotto il default 2000 intatta');
+assert.ok(!t.includes('[...troncato]'), 'nessun taglio sotto il default');
+
+// sopra il default: il taglio si dichiara, non sparisce in silenzio
+const projTroppo = path.join(root, 'proj-troppo');
+fs.mkdirSync(path.join(projTroppo, '.mind'), { recursive: true });
+const criteriTanti = Array.from({ length: 14 }, (_, i) => '- CRITERIO ' + (i + 1) + ': ' + 'x'.repeat(200));
+fs.writeFileSync(path.join(projTroppo, '.mind', 'barra.md'), '# Barra\n\n## Barra\n' + criteriTanti.join('\n') + '\n\n## Rifiuti\n- 2026-12-01 | assunzione falsificata: "y" | atteso: "z"\n');
+await plugin.setup({ location: { directory: projTroppo }, session: ctx.session, tool: ctx.tool });
+t = runContext('ses_troppo');
+assert.ok(t.includes('[...troncato]'), 'oltre il default il taglio e dichiarato');
+
+console.log('TEST OK: barra globale+progetto, sezioni, precedenza, guardie a tag, frasi reali, rifiuto 1o, loop 2o, reset, contatore, stato vuoto, isolamento, budget testa');
