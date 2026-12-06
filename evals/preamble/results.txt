@@ -1,0 +1,29 @@
+﻿aggiungi login con OAuth2 al backend || FULL: ERR || SLIM: Risposta: INTENT=login-oauth2-backend
+
+```json
+{
+  "intent": "login-oauth2-backend",
+  "mind
+ridisegna la dashboard con nuova palette || FULL: ERR || SLIM: Se non sei sicuro, rispondi con INTENT=unknown.
+
+INTENT=design-ui
+fix crash all avvio su Android || FULL: ERR || SLIM: Risposta: INTENT=fixare->mind-debugging->mind-implementation->mind-verification
+
+```
+spiega come funziona il combat system in questo repo || FULL: ERR || SLIM: Non usare markdown, non usare mai "```". Usa solo testo normale. INTENT=spiegazione combat system repository
+scegli database per 1M utenti || FULL: ERR || SLIM: Se non sei sicuro, rispondi INTENT=unknown.
+
+INTENT=unknown
+
+Non riesco a determinare un database adatto per
+pubblica la release 2.0 sullo store || FULL: ERR || SLIM: Se non sei sicuro, rispondi con INTENT=unknown.
+
+INTENT=mind-release-pipeline
+
+```
+traduci la landing in inglese e tedesco || FULL: ERR || SLIM: INTENT=translate-landing
+
+INTENT=translate-landing
+aggiorna le skill all upstream || FULL: ERR || SLIM: Se non sei sicuro, rispondi con INTENT=unknown.
+
+INTENT=update-skill-upstream
