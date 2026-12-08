@@ -138,9 +138,27 @@ const installedOn = (manifest: { at?: unknown } | null): string | null => {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 };
 
+/** Due file con lo stesso testo. La fine riga non conta: un template in LF e
+ *  una copia locale in CRLF hanno lo stesso contenuto, e un diff di soli
+ *  ritorni a capo non e' una proposta da adottare (barra.md, 08-12-2026). */
+const sameContent = (a: string, b: string): boolean => {
+  const text = (p: string): string =>
+    fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  try {
+    return text(a) === text(b);
+  } catch {
+    return false;
+  }
+};
+
 /** Proposte in attesa: sync.ps1 scrive <file>.new accanto alla destinazione
  * invece di sovrascrivere. Si guardano solo radice e mind/, non tutto
- * l'albero (da pendingProposals in plugins/mind.js). */
+ * l'albero (da pendingProposals in plugins/mind.js).
+ *  Una proposta identica al file a cui si riferisce non ha niente da adottare:
+ *  e' una .new gia' applicata a mano che sync.ps1 non cancella. Contarla
+ *  teneva la pill su UPDATE con un diff vuoto (barra.md.new == barra.md,
+ *  visto l'08-12-2026), quindi si salta. Se il file base manca, invece, la
+ *  proposta resta: non c'e' niente con cui confrontarla. */
 const pendingProposals = (configDir: string): string[] => {
   const found: string[] = [];
   for (const dir of [configDir, path.join(configDir, 'mind')]) {
@@ -154,7 +172,10 @@ const pendingProposals = (configDir: string): string[] => {
       if (!name.endsWith('.new')) continue;
       const full = path.join(dir, name);
       try {
-        if (fs.statSync(full).isFile()) found.push(full);
+        if (!fs.statSync(full).isFile()) continue;
+        // .new identico al file base: proposta gia' applicata, non c'e' un diff
+        if (sameContent(full, full.slice(0, -'.new'.length))) continue;
+        found.push(full);
       } catch {
         // sparito nel frattempo: si ignora
       }
