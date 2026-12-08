@@ -77,13 +77,14 @@ try {
     Check ((Get-Content (Join-Path $clone 'SKILL.md') -Raw).Trim() -ne 'versione locale del clone') 'con -IncludeGitClones il repo vince'
 
     # --- 3d) primo avvio su una config gia' personalizzata: non si sovrascrive ---
+    # dcp.jsonc: un config ancora distribuito (opencode.jsonc resta locale, il piano non lo tocca)
     $freshCfg = Join-Path $root 'cfg-fresh'
     New-Item -ItemType Directory -Path $freshCfg -Force | Out-Null
-    Set-Content -Path (Join-Path $freshCfg 'opencode.jsonc') -Value '{ "mio": "contenuto personale" }'
+    Set-Content -Path (Join-Path $freshCfg 'dcp.jsonc') -Value '{ "mio": "contenuto personale" }'
     & $sync -ConfigRoot $freshCfg -AgentsSkillsRoot (Join-Path $root 'agents-fresh') | Out-Null
-    $kept = Get-Content (Join-Path $freshCfg 'opencode.jsonc') -Raw
+    $kept = Get-Content (Join-Path $freshCfg 'dcp.jsonc') -Raw
     Check ($kept -match 'contenuto personale') 'primo avvio: config locale intatta'
-    Check (Test-Path (Join-Path $freshCfg 'opencode.jsonc.new')) 'primo avvio: nuova versione proposta in .new'
+    Check (Test-Path (Join-Path $freshCfg 'dcp.jsonc.new')) 'primo avvio: nuova versione proposta in .new'
 
     # --- 4) barra: conoscenza locale mai sovrascritta ---
     $barra = Join-Path $cfg 'mind\barra.md'
@@ -92,9 +93,26 @@ try {
     & $sync -ConfigRoot $cfg -AgentsSkillsRoot $agents | Out-Null
     Check ((Get-Content $barra -Raw) -match 'assunzione falsificata') 'barra locale conservata'
 
+    # --- 4b) differenza di soli ritorni a capo: nessuna proposta .new ---
+    $srcBarra = Join-Path $repo 'config\barra.md'
+    $textSrc = ([System.IO.File]::ReadAllText($srcBarra)) -replace "`r`n", "`n" -replace "`r", "`n"
+    Remove-Item -LiteralPath "$barra.new" -Force -ErrorAction SilentlyContinue
+    [System.IO.File]::WriteAllText($barra, ($textSrc -replace "`n", "`r`n"))
+    & $sync -ConfigRoot $cfg -AgentsSkillsRoot $agents | Out-Null
+    Check (-not (Test-Path "$barra.new")) 'soli CRLF di differenza: nessuna proposta .new'
+    Check ((([System.IO.File]::ReadAllText($barra)) -match "`r`n")) 'file locale non riscritto dal sync'
+
+    # --- 4c) proposta gia' applicata (.new == file base): rimossa ---
+    [System.IO.File]::WriteAllText("$barra.new", ([System.IO.File]::ReadAllText($barra)))
+    & $sync -ConfigRoot $cfg -AgentsSkillsRoot $agents | Out-Null
+    Check (-not (Test-Path "$barra.new")) 'proposta identica al file base rimossa'
+    Check (Test-Path $barra) 'il file base resta al suo posto'
+
     # --- 5) config modificata dall utente: non sovrascritta, arriva .new ---
-    $cfgFile = Join-Path $cfg 'opencode.jsonc'
-    Add-Content -Path $cfgFile -Value '// modifica locale'
+    # AGENTS.md: opencode.jsonc non e' piu' distribuito (resta locale per la riga
+    # instructions privata), quindi il test usava un file che il piano non tocca.
+    $cfgFile = Join-Path $cfg 'AGENTS.md'
+    Add-Content -Path $cfgFile -Value '<!-- modifica locale -->'
     & $sync -ConfigRoot $cfg -AgentsSkillsRoot $agents | Out-Null
     Check ((Get-Content $cfgFile -Raw) -match 'modifica locale') 'config locale modificata conservata'
     Check (Test-Path "$cfgFile.new") 'nuova versione proposta in .new'
@@ -104,7 +122,7 @@ try {
     Check ((Get-Content $cfgFile -Raw) -match 'modifica locale') 'config locale sopravvive al secondo sync'
     $m2 = Get-Content (Join-Path $cfg 'mind\installed.json') -Raw | ConvertFrom-Json
     $shippedCfg = ($m2.files.PSObject.Properties | Where-Object { $_.Name -eq $cfgFile }).Value
-    $srcCfg = (Get-FileHash (Join-Path $repo 'config\opencode.jsonc') -Algorithm SHA256).Hash.ToLower()
+    $srcCfg = (Get-FileHash (Join-Path $repo 'config\AGENTS.md') -Algorithm SHA256).Hash.ToLower()
     Check ($shippedCfg -eq $srcCfg) 'manifest registra la versione proposta, non quella locale'
     Check ($o -notmatch 'PROBLEMI') 'proposta pendente non fa fallire la verifica finale'
     Check ((Get-FileHash "$cfgFile.new" -Algorithm SHA256).Hash.ToLower() -eq $srcCfg) '.new contiene la versione proposta'
@@ -125,7 +143,7 @@ try {
     $legacyAgents = Join-Path $root 'agents-legacy'
     New-Item -ItemType Directory -Path $legacyCfg -Force | Out-Null
     & $sync -ConfigRoot $legacyCfg -AgentsSkillsRoot $legacyAgents | Out-Null
-    $legacyFile = Join-Path $legacyCfg 'opencode.jsonc'
+    $legacyFile = Join-Path $legacyCfg 'AGENTS.md'
     Set-Content -Path $legacyFile -Value '{ "vecchia": "config" }' -NoNewline
     $lmp = Join-Path $legacyCfg 'mind\installed.json'
     $lm = Get-Content $lmp -Raw | ConvertFrom-Json

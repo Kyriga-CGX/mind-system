@@ -109,6 +109,25 @@ s = statusMod.getStatus({}, spyDeps);
 assert.ok(s.proposals.includes(proposal), 'le proposte .new devono comparire: ' + JSON.stringify(s.proposals));
 assert.deepStrictEqual(calls, [], 'lo scan .new non deve toccare la rete');
 
+// 6b) .new identico al file base -> NON e' una proposta: non c'e' niente da
+// adottare e il diff sarebbe vuoto (barra.md.new == barra.md, 08-12-2026).
+// Se il contenuto differisce, invece, la proposta torna a comparire.
+const applied = path.join(cfg, 'mind', 'barra.md');
+fs.writeFileSync(applied, '# Barra\n');
+fs.writeFileSync(applied + '.new', '# Barra\n');
+s = statusMod.getStatus({}, spyDeps);
+assert.ok(!s.proposals.includes(applied + '.new'),
+  'una .new identica al file base non deve comparire: ' + JSON.stringify(s.proposals));
+assert.ok(s.proposals.includes(proposal), 'le altre proposte restano: ' + JSON.stringify(s.proposals));
+fs.writeFileSync(applied + '.new', '# Barra\n- criterio nuovo\n');
+s = statusMod.getStatus({}, spyDeps);
+assert.ok(s.proposals.includes(applied + '.new'),
+  'una .new con contenuto diverso deve comparire: ' + JSON.stringify(s.proposals));
+fs.rmSync(applied);
+fs.rmSync(applied + '.new');
+s = statusMod.getStatus({}, spyDeps);
+assert.ok(!s.proposals.includes(applied + '.new'), 'proposta sparita dal disco: non si segnala');
+
 // 7) remote:true -> fetch esplicito, poi behindOrigin riflette origin
 git('update-ref', 'refs/remotes/origin/main', secondHead); // simula il fetch: avanza il ref di origin
 s = statusMod.getStatus({ remote: true }, spyDeps);

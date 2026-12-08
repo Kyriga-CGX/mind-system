@@ -145,6 +145,22 @@ function Ensure-Dir {
     New-Item -ItemType Directory -Path $Path -Force | Out-Null
 }
 
+# Stesso testo a meno della fine riga: un template in LF e una copia locale in
+# CRLF non sono un cambiamento. L'hash da solo li distingue e produrrebbe una
+# proposta .new con dentro un diff di soli ritorni a capo (barra.md, 08-12-2026).
+function Test-SameText {
+    param([string]$A, [string]$B)
+    if (-not (Test-Path -LiteralPath $A) -or -not (Test-Path -LiteralPath $B)) { return $false }
+    try {
+        $na = ([System.IO.File]::ReadAllText($A)) -replace "`r`n", "`n" -replace "`r", "`n"
+        $nb = ([System.IO.File]::ReadAllText($B)) -replace "`r`n", "`n" -replace "`r", "`n"
+        return ($na -ceq $nb)
+    }
+    catch {
+        return $false
+    }
+}
+
 function Backup-File {
     param([string]$Path)
     if ($whatIf) { return }
@@ -356,9 +372,15 @@ foreach ($item in $plan) {
     }
     elseif ($item.Kind -eq 'knowledge') {
         $expected = $destHash
-        $counts.kept++
-        if (-not (Test-Path -LiteralPath "$($item.Dest).new")) {
-            Copy-Item -LiteralPath $item.Source -Destination "$($item.Dest).new" -Force
+        if (Test-SameText $item.Source $item.Dest) {
+            # stesso testo, cambiano solo i ritorni a capo: niente da proporre
+            $counts.same++
+        }
+        else {
+            $counts.kept++
+            if (-not (Test-Path -LiteralPath "$($item.Dest).new")) {
+                Copy-Item -LiteralPath $item.Source -Destination "$($item.Dest).new" -Force
+            }
         }
     }
     elseif ($item.Kind -eq 'config') {
@@ -400,6 +422,21 @@ foreach ($item in $plan) {
     }
 
     $newFiles[$item.Dest] = $expected
+}
+
+# ------------------------------------------------------- proposte applicate ---
+# Un <file>.new identico al file a cui si riferisce non ha niente da adottare:
+# e' la proposta gia' applicata a mano, e nessuno la cancella. Restando li',
+# il plugin mind-sync-status la conta come pendente e tiene la pill su UPDATE
+# con un diff vuoto (barra.md.new == barra.md, visto l'08-12-2026).
+$appliedProposals = 0
+foreach ($item in $plan) {
+    $proposal = "$($item.Dest).new"
+    if (-not (Test-Path -LiteralPath $proposal)) { continue }
+    if ($whatIf) { continue }
+    if (-not (Test-SameText $proposal $item.Dest)) { continue }
+    Remove-Item -LiteralPath $proposal -Force
+    $appliedProposals++
 }
 
 # ----------------------------------------------------------------- pruning ---
@@ -491,8 +528,8 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 6), $utf8NoBom)
 
 Write-Host ''
-Write-Host ("Copiati: {0} | invariati: {1} | proposti .new: {2} | conservati: {3} | rimossi: {4} | backup potati: {5}" -f `
-    $counts.copied, $counts.same, $counts.proposed, $counts.kept, $counts.pruned, $counts.backupsRemoved)
+Write-Host ("Copiati: {0} | invariati: {1} | proposti .new: {2} | conservati: {3} | rimossi: {4} | backup potati: {5} | proposte applicate rimosse: {6}" -f `
+    $counts.copied, $counts.same, $counts.proposed, $counts.kept, $counts.pruned, $counts.backupsRemoved, $appliedProposals)
 
 if ($problems.Count -gt 0) {
     Write-Host ''
