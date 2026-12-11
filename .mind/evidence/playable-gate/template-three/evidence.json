@@ -1,0 +1,107 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "scene-boot",
+      "status": "PASS",
+      "expected": "__PLAYABLE__().ready === true",
+      "actual": true
+    },
+    {
+      "name": "runtime-no-errors",
+      "status": "PASS",
+      "expected": "no console or page errors",
+      "actual": []
+    },
+    {
+      "name": "render-frames",
+      "status": "PASS",
+      "expected": "frames > 0 and fps >= 15",
+      "actual": {
+        "frames": 204,
+        "fps": 104.6
+      }
+    },
+    {
+      "name": "player-movement",
+      "status": "PASS",
+      "expected": "displacement >= 0.25",
+      "actual": 5.172,
+      "details": "start=(0,0) end=(0,-5.171999999999991)"
+    },
+    {
+      "name": "camera-update",
+      "status": "PASS",
+      "expected": "camera moves with the player",
+      "actual": 5.172
+    },
+    {
+      "name": "screenshots",
+      "status": "PASS",
+      "expected": "three valid PNG files",
+      "actual": {
+        "before": 12162,
+        "during": 12101,
+        "after": 11951
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "screenshots": {
+    "before": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\template-three\\before.png",
+    "during": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\template-three\\during.png",
+    "after": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\template-three\\after.png"
+  },
+  "telemetry": {
+    "start": {
+      "ready": true,
+      "errors": [],
+      "frames": 2,
+      "elapsedMs": 12.300000011920929,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 7
+      }
+    },
+    "during": {
+      "ready": true,
+      "errors": [],
+      "frames": 80,
+      "elapsedMs": 862.1999999880791,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": -2.4432000000476837
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 4.556799999952316
+      }
+    },
+    "end": {
+      "ready": true,
+      "errors": [],
+      "frames": 204,
+      "elapsedMs": 1950.8999999761581,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": -5.171999999999991
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 1.8280000000000092
+      }
+    },
+    "displacement": 5.171999999999991,
+    "fps": 104.56712286764729
+  }
+}

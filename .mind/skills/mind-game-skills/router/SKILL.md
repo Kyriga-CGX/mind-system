@@ -22,6 +22,7 @@ Router per skill di sviluppo videogiochi. Analizza il prompt e il contesto del p
 | "card game", "deck building", "mana" | genre-card | engine-core + discipline-ai |
 | "rhythm", "beat", "timing" | genre-rhythm | engine-core + discipline-audio |
 | "horror", "sanity", "limited resources" | genre-horror | engine-core + discipline-ai |
+| "three.js", "three", "webgl", "browser 3D" | three-3d | discipline-physics (optional) |
 
 ## Logica di Routing
 
@@ -60,8 +61,38 @@ def route(prompt, project_context):
 | `.uproject`, `*.cs`, `*.uasset` | Unreal |
 | `package.json` + `@unity` / `Unity` | Unity |
 | `go.mod` + `ebiten` | Ebitengine |
-| `package.json` + `phaser`/`pixi`/`three` | Web engines |
+| `package.json` + `phaser`/`pixi`/`three` | Web engines (`three` → `three-3d`) |
 | `Cargo.toml` + `bevy` | Bevy |
+
+## Stage piccoli per un gioco 3D
+
+Non aprire brainstorming + planning + implementation come blocchi unici. La rotta `gioco`
+usa questi stage, ognuno con un criterio misurabile:
+
+| Stage | Criterio | Gate |
+|---|---|---|
+| `game-boot` | scena avviata, frame > 0, zero errori bloccanti | playable |
+| `game-movement` | input WASD simulato, delta posizione > soglia | playable |
+| `game-camera` | camera coerente col player | playable |
+| `game-interaction` | un'interazione base osservabile | playable |
+| `game-loop` | obiettivo e condizione di fine | playable |
+| `game-polish` | frame time e log puliti | playable |
+
+**Un solo builder** possiede il codice finché `game-movement` e `game-camera` non passano.
+Gli altri agenti possono verificare o criticare, ma non modificano gli stessi sistemi in parallelo.
+
+Se engine o genere non sono specificati, si sceglie il percorso più semplice e lo si dichiara:
+Three.js nel browser per il 3D, invece di aprire dieci possibilità.
+
+## Playable Gate
+
+Il gate non guarda uno screenshot: avvia il progetto, simula l'input, misura lo spostamento
+e salva tre PNG prima/durante/dopo. `PASS`, `FAIL` e `BLOCKED` sono distinti; `BLOCKED` non
+è mai successo.
+
+```bash
+npx tsx scripts/run-playable-gate.ts --engine three --project <dir>
+```
 
 ## Engine Version Pinning
 
