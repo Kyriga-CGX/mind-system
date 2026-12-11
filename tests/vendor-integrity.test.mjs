@@ -31,6 +31,9 @@ test('il checker rileva hash stale, file extra e file mancanti', (t) => {
   assert.deepEqual(inspectVendorIntegrity(fixture).errors, []);
   fs.writeFileSync(path.join(fixture, 'file.txt'), 'contenuto iniziale\n');
   assert.deepEqual(inspectVendorIntegrity(fixture).errors, [], 'CRLF e LF devono avere lo stesso hash testuale');
+  fs.mkdirSync(path.join(fixture, '__pycache__'));
+  fs.writeFileSync(path.join(fixture, '__pycache__', 'file.pyc'), 'cache locale');
+  assert.deepEqual(inspectVendorIntegrity(fixture).errors, [], 'Le cache Python generate non sono file vendor');
 
   fs.writeFileSync(path.join(fixture, 'file.txt'), 'contenuto cambiato\n');
   assert.match(inspectVendorIntegrity(fixture).errors.join('\n'), /Hash mismatch: file.txt/);

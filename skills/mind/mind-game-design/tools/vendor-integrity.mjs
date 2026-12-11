@@ -7,8 +7,10 @@ const manifestName = 'SHA256SUMS.txt';
 function walk(directory, prefix = '') {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) return walk(path.join(directory, entry.name), relative);
-    return relative === manifestName ? [] : [relative];
+    if (entry.isDirectory()) {
+      return entry.name === '__pycache__' ? [] : walk(path.join(directory, entry.name), relative);
+    }
+    return relative === manifestName || entry.name.endsWith('.pyc') ? [] : [relative];
   });
 }
 
