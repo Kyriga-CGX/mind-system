@@ -1,0 +1,113 @@
+# Audit runtime wiring — mind-system V4
+
+Data: 2026-12-12
+Scopo: stabilire quali componenti dell'orchestrazione sono davvero invocati dal runtime
+OpenCode e quali esistono solo come librerie, documenti o test isolati.
+
+Metodo: lettura del codice reale, della configurazione OpenCode attiva e dei tipi del
+pacchetto `@opencode/plugin`; `npm test` come baseline. Nessuna affermazione basata su memoria.
+
+## Baseline test
+
+Comando:
+
+```powershell
+npm test
+```
+
+Output essenziale:
+
+```
+Test Files  4 failed | 17 passed (21)
+     Tests  1 failed | 243 passed (244)
+```
+
+Fallimenti:
+- `.mind/coordinator/state-machine.test.ts > rejects gate when not at a gate point`
+  (il test contraddice il codice: dopo `passGate` il codice mette `pendingGate = true`).
+- `scripts/discord-announce.test.mjs`, `scripts/git-hook-pre-push.test.mjs`,
+  `.opencode/plugins/discord-pending.test.mjs`: `No test suite found`. Sono file
+  `node:test`, non vitest, e vengono raccolti comunque dalla glob di vitest.
+
+Questi fallimenti sono preesistenti e non introdotti da questo lavoro.
+
+## Configurazione attiva
+
+`.mind/plugin/opencode-plugin-mind-v4.ts` è dichiarato solo in `package.json`
+(`"opencode": { "plugins": [...] }`). La configurazione che OpenCode carica davvero è
+`~/.config/opencode/opencode.jsonc`, che elenca:
+
+```jsonc
+"plugins": ["@tarquinen/opencode-dcp@3.2.0", "./plugins/mind-sync-status"],
+"skills": ["~/.config/opencode/mind/skills"]
+```
+
+Il plugin mind-v4 **non è nella lista**. La skill sono 61 nella cartella globale; il repo
+ne contiene 3 (`ecosystem-health-check`, `mind-game-skills`, `vendor`).
+
+Conseguenza: allo stato attuale il plugin non viene eseguito da OpenCode. Anche se lo
+fosse, l'API usata non è quella reale (vedi sotto).
+
+## Componenti collegati / scollegati
+
+| Componente | Stato | Prova |
+|---|---|---|
+| Router (`decide`, `classifyIntent`) | libreria, non chiamato dal plugin | `.mind/plugin/opencode-plugin-mind-v4.ts:111` → `MIND_ROUTE: null` |
+| Barra | caricata una volta in `setup` | `opencode-plugin-mind-v4.ts:92-93`; nessuna rilettura |
+| Iniezione contesto | metadata, non visibile al modello | i tipi reali dicono: `metadata` "is not sent to the model" (`@opencode/ai` / `session.d.ts`) |
+| Gate su write/edit | stub | `opencode-plugin-mind-v4.ts:189-192` |
+| skills-used | array vuoto hardcoded | `opencode-plugin-mind-v4.ts:206` |
+| Visual gate | screenshot placeholder | `.mind/gates/visual-gate.ts:7-11, 44-46` |
+| Playable gate | non esiste | nessun file |
+| State machine | gate unico per tutti gli stage; nessuna evidenza obbligatoria | `.mind/coordinator/state-machine.ts:85-116` |
+| `memoryBoost` | calcola score ma `preferredRoute: null` | `.mind/router/classifiers.ts:235-238` |
+| Classifier security/onboarding | assenti | `.mind/router/classifiers.ts:11-112` |
+| Rotte duplicate | due `DEFAULT_ROUTES` divergenti | `types.ts:158-239` vs `default-routes.ts:33-129` |
+| Budget | controlla il burst prima di iterazioni/fallimenti | `.mind/coordinator/budget.ts:56-99` |
+| Preflight | solo booleani auto-dichiarati | `.mind/coordinator/budget.ts:104-106` |
+| Lock blackboard | non atomico, nessun stale lock | `.mind/coordinator/blackboard.ts:34-57` |
+| JSON illeggibile | `null` silenzioso | `blackboard.ts:144-149, 253-262` |
+| Dispatcher | path Windows hardcoded, citazioni casuali | `.mind/coordinator/dispatcher.ts:60,106` |
+
+## Mismatch API del plugin
+
+Il plugin usa una forma inventata:
+
+```ts
+ctx.session.hook("prompt", (event) => { event.metadata.MIND_ROUTE = ... })
+```
+
+L'API reale (`@opencode/plugin@2.5.1`) offre:
+- `session.hook("prompt", SessionPrompt)` — legge `prompt.prompt.text`, ma il `metadata`
+  è "for reading only; it is not sent to the model";
+- `session.hook("context", SessionContext)` — espone `system: SystemPart[]`, cioè il punto
+  in cui un testo diventa **visibile al modello**;
+- `tool.hook("execute.before", …)` con `input: unknown` (non `output.args`);
+- `tool.hook("execute.after", …)` per registrare l'esito dei tool;
+- `storage.get/set` per la persistenza.
+
+`SystemPart` supporta `cache: { type: "ephemeral" | "persistent" }`, quindi il prefisso
+stabile può essere marcato per la prompt cache.
+
+## Priorità
+
+1. **P0 — Playable Gate**: senza un gate che misura movimento reale, il sistema non può
+   distinguere una scena viva da un cubo fermo. È il difetto che produce "quadrati che non
+   si muovono".
+2. **P1 — Wiring del plugin**: router chiamato a ogni prompt, scheda rotta iniettata nel
+   `context` hook, barra distillata e riletta su modifica, evidenza di gate registrata.
+3. **P1 — Rotta game**: riconoscere engine/dimensione/genere e spezzare gli stage.
+4. **P2 — Bug strutturali**: fonte unica delle rotte, classifier security/onboarding,
+   `memoryBoost`, state machine con evidenza, budget, preflight, lock, errori JSON.
+5. **P2 — Dieta contesto / dispatcher**: modalità local-model, persona off, brief compatti,
+   niente path hardcoded.
+6. **P3 — Riproducibilità**: typecheck, README onesto, manifest skill esterne.
+
+## Vincoli ambientali
+
+- Node 24.18; `ws` disponibile; `vite`/`vitest` disponibili.
+- Edge presente (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`);
+  nessun Playwright/Puppeteer. Il gate web userà Edge headless via CDP.
+- Godot non installato: l'adapter Godot deve restituire `BLOCKED`, mai `PASS`.
+- 3 file non tracciati dell'utente (`.mind/duo-brief.md`, `.mind/duo-handoff.md`,
+  `.mind/visual/mind-sync-button/bloccato.html`) non vanno toccati né committati.
