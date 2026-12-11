@@ -20,7 +20,7 @@ res://
   scenes/         # .tscn (greybox/probe, livelli, player, nemici, UI)
   src/            # script .gd (core, state_machine, combat, ai, ui)
   tests/          # suite GUT (unit + integration)
-  evidence/       # ignorato in build, clip e log di G2/G6
+  evidence/       # ignorato in build, clip e log di G2/G6A/G6B
 ```
 
 - `.gitignore` Godot 4 standard: `.godot/`, `*.tmp`, `build/`, `export_presets.cfg` (se contiene credenziali) o segreti locali.

@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "max_playbooks": 3,
+  "vendor_docs": "references/vendor/awesome-gamedev-agent-skills/upstream-docs",
+  "engine_defaults": {
+    "godot": "godot-gdscript",
+    "unity": "unity-csharp-scripting"
+  },
+  "modules": [
+    {
+      "id": "godot-gdscript",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-gdscript.md",
+      "priority": 10,
+      "keywords": ["gdscript", "script godot", "coroutine", "@export", "@onready"]
+    },
+    {
+      "id": "godot-nodes-scenes",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-nodes-scenes.md",
+      "priority": 40,
+      "keywords": ["node", "nodi", "scene tree", "autoload", "uid", "res://", "instancing", "istanzia"]
+    },
+    {
+      "id": "godot-3d-essentials",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-3d-essentials.md",
+      "priority": 70,
+      "keywords": ["3d", "camera3d", "worldenvironment", "gridmap", "luci 3d", "isometric"]
+    },
+    {
+      "id": "godot-gdscript-headless-testing",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-gdscript-headless-testing.md",
+      "priority": 80,
+      "keywords": ["headless", "test gdscript", "scenetree runner", "ci godot"]
+    },
+    {
+      "id": "godot-export",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-export.md",
+      "priority": 90,
+      "keywords": ["export godot", "export_presets", "pck", "build godot", "distribuisci godot"]
+    },
+    {
+      "id": "godot-2d-movement",
+      "kind": "engine",
+      "engine": "godot",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/godot-2d-movement.md",
+      "priority": 100,
+      "keywords": ["2d movement", "movimento 2d", "doppio salto", "double jump", "wall jump", "platformer", "top-down", "characterbody2d"]
+    },
+    {
+      "id": "unity-csharp-scripting",
+      "kind": "engine",
+      "engine": "unity",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/unity-csharp-scripting.md",
+      "priority": 10,
+      "keywords": ["c#", "monoBehaviour", "script unity", "meta guid"]
+    },
+    {
+      "id": "unity-scriptableobjects",
+      "kind": "engine",
+      "engine": "unity",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/unity-scriptableobjects.md",
+      "priority": 100,
+      "keywords": ["scriptableobject", "scriptable object", "inventory", "inventario", "equipment", "equipaggiamento", "config assets", "dati unity"]
+    },
+    {
+      "id": "create-game-assets",
+      "kind": "discipline",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/create-game-assets.md",
+      "priority": 70,
+      "keywords": ["asset", "sprite", "pixel art", "tileset", "texture", "art direction", "direzione artistica", "palette", "contact sheet", "manifest asset"]
+    },
+    {
+      "id": "game-feel",
+      "kind": "discipline",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/game-feel.md",
+      "priority": 60,
+      "keywords": ["game feel", "feel", "hitstop", "hit-stop", "screen shake", "knockback", "feedback", "combattimento", "combat", "souls-like", "juice"]
+    },
+    {
+      "id": "level-design",
+      "kind": "discipline",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/level-design.md",
+      "priority": 50,
+      "keywords": ["level design", "livello", "livelli", "softlock", "soft-lock", "pacing", "blockout", "gating", "dungeon layout"]
+    },
+    {
+      "id": "game-ui-ux",
+      "kind": "discipline",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/game-ui-ux.md",
+      "priority": 40,
+      "keywords": ["game ui", "game ux", "hud", "menu", "gamepad", "safe area", "focus trap", "accessibilità", "accessibilita"]
+    },
+    {
+      "id": "save-systems",
+      "kind": "discipline",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/save-systems.md",
+      "priority": 90,
+      "keywords": ["save system", "salvataggio", "salvataggi", "save slot", "autosave", "persistenza", "atomic write", "migrazione save"]
+    },
+    {
+      "id": "audio-adattivo",
+      "kind": "discipline",
+      "path": "references/audio-adattivo.md",
+      "priority": 45,
+      "keywords": ["audio", "musica", "sound design", "sfx", "ducking", "bus audio"]
+    },
+    {
+      "id": "budget-performance",
+      "kind": "discipline",
+      "path": "references/budget-performance.md",
+      "priority": 45,
+      "keywords": ["performance", "frame time", "draw call", "ottimizzazione", "optimization", "memoria gpu"]
+    },
+    {
+      "id": "rpg",
+      "kind": "genre",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/rpg.md",
+      "priority": 50,
+      "keywords": ["rpg", "arpg", "action rpg", "action-rpg", "souls-like", "inventario", "inventory", "quest", "equipment", "equipaggiamento"]
+    },
+    {
+      "id": "platformer",
+      "kind": "genre",
+      "path": "references/vendor/awesome-gamedev-agent-skills/upstream-docs/platformer.md",
+      "priority": 50,
+      "keywords": ["platformer", "platform", "doppio salto", "double jump", "wall jump", "coyote time", "jump buffer"]
+    }
+  ]
+}

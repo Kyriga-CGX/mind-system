@@ -1,6 +1,6 @@
 # Salvataggio, persistenza e versioning dati
 
-Un salvataggio rotto o un aggiornamento che invalida i file dell'utente distrugge la fiducia nel gioco. Progetta la persistenza prima di aggiungere contenuto (Stage 6-7).
+Un salvataggio rotto o un aggiornamento che invalida i file dell'utente distrugge la fiducia nel gioco. Progetta la persistenza prima di aggiungere contenuto (Stage 6B-7).
 
 ## 1. Separazione netta
 
