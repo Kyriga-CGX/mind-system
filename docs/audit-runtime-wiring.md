@@ -111,3 +111,30 @@ stabile può essere marcato per la prompt cache.
 - Godot non installato: l'adapter Godot deve restituire `BLOCKED`, mai `PASS`.
 - 3 file non tracciati dell'utente (`.mind/duo-brief.md`, `.mind/duo-handoff.md`,
   `.mind/visual/mind-sync-button/bloccato.html`) non vanno toccati né committati.
+
+## Post-fix (2026-12-12)
+
+Stato dopo le correzioni di questa sessione; i test citati sono in `npm test`.
+
+| Problema di baseline | Stato | Evidenza |
+|---|---|---|
+| plugin non caricato | risolto nel repo | `opencode.jsonc` dichiara plugin e skill; le skill del Game Pack compaiono nell'ambiente |
+| `MIND_ROUTE: null` | risolto | `opencode-plugin-mind-v4.test.ts` → rotta `gioco`, gate `playable` |
+| rotta nei metadata, non visibile | risolto | hook `context` inietta due `SystemPart`; test dedicato |
+| barra caricata una volta | risolto | `BarraCache` rilegge su `mtime`; test "reads a barra change without restarting" |
+| gate write/edit stub | risolto | `completion-guard.ts`; test "blocks DONE without gate evidence" |
+| skills-used sempre vuote | risolto | test "persists real skills, tools and gates on idle" |
+| visual gate placeholder | risolto | screenshot reali + pixel/SSIM con `pngjs`; 7 test |
+| nessun playable gate | risolto | `playable-gate.ts` + fixture PASS/FAIL + Godot BLOCKED |
+| rotte duplicate | risolto | `default-routes.ts` re-esporta da `types.ts`; test di uguaglianza |
+| classifier security/onboarding | risolto | test dedicati |
+| `memoryBoost` null | risolto | restituisce `preferredRoute`; test |
+| state machine senza evidenza | risolto | `stageEvidence` obbligatoria; test |
+| budget burst prima dei limiti | risolto | test "does not let a valid preflight bypass ..." |
+| preflight a booleani | risolto | deriva file disgiunti e brief completi; test |
+| lock non atomico / stale | risolto | `openSync("wx")` + stale recovery; test |
+| JSON illeggibile → null | risolto | `ArtifactReadError` + log; test |
+
+Non risolto in questa sessione (dichiarato): il caricamento dinamico delle sole skill della rotta
+non è possibile con l'API attuale del plugin; la scheda iniettata elenca le skill necessarie, ma le
+descrizioni delle 60 skill globali restano nel system prompt deciso da OpenCode.

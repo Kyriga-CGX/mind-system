@@ -267,7 +267,7 @@ contiene credenziali: vedi `.gitignore`.
 | `npx tsx scripts/run-playable-gate.ts --engine three --project <dir>` | Playable Gate: PASS/FAIL/BLOCKED con PNG e JSON |
 | `npx tsx scripts/route-preview.ts "<prompt>"` | stampa intent, gate, stage e spec game della rotta |
 | `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
-| `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura del router di gioco |
+| `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | report di copertura; esce 1 finché il catalogo generi non è completo |
 | `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
 | `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
 | `npx tsx scripts/migrate-v3-to-v4.ts` | migrazione una-tantum V3 → V4 |
@@ -314,8 +314,8 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 - Test: **302/302** (`npm test`) + **32/32** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
-- Validator del Game Pack: **OK** (7 skill). Trigger eval: il router copre i casi base; il catalogo
-  generi è in espansione.
+- Validator del Game Pack: **OK** (7 skill). Trigger eval: **2/10** con il catalogo attuale; i
+  fallimenti sono skill di genere/disciplina non ancora scritte, non bug del router.
 - Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **BLOCKED** su Godot
   (binario assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
 - Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.
