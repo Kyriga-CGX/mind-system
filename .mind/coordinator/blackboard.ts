@@ -247,7 +247,7 @@ export class Blackboard {
     board.currentState = await board.loadState();
     // Initialize state if not exists
     if (!board.currentState && board.defaultRoute) {
-      board.currentState = createInitialState(board.defaultRoute.intent.value, board.defaultRoute);
+      board.currentState = createInitialState(board.defaultRoute.intent, board.defaultRoute);
       board.currentState.planId = id;
       await board.saveState(board.currentState);
     }
@@ -261,7 +261,7 @@ export class Blackboard {
     if (!this.currentState) {
       // Initialize state if needed
       if (this.defaultRoute) {
-        this.currentState = createInitialState(this.defaultRoute.intent.value, this.defaultRoute);
+        this.currentState = createInitialState(this.defaultRoute.intent, this.defaultRoute);
       } else {
         this.currentState = {
           intent: "unknown",

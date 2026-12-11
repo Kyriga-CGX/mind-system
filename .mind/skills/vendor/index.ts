@@ -70,7 +70,7 @@ date: ${date}
     // Write manifest
     writeFileSync(join(targetDir, "manifest.json"), JSON.stringify(manifest, null, 2));
 
-    return { manifest, files, license, commitHash, date };
+    return { manifest: { ...manifest } as Record<string, unknown>, files, license, commitHash, date };
   }
 
   async updateManifestRequires(skillName: string, vendoredFrom: string): Promise<void> {

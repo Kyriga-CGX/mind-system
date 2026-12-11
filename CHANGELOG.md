@@ -1,5 +1,49 @@
 ﻿# Changelog
 
+## [4.1.0] - 2026-12-12
+
+### Runtime wiring e Playable Gate
+
+**Plugin (runtime reale)**
+- Riscritto `opencode-plugin-mind-v4.ts` sui hook reali di `@opencode/plugin@2.5.1`.
+- Il router viene chiamato a ogni prompt; `MIND_ROUTE` non è più `null`.
+- La rotta è iniettata come `SystemPart` nel hook `context`: è **visibile al modello**, non solo nei
+  metadata (che l'API dichiara non inviati al modello).
+- Prefisso stabile con cache `persistent`; scheda variabile dopo il prefisso.
+- Barra distillata per task e riletta su cambio `mtime`; il materiale di altri progetti non entra.
+- `execute.before` applica secret detection, model-fit e guardia di completamento; `execute.after`
+  registra tool e risultati dei gate; `experimental.idle` persiste skill, tool e gate reali.
+- Modalità `localModel` / `MIND_LOCAL_MODEL=1`: contesto ridotto e niente persona.
+
+**Router**
+- Fonte unica delle rotte in `router/types.ts`; `default-routes.ts` è solo un re-export.
+- Nuova rotta `gioco` con stage piccoli (`game-boot` → `game-polish`) e gate `playable`.
+- Classifier copre `security`, `onboarding`, `gioco`; `memoryBoost` restituisce `preferredRoute`.
+
+**Coordinator**
+- State machine: evidenza obbligatoria per chiudere uno stage; niente salto di stage obbligatori.
+- Budget: limiti di iterazioni/fallimenti controllati prima del burst; preflight verifica davvero
+  file disgiunti, presenza file e brief con obiettivi + verifica.
+- Blackboard: lock atomico (`wx`), recupero stale lock, errori JSON diagnostici (`ArtifactReadError`).
+- Dispatcher: brief compatti, persona/citazioni off in modalità locale, niente path Windows hardcoded.
+
+**Gates**
+- Nuovo `playable-gate.ts` con adapter `web-three` (Edge headless via CDP) e `godot` (BLOCKED se
+  assente). Misura spostamento, camera, frame, errori console; salva PNG e JSON.
+- Fixture: scena corretta (PASS) e cubo fermo (FAIL).
+- `visual-gate.ts` usa screenshot reali e confronto pixel/SSIM con `pngjs`; niente placeholder.
+
+**Game pack**
+- Skill `three-3d`, template `.mind/templates/three-3d` (verificato dal gate) e `godot-3d`
+  (strutturale, BLOCKED senza Godot).
+- Runner `scripts/run-playable-gate.ts` con exit code 0/2/3 per PASS/FAIL/BLOCKED.
+
+**Riproducibilità**
+- `vitest.config.ts` esclude le suite `node:test` (`npm run test:node` le esegue).
+- `npm run typecheck` (`tsc --noEmit`) esce 0.
+- `scripts/verify-skills.mjs` rende verificabile il conteggio: 60 skill globali + 7 nel Game Pack.
+- `docs/audit-runtime-wiring.md` documenta cosa è collegato e cosa no.
+
 ## [4.0.0] - 2026-12-11
 
 ### Orchestrazione V4 - Architettura a Strati

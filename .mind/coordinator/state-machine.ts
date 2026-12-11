@@ -69,9 +69,16 @@ export interface StageTransition {
 
 const COMPLETE = "complete";
 
-export function createInitialState(intent: string, route: Route): PipelineState {
+export interface RouteShape {
+  intent: string | { value: string };
+  stages: Stage[];
+  budget: Budget;
+}
+
+export function createInitialState(intent: string | { value: string }, route: RouteShape): PipelineState {
+  const intentName = typeof intent === "string" ? intent : intent.value;
   return {
-    intent,
+    intent: intentName,
     stage: route.stages[0].name,
     gatesPassed: [],
     artifacts: {},
@@ -95,7 +102,7 @@ export class StateMachine {
 
   constructor(route: Route) {
     this.route = route;
-    this.state = createInitialState(route.intent.value, route);
+    this.state = createInitialState(route.intent, route);
   }
 
   getState(): PipelineState {

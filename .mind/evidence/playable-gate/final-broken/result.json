@@ -1,0 +1,111 @@
+{
+  "gate": "playable-gate",
+  "engine": "three",
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "scene-boot",
+      "status": "PASS",
+      "expected": "__PLAYABLE__().ready === true",
+      "actual": true
+    },
+    {
+      "name": "runtime-no-errors",
+      "status": "PASS",
+      "expected": "no console or page errors",
+      "actual": []
+    },
+    {
+      "name": "render-frames",
+      "status": "PASS",
+      "expected": "frames > 0 and fps >= 15",
+      "actual": {
+        "frames": 214,
+        "fps": 113
+      }
+    },
+    {
+      "name": "player-movement",
+      "status": "FAIL",
+      "expected": "displacement >= 0.25",
+      "actual": 0,
+      "details": "start=(0,0) end=(0,0)"
+    },
+    {
+      "name": "camera-update",
+      "status": "FAIL",
+      "expected": "camera moves with the player",
+      "actual": 0
+    },
+    {
+      "name": "screenshots",
+      "status": "PASS",
+      "expected": "three valid PNG files",
+      "actual": {
+        "before": 9222,
+        "during": 9222,
+        "after": 9222
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "screenshots": {
+    "before": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\final-broken\\before.png",
+    "during": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\final-broken\\during.png",
+    "after": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\final-broken\\after.png"
+  },
+  "telemetry": {
+    "start": {
+      "ready": true,
+      "errors": [],
+      "frames": 2,
+      "elapsedMs": 11.800000011920929,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 4,
+        "z": 6
+      }
+    },
+    "during": {
+      "ready": true,
+      "errors": [],
+      "frames": 86,
+      "elapsedMs": 827.1000000238419,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 4,
+        "z": 6
+      }
+    },
+    "end": {
+      "ready": true,
+      "errors": [],
+      "frames": 214,
+      "elapsedMs": 1893.8999999761581,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 4,
+        "z": 6
+      }
+    },
+    "displacement": 0,
+    "fps": 112.99435028390833
+  },
+  "runDir": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\final-broken",
+  "timestamp": "2026-12-11T23:33:09.877Z"
+}

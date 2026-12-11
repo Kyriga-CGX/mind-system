@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.0.0` · licenza MIT · 61 skill · 19 pipeline · test 243/244
+`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 302/302
 
 ---
 
@@ -78,7 +78,13 @@ sessione. Non è decorazione: è dove l'orchestrazione tocca davvero il runtime.
 
 ## Le skill
 
-**61 skill**, in due famiglie più l'orchestratore.
+Il conteggio è verificabile, non dichiarato: `node scripts/verify-skills.mjs` legge la cartella
+globale (`~/.config/opencode/mind/skills`) e il Game Pack nel repo. Al 2026-12-12 risultano
+**60 skill installate** globalmente e **7 skill di gioco** nel repository (67 totali).
+
+Il repository **non duplica** le 60 skill globali: contiene l'orchestratore e il Game Skills Pack.
+Se una skill globale manca, il validator del Game Pack non la inventa — la sua assenza si vede
+nell'output dello script.
 
 ### Orchestrazione e sistema
 
@@ -147,6 +153,26 @@ tabella `atteso → visto`. Senza, il task non si chiude.
 
 ---
 
+## Playable Gate
+
+Una scena che "sembra" un gioco non è un gioco. Il Playable Gate avvia il progetto in un browser
+headless reale (Edge/Chrome via DevTools Protocol) o in Godot, simula il tasto di movimento, misura
+lo spostamento del player e salva tre PNG prima/durante/dopo più un JSON di telemetria.
+
+- **PASS**: frame reali, player spostato oltre soglia, camera coerente, zero errori console, PNG validi.
+- **FAIL**: l'engine gira ma una misura non torna (il classico cubo fermo).
+- **BLOCKED**: manca browser o Godot. Non è successo e non si dichiara DONE.
+
+```bash
+npx tsx scripts/run-playable-gate.ts --engine three --project .mind/templates/three-3d
+```
+
+La rotta `gioco` spezza il lavoro in `game-boot → game-movement → game-camera → game-interaction →
+game-loop → game-polish`; nessuno stage si chiude senza il gate `playable`. Un solo builder possiede
+il codice finché movimento e camera non passano.
+
+---
+
 ## Game Skills Pack
 
 Skill per lo sviluppo di videogiochi, **integrato** nell'orchestrazione (non un repo a parte):
@@ -164,11 +190,11 @@ L'architettura è pronta per **79 skill su 12 engine**, organizzate in quattro g
 | **Generi** | meccaniche per genere: platformer, RPG, shooter, roguelike, survival, card, rhythm, horror |
 | **Workflow** | prototipo, game jam, shipping, CI/CD |
 
-Lo stato attuale è onesto: **router + validatore + template + 6 skill di base** già presenti e
+Lo stato attuale è onesto: **router + validatore + template + 7 skill di base** già presenti e
 testati (`godot-core`, `godot-2d`, `godot-3d`, `unity-core`, `genre-platformer`,
-`discipline-physics`); il catalogo completo è il lavoro successivo, con lo stesso contratto di
-authoring (descrizione-trigger, `## Gotchas` sintomo→causa→fix, note di versione datate,
-`python scripts/validate-skills.py`).
+`discipline-physics`, `three-3d`); il catalogo completo è il lavoro successivo, con lo stesso
+contratto di authoring (descrizione-trigger, `## Gotchas` sintomo→causa→fix, note di versione
+datate, `python scripts/validate-skills.py`).
 
 Il router sceglie al massimo due-tre skill per richiesta — engine + genere + disciplina — invece di
 caricare tutto:
@@ -198,23 +224,32 @@ Queste non sono opzioni, sono invarianti:
 
 ## Installazione
 
-Requisiti: Node ≥ 18, npm ≥ 9, Git ≥ 2.30. Opzionali: Python (validator del Game Pack), Blender e
-ComfyUI (solo per asset e modelli locali).
+Requisiti: Node ≥ 18, npm ≥ 9, Git ≥ 2.30. Per il Playable Gate web serve Edge o Chrome
+(headless); per il template Godot serve Godot 4.3+ (`GODOT_BIN`). Opzionali: Python (validator del
+Game Pack), Blender e ComfyUI (solo per asset e modelli locali).
 
 ```bash
 git clone https://github.com/Kyriga-CGX/mind-system.git
 cd mind-system
 npm install
 npm test
+npm run typecheck
 ```
 
-Il plugin si registra da `package.json`:
+Il plugin si registra da `opencode.jsonc` (repo-scoped):
 
-```json
+```jsonc
 {
-  "opencode": { "plugins": [".mind/plugin/opencode-plugin-mind-v4.ts"] }
+  "plugins": ["./.mind/plugin/opencode-plugin-mind-v4.ts"],
+  "skills": [
+    "~/.config/opencode/mind/skills",
+    "./.mind/skills/mind-game-skills/skills"
+  ]
 }
 ```
+
+Nella configurazione globale (`~/.config/opencode/opencode.jsonc`) il plugin va aggiunto allo
+stesso array `plugins` se lo si vuole attivo in ogni progetto.
 
 I segreti (webhook, chiavi API) vivono **solo** in `.env`, che è git-ignorato. Il repository non
 contiene credenziali: vedi `.gitignore`.
@@ -225,13 +260,21 @@ contiene credenziali: vedi `.gitignore`.
 
 | Comando | Cosa fa |
 |---------|---------|
-| `npm test` | suite completa (`vitest run`) |
+| `npm test` | suite vitest (`*.test.ts`) |
+| `npm run test:node` | suite `node:test` (`*.test.mjs`) |
+| `npm run typecheck` | `tsc --noEmit` sul codice sorgente |
+| `node scripts/verify-skills.mjs` | conteggio verificabile delle skill (globali + Game Pack) |
+| `npx tsx scripts/run-playable-gate.ts --engine three --project <dir>` | Playable Gate: PASS/FAIL/BLOCKED con PNG e JSON |
+| `npx tsx scripts/route-preview.ts "<prompt>"` | stampa intent, gate, stage e spec game della rotta |
 | `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
 | `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura del router di gioco |
 | `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
-| `node scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
-| `node scripts/migrate-v3-to-v4.mjs` | migrazione una-tantum V3 → V4 |
-| `node scripts/vendor-skill.mjs <url> --skill <nome>` | vendorizza una skill esterna |
+| `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
+| `npx tsx scripts/migrate-v3-to-v4.ts` | migrazione una-tantum V3 → V4 |
+| `npx tsx scripts/vendor-skill.mjs <url> --skill <nome>` | vendorizza una skill esterna |
+
+La modalità per modelli locali si attiva con `MIND_LOCAL_MODEL=1` o `localModel: true` nelle
+opzioni del plugin: scheda rotta più corta, persona e citazioni disattivate, brief subagent compatti.
 
 ---
 
@@ -240,19 +283,24 @@ contiene credenziali: vedi `.gitignore`.
 ```
 .
 ├── .mind/
-│   ├── plugin/                 plugin V2 (prompt, tool.before, idle)
-│   ├── router/                 decision tree tipizzato
+│   ├── plugin/                 plugin V2 (prompt, context, tool.before/after, idle)
+│   ├── router/                 decision tree tipizzato, fonte unica delle rotte
 │   ├── coordinator/            dispatcher, state machine, blackboard, budget
 │   ├── skills/                 package delle skill
-│   │   ├── mind-game-skills/   Game Skills Pack (router, 6 base, validator)
+│   │   ├── mind-game-skills/   Game Skills Pack (router, 7 base, validator)
 │   │   ├── vendor/             motore di vendoring
 │   │   └── ecosystem-health-check/
-│   ├── gates/                  visual, contract, security, performance, regression
+│   ├── templates/              slice Three.js e Godot 3D
+│   ├── gates/                  playable, visual, contract, security, performance, regression
+│   │   ├── playable-adapters/  web-three (Edge/CDP), godot
+│   │   └── playable-fixtures/  scena corretta (PASS) e ferma (FAIL)
 │   ├── barra/                  schema YAML, merge globale+progetto, validatore
 │   └── metrics/                collector, reporter, definizioni
-├── scripts/                    announce, metrics, vendor, migrazione
-├── docs/architecture/          architettura V4
+├── scripts/                    announce, metrics, vendor, migrazione, verify-skills, playable gate
+├── docs/                       audit runtime, architettura V4, spec e piani
 ├── announces/                  note di versione
+├── opencode.jsonc              wiring repo-scoped di plugin e skill
+├── vitest.config.ts · tsconfig.typecheck.json
 ├── LICENSE · THIRD-PARTY-NOTICES.md · CHANGELOG.md · VERSION
 └── package.json
 ```
@@ -264,10 +312,12 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **243/244** (un test dello state-machine ha una logica contraddittoria scritta nel test
-  stesso; il comportamento del codice è quello previsto).
-- Validator del Game Pack: **OK**. Trigger eval: il router copre i casi base; il catalogo generi è in
-  espansione.
+- Test: **302/302** (`npm test`) + **32/32** (`npm run test:node`).
+- Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
+- Validator del Game Pack: **OK** (7 skill). Trigger eval: il router copre i casi base; il catalogo
+  generi è in espansione.
+- Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **BLOCKED** su Godot
+  (binario assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
 - Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.
 
 ---

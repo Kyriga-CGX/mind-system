@@ -38,7 +38,7 @@ export function mergeBarra(global: BarraGlobal, project: BarraProject): MergedBa
 export function loadBarraFromYaml(content: string): Partial<BarraProject> {
   // Simple YAML parser for barra format
   const lines = content.split("\n");
-  const result: Partial<BarraProject> = { criteria: [], antiSlop: {}, rifiuti: [] };
+  const result: Partial<BarraProject> = { criteria: [], antiSlop: { naming: "", docs: "", microcopy: "" }, rifiuti: [] };
   let currentSection = "";
   let currentCriterion: Partial<Criterion> = {};
   let currentRifiuto: Partial<Rifiuto> = {};
@@ -72,13 +72,10 @@ export function loadBarraFromYaml(content: string): Partial<BarraProject> {
     } else if (trimmed.startsWith("antiSlop:") && currentSection === "barra") {
       currentSection = "antiSlop";
     } else if (trimmed.startsWith("naming:") && currentSection === "antiSlop") {
-      result.antiSlop = result.antiSlop || {};
       result.antiSlop!.naming = trimmed.slice(7).trim();
     } else if (trimmed.startsWith("docs:") && currentSection === "antiSlop") {
-      result.antiSlop = result.antiSlop || {};
       result.antiSlop!.docs = trimmed.slice(5).trim();
     } else if (trimmed.startsWith("microcopy:") && currentSection === "antiSlop") {
-      result.antiSlop = result.antiSlop || {};
       result.antiSlop!.microcopy = trimmed.slice(10).trim();
     }
   }

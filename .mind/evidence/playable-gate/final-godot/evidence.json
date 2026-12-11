@@ -1,0 +1,48 @@
+{
+  "status": "BLOCKED",
+  "blockedReason": "Godot non installato o non nel PATH. Imposta GODOT_BIN per eseguire il gate Godot.",
+  "checks": [],
+  "consoleErrors": [],
+  "screenshots": {
+    "before": "",
+    "during": "",
+    "after": ""
+  },
+  "telemetry": {
+    "start": {
+      "ready": false,
+      "errors": [],
+      "frames": 0,
+      "elapsedMs": 0,
+      "player": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    "during": {
+      "ready": false,
+      "errors": [],
+      "frames": 0,
+      "elapsedMs": 0,
+      "player": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    "end": {
+      "ready": false,
+      "errors": [],
+      "frames": 0,
+      "elapsedMs": 0,
+      "player": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    "displacement": 0,
+    "fps": 0
+  }
+}
