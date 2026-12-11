@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runPlayableGate } from "./playable-gate.js";
-import { parseProbe } from "./playable-adapters/godot.js";
+import { parseProbe, evaluateProbe } from "./playable-adapters/godot.js";
 
 const FIXTURES = fileURLToPath(new URL("./playable-fixtures", import.meta.url));
 
@@ -114,6 +114,27 @@ describe("Godot probe parser", () => {
   it("returns null without a probe line or with broken JSON", () => {
     expect(parseProbe("no probe here")).toBeNull();
     expect(parseProbe("PLAYABLE_PROBE {not json}")).toBeNull();
+  });
+
+  it("PASSes measured movement and FAILs a frozen or broken boot", () => {
+    const moving = evaluateProbe(
+      { ready: true, frames: 60, elapsedMs: 1000, displacement: 3, errors: [] },
+      { bootFailed: false, minDisplacement: 0.25 }
+    );
+    expect(moving.status).toBe("PASS");
+
+    const frozen = evaluateProbe(
+      { ready: true, frames: 60, elapsedMs: 1000, displacement: 0, errors: [] },
+      { bootFailed: false, minDisplacement: 0.25 }
+    );
+    expect(frozen.status).toBe("FAIL");
+    expect(frozen.checks.find((check) => check.name === "player-movement")?.status).toBe("FAIL");
+
+    const broken = evaluateProbe(
+      { ready: true, frames: 60, elapsedMs: 1000, displacement: 3, errors: [] },
+      { bootFailed: true, minDisplacement: 0.25, critical: ["SCRIPT ERROR"] }
+    );
+    expect(broken.status).toBe("FAIL");
   });
 });
 

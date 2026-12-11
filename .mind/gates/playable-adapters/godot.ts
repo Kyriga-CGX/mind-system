@@ -104,6 +104,63 @@ function telemetryFrom(probe: GodotProbe): PlayableTelemetry {
   };
 }
 
+export interface GodotProbeEvaluation {
+  status: "PASS" | "FAIL";
+  checks: Array<{
+    name: string;
+    status: "PASS" | "FAIL" | "SKIP";
+    expected: unknown;
+    actual: unknown;
+    details?: string;
+  }>;
+}
+
+export function evaluateProbe(
+  probe: GodotProbe,
+  options: { bootFailed: boolean; minDisplacement: number; critical?: string[] }
+): GodotProbeEvaluation {
+  const critical = options.critical ?? [];
+  const movementPass = probe.displacement >= options.minDisplacement && probe.frames > 0;
+  const cleanPass = probe.errors.length === 0 && !options.bootFailed;
+  const status = options.bootFailed || !movementPass || !cleanPass ? "FAIL" : "PASS";
+
+  return {
+    status,
+    checks: [
+      {
+        name: "godot-boot",
+        status: options.bootFailed ? "FAIL" : "PASS",
+        expected: "headless boot without critical errors",
+        actual: { critical: critical.slice(0, 5) },
+      },
+      {
+        name: "render-frames",
+        status: probe.frames > 0 ? "PASS" : "FAIL",
+        expected: "frames > 0",
+        actual: probe.frames,
+      },
+      {
+        name: "player-movement",
+        status: movementPass ? "PASS" : "FAIL",
+        expected: `displacement >= ${options.minDisplacement}`,
+        actual: Number(probe.displacement.toFixed(3)),
+      },
+      {
+        name: "runtime-no-errors",
+        status: probe.errors.length === 0 ? "PASS" : "FAIL",
+        expected: "no probe errors",
+        actual: probe.errors,
+      },
+      {
+        name: "screenshots",
+        status: "SKIP",
+        expected: "PNG screenshots",
+        actual: "headless Godot does not capture frames",
+      },
+    ],
+  };
+}
+
 export async function runGodotAdapter(options: PlayableGateOptions): Promise<AdapterResult> {
   const godot = findGodot(options.godotBin);
   if (!godot) {
@@ -183,42 +240,11 @@ export async function runGodotAdapter(options: PlayableGateOptions): Promise<Ada
     };
   }
 
-  const movementPass = probeData.displacement >= minDisplacement && probeData.frames > 0;
-  const cleanPass = probeData.errors.length === 0 && !bootFailed;
-  const status = bootFailed || !movementPass || !cleanPass ? "FAIL" : "PASS";
-
-  const checks = [
-    {
-      name: "godot-boot",
-      status: bootFailed ? ("FAIL" as const) : ("PASS" as const),
-      expected: "headless boot without critical errors",
-      actual: { exitCode: probe.status, critical: critical.slice(0, 5) },
-    },
-    {
-      name: "render-frames",
-      status: probeData.frames > 0 ? ("PASS" as const) : ("FAIL" as const),
-      expected: "frames > 0",
-      actual: probeData.frames,
-    },
-    {
-      name: "player-movement",
-      status: movementPass ? ("PASS" as const) : ("FAIL" as const),
-      expected: `displacement >= ${minDisplacement}`,
-      actual: Number(probeData.displacement.toFixed(3)),
-    },
-    {
-      name: "runtime-no-errors",
-      status: probeData.errors.length === 0 ? ("PASS" as const) : ("FAIL" as const),
-      expected: "no probe errors",
-      actual: probeData.errors,
-    },
-    {
-      name: "screenshots",
-      status: "SKIP" as const,
-      expected: "PNG screenshots",
-      actual: "headless Godot does not capture frames",
-    },
-  ];
+  const { status, checks } = evaluateProbe(probeData, {
+    bootFailed,
+    minDisplacement,
+    critical,
+  });
 
   const start = telemetryFrom(probeData);
   const end = telemetryFrom({
