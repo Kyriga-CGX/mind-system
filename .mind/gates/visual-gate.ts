@@ -1,78 +1,23 @@
-import { GateResult, Evidence, VisualGateCriteria, ScreenshotSpec } from "./types.js";
-import { mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { GateResult, Evidence, VisualGateCriteria } from "./types.js";
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
 import { PNG } from "pngjs";
+import { captureUrlPng, hasBrowser } from "./playable-adapters/web-three.js";
 
 const EVIDENCE_DIR = resolve(process.cwd(), ".mind", "evidence", "visual-gate");
 
-const BROWSER_CANDIDATES = [
-  process.env.EDGE_BIN,
-  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-  "/usr/bin/microsoft-edge",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-].filter(Boolean) as string[];
-
-function findBrowser(): string | null {
-  for (const candidate of BROWSER_CANDIDATES) {
-    if (candidate && existsSync(candidate)) return candidate;
-  }
-  return null;
-}
+export { hasBrowser };
 
 /**
- * Capture a real PNG of a URL with a headless browser.
- *
- * Throws when no browser is available; visualGate then reports the failure
- * instead of writing a placeholder image.
+ * Capture a real PNG of a URL with the same headless Chromium setup as the
+ * Playable Gate. Throws when no browser is available; visualGate reports the
+ * failure instead of writing a placeholder image.
  */
 export async function captureScreenshot(
   url: string,
   viewport: { width: number; height: number }
 ): Promise<Buffer> {
-  const browser = findBrowser();
-  if (!browser) {
-    throw new Error("No Chromium/Edge browser found for screenshot capture");
-  }
-
-  const stamp = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const outFile = join(tmpdir(), `mind-shot-${stamp}.png`);
-  const profileDir = join(tmpdir(), `mind-shot-profile-${stamp}`);
-  mkdirSync(profileDir, { recursive: true });
-
-  try {
-    const result = spawnSync(
-      browser,
-      [
-        "--headless=new",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--hide-scrollbars",
-        "--enable-unsafe-swiftshader",
-        "--use-angle=swiftshader",
-        `--user-data-dir=${profileDir}`,
-        `--window-size=${viewport.width},${viewport.height}`,
-        "--virtual-time-budget=2500",
-        `--screenshot=${outFile}`,
-        url,
-      ],
-      { timeout: 30000, windowsHide: true }
-    );
-
-    if (result.error) throw result.error;
-    if (!existsSync(outFile)) {
-      throw new Error(`Browser did not write a screenshot (exit ${result.status})`);
-    }
-    return readFileSync(outFile);
-  } finally {
-    try { rmSync(outFile, { force: true }); } catch { /* already gone */ }
-    try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* locked */ }
-  }
+  return captureUrlPng(url, viewport);
 }
 
 interface DecodedPng {

@@ -199,4 +199,20 @@ describe("game, security and onboarding recognition", () => {
     expect(spec.genre).toBe("platformer");
     expect(spec.declared).toBe(false);
   });
+
+  it("keeps the game intent even when the context has code", () => {
+    const result = classifyIntent({
+      text: "crea un mini gioco 3D con WASD",
+      context: { hasCode: true },
+    });
+    expect(result).toBe("gioco");
+  });
+
+  it("keeps security intent even when the context has code", () => {
+    const result = classifyIntent({
+      text: "cerca vulnerabilità xss nel progetto",
+      context: { hasCode: true },
+    });
+    expect(result).toBe("security");
+  });
 });

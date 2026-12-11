@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 307/307
+`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 310/310
 
 ---
 
@@ -315,7 +315,7 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **307/307** (`npm test`) + **39/39** (`npm run test:node`).
+- Test: **310/310** (`npm test`) + **39/39** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
 - Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
   attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.

@@ -26,6 +26,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync } 
 import { join, resolve, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createNetServer } from "node:net";
+import { tmpdir } from "node:os";
 import { WebSocket } from "ws";
 import type {
   PlayableCheck,
@@ -64,6 +65,10 @@ function findBrowser(): string | null {
     if (candidate && existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+export function hasBrowser(): boolean {
+  return findBrowser() !== null;
 }
 
 function findThreeModule(): string | null {
@@ -573,6 +578,74 @@ export async function runThreeAdapter(options: PlayableGateOptions): Promise<Ada
       try { browserProcess.kill(); } catch { /* already gone */ }
     }
     await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+    try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* locked profile */ }
+  }
+}
+
+/**
+ * Capture a PNG of an arbitrary URL with the same headless Chromium setup the
+ * Playable Gate uses. This replaces the old `--screenshot` CLI invocation,
+ * which hung on this Edge version.
+ */
+export async function captureUrlPng(
+  url: string,
+  viewport: { width: number; height: number }
+): Promise<Buffer> {
+  const browser = findBrowser();
+  if (!browser) throw new Error("No Chromium/Edge browser found for screenshot capture");
+
+  const port = await freePort();
+  const profileDir = join(tmpdir(), `mind-capture-${process.pid}-${Date.now()}`);
+  mkdirSync(profileDir, { recursive: true });
+
+  let browserProcess: ChildProcess | null = null;
+  let cdp: CDP | null = null;
+
+  try {
+    browserProcess = spawn(
+      browser,
+      [
+        "--headless=new",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-extensions",
+        "--disable-background-networking",
+        "--hide-scrollbars",
+        "--enable-unsafe-swiftshader",
+        "--use-angle=swiftshader",
+        `--remote-debugging-port=${port}`,
+        `--user-data-dir=${profileDir}`,
+        `--window-size=${viewport.width},${viewport.height}`,
+        "about:blank",
+      ],
+      { stdio: "ignore", windowsHide: true }
+    );
+
+    await waitForDevTools(port, 20000);
+    cdp = await connect(await pageWebSocketUrl(port));
+    await cdp.send("Page.enable");
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: viewport.width,
+      height: viewport.height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    const loaded = cdp.waitFor("Page.loadEventFired", 20000).catch(() => undefined);
+    await cdp.send("Page.navigate", { url });
+    await loaded;
+    await delay(350);
+
+    const result = await cdp.send("Page.captureScreenshot", { format: "png", fromSurface: true });
+    if (typeof result?.data !== "string" || result.data.length === 0) {
+      throw new Error("screenshot capture returned no data");
+    }
+    return Buffer.from(result.data, "base64");
+  } finally {
+    cdp?.close();
+    if (browserProcess && !browserProcess.killed) {
+      try { browserProcess.kill(); } catch { /* already gone */ }
+    }
     try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* locked profile */ }
   }
 }

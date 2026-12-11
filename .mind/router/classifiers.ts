@@ -212,11 +212,29 @@ export function classifyIntent(input: IntentClassifierInput): Intent {
   if (context.isWriting) return "scrivere";
   if (context.isMaintenance) return "manutenere";
   if (context.hasUI) return "design-ui";
-  if (context.hasCode && !context.isQuestion) return "costruire";
+
+  const keywordIntent = topIntent(scoreKeywords(text));
+
+  if (context.hasCode && !context.isQuestion) {
+    // A codebase context must not hide a game/security/onboarding task: those
+    // intents have their own route and gate.
+    if (
+      keywordIntent === "gioco" ||
+      keywordIntent === "security" ||
+      keywordIntent === "onboarding"
+    ) {
+      return keywordIntent;
+    }
+    return "costruire";
+  }
+
   if (context.isQuestion) return "esplorare";
 
-  const scores = emptyScores();
+  return keywordIntent ?? "esplorare";
+}
 
+function scoreKeywords(text: string): Record<Intent, number> {
+  const scores = emptyScores();
   for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
     for (const keyword of keywords) {
       if (text.includes(keyword.toLowerCase())) {
@@ -224,9 +242,12 @@ export function classifyIntent(input: IntentClassifierInput): Intent {
       }
     }
   }
+  return scores;
+}
 
+function topIntent(scores: Record<Intent, number>): Intent | null {
   const maxScore = Math.max(...Object.values(scores));
-  if (maxScore === 0) return "esplorare";
+  if (maxScore === 0) return null;
 
   const topIntents = Object.entries(scores)
     .filter(([, score]) => score === maxScore)
@@ -236,7 +257,7 @@ export function classifyIntent(input: IntentClassifierInput): Intent {
     if (topIntents.includes(intent)) return intent;
   }
 
-  return "esplorare";
+  return null;
 }
 
 export function barraFilter(stages: Stage[], barra: Barra): Stage[] {

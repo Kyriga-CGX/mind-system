@@ -284,8 +284,10 @@ const pluginDefinition = {
       }
 
       if (tool === "skill" && input && typeof input === "object") {
-        const id = (input as Record<string, unknown>).id;
-        if (typeof id === "string") record.skillsUsed.add(id);
+        const args = input as Record<string, unknown>;
+        for (const key of ["id", "name"]) {
+          if (typeof args[key] === "string") record.skillsUsed.add(args[key] as string);
+        }
       }
     });
 
