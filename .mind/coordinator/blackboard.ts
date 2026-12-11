@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync, openSync, closeSync, statSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PipelineState, createInitialState } from "./state-machine.js";
@@ -7,6 +7,18 @@ import { Route, Stage, Budget, Intent } from "../router/types.js";
 const LOCK_SUFFIX = ".lock";
 const LOCK_TIMEOUT_MS = 5000;
 const LOCK_POLL_INTERVAL_MS = 50;
+const LOCK_STALE_MS = 30000;
+
+export class ArtifactReadError extends Error {
+  constructor(
+    public readonly filePath: string,
+    public readonly cause: unknown
+  ) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    super(`Cannot read JSON artifact at ${filePath}: ${detail}`);
+    this.name = "ArtifactReadError";
+  }
+}
 
 export interface ArtifactMetadata {
   key: string;
@@ -31,28 +43,58 @@ export class FileLock {
     this.lockPath = lockPath;
   }
 
-  async acquire(timeoutMs: number = LOCK_TIMEOUT_MS): Promise<boolean> {
+  /**
+   * Acquire an exclusive lock by creating the lock file atomically (`wx`).
+   *
+   * `existsSync` + `writeFileSync` was a check-then-write race: two processes
+   * could both see the file missing and both write. `openSync(..., "wx")`
+   * fails with EEXIST for the loser. A lock older than `staleMs` is treated as
+   * abandoned and removed once, then acquisition retries.
+   */
+  async acquire(timeoutMs: number = LOCK_TIMEOUT_MS, staleMs: number = LOCK_STALE_MS): Promise<boolean> {
     const startTime = Date.now();
-    
-    // Ensure lock directory exists
+
     const lockDir = dirname(this.lockPath);
     if (!existsSync(lockDir)) {
       mkdirSync(lockDir, { recursive: true });
     }
-    
-    while (existsSync(this.lockPath)) {
-      if (Date.now() - startTime > timeoutMs) {
-        return false;
+
+    while (true) {
+      let fd: number | null = null;
+      try {
+        fd = openSync(this.lockPath, "wx");
+        writeFileSync(fd, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }));
+        closeSync(fd);
+        fd = null;
+        this.acquired = true;
+        return true;
+      } catch (error) {
+        if (fd !== null) {
+          try { closeSync(fd); } catch { /* already closed */ }
+        }
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== "EEXIST") {
+          return false;
+        }
+
+        let stale = false;
+        try {
+          stale = Date.now() - statSync(this.lockPath).mtimeMs > staleMs;
+        } catch {
+          // The holder released between EEXIST and stat: retry immediately.
+          continue;
+        }
+
+        if (stale) {
+          try { rmSync(this.lockPath); } catch { /* someone else removed it */ }
+          continue;
+        }
+
+        if (Date.now() - startTime > timeoutMs) {
+          return false;
+        }
+        await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_INTERVAL_MS));
       }
-      await new Promise(resolve => setTimeout(resolve, LOCK_POLL_INTERVAL_MS));
-    }
-    
-    try {
-      writeFileSync(this.lockPath, process.pid.toString());
-      this.acquired = true;
-      return true;
-    } catch {
-      return false;
     }
   }
 
@@ -112,7 +154,13 @@ export class ArtifactStore {
       let metadata: ArtifactMetadata;
 
       if (existsSync(artifactPath)) {
-        const existing = JSON.parse(readFileSync(artifactPath, "utf-8")) as ArtifactEntry<T>;
+        let existing: ArtifactEntry<T>;
+        try {
+          existing = JSON.parse(readFileSync(artifactPath, "utf-8")) as ArtifactEntry<T>;
+        } catch (error) {
+          console.error(`[blackboard] cannot parse existing artifact ${artifactPath}:`, error);
+          throw new ArtifactReadError(artifactPath, error);
+        }
         metadata = {
           ...existing.metadata,
           updatedAt: new Date().toISOString(),
@@ -144,8 +192,9 @@ export class ArtifactStore {
     try {
       const content = readFileSync(artifactPath, "utf-8");
       return JSON.parse(content) as ArtifactEntry<T>;
-    } catch {
-      return null;
+    } catch (error) {
+      console.error(`[blackboard] cannot parse artifact ${artifactPath}:`, error);
+      throw new ArtifactReadError(artifactPath, error);
     }
   }
 
@@ -256,8 +305,9 @@ export class Blackboard {
       const content = readFileSync(this.statePath, "utf-8");
       this.currentState = JSON.parse(content) as PipelineState;
       return this.currentState;
-    } catch {
-      return null;
+    } catch (error) {
+      console.error(`[blackboard] cannot parse pipeline state ${this.statePath}:`, error);
+      throw new ArtifactReadError(this.statePath, error);
     }
   }
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { dirname } from "node:path";
 
 export interface Budget {
   maxCalls: number;
@@ -12,6 +12,9 @@ export interface Stage {
   name: string;
   description: string;
   required: boolean;
+  /** Gate required to close this stage. Falls back to the route gate. */
+  gate?: string;
+  acceptance?: string[];
 }
 
 export interface Gate {
@@ -38,6 +41,13 @@ export interface ArtifactRecord {
   timestamp: number;
 }
 
+export interface StageEvidence {
+  gate: string;
+  stage: string;
+  artifact: Record<string, unknown>;
+  timestamp: number;
+}
+
 export interface PipelineState {
   intent: string;
   stage: string;
@@ -46,6 +56,8 @@ export interface PipelineState {
   decisions: Record<string, unknown>;
   budget: Budget;
   planId: string;
+  /** Evidence per stage. A stage without an entry was never closed. */
+  stageEvidence?: Record<string, StageEvidence[]>;
 }
 
 export interface StageTransition {
@@ -54,6 +66,8 @@ export interface StageTransition {
   gate: string;
   timestamp: number;
 }
+
+const COMPLETE = "complete";
 
 export function createInitialState(intent: string, route: Route): PipelineState {
   return {
@@ -64,14 +78,20 @@ export function createInitialState(intent: string, route: Route): PipelineState 
     decisions: {},
     budget: route.budget,
     planId: randomUUID(),
+    stageEvidence: {},
   };
+}
+
+function isEmptyArtifact(artifact: unknown): boolean {
+  if (!artifact || typeof artifact !== "object") return true;
+  return Object.keys(artifact as Record<string, unknown>).length === 0;
 }
 
 export class StateMachine {
   private state: PipelineState;
   private route: Route;
-  private pendingGate: boolean = true; // Start with gate pending at first stage
-  private artifactRecords: Map<string, ArtifactRecord> = new Map(); // key: "stage:name"
+  private pendingGate: boolean = true;
+  private artifactRecords: Map<string, ArtifactRecord> = new Map();
 
   constructor(route: Route) {
     this.route = route;
@@ -82,59 +102,88 @@ export class StateMachine {
     return { ...this.state };
   }
 
-  passGate(gateName: string, artifactData: Record<string, unknown>): void {
-    if (gateName !== this.route.gate) {
-      throw new Error("Invalid gate");
-    }
+  private expectedGateFor(stage: Stage): string {
+    return stage.gate ?? this.route.gate;
+  }
 
-    if (!this.pendingGate) {
+  private hasStageEvidence(stageName: string): boolean {
+    const evidence = this.state.stageEvidence?.[stageName];
+    if (evidence && evidence.length > 0) return true;
+    // Backwards compatibility for states persisted before stageEvidence existed.
+    return Object.keys(this.state.artifacts[stageName] ?? {}).some((key) =>
+      key.startsWith("gate-")
+    );
+  }
+
+  /**
+   * Close the current stage with evidence.
+   *
+   * Passing a gate without a non-empty artifact is rejected: a stage cannot be
+   * marked DONE just because a gate name was named.
+   */
+  passGate(gateName: string, artifactData: Record<string, unknown>): void {
+    if (this.state.stage === COMPLETE || !this.pendingGate) {
       throw new Error("No gate pending");
     }
 
-    this.state.gatesPassed.push(gateName);
-    
-    // Find current stage index
-    const currentIndex = this.route.stages.findIndex(s => s.name === this.state.stage);
+    const currentIndex = this.route.stages.findIndex((s) => s.name === this.state.stage);
     if (currentIndex === -1) {
       throw new Error("Current stage not found in route");
     }
 
-    // Store artifact for the completed stage
+    const currentStage = this.route.stages[currentIndex];
+    if (gateName !== this.expectedGateFor(currentStage)) {
+      throw new Error("Invalid gate");
+    }
+
+    if (isEmptyArtifact(artifactData)) {
+      throw new Error("Gate requires evidence");
+    }
+
+    this.state.gatesPassed.push(gateName);
+
     if (!this.state.artifacts[this.state.stage]) {
       this.state.artifacts[this.state.stage] = {};
     }
     this.state.artifacts[this.state.stage][`gate-${gateName}`] = artifactData;
 
-    // Advance to next stage
+    if (!this.state.stageEvidence) this.state.stageEvidence = {};
+    if (!this.state.stageEvidence[this.state.stage]) {
+      this.state.stageEvidence[this.state.stage] = [];
+    }
+    this.state.stageEvidence[this.state.stage].push({
+      gate: gateName,
+      stage: this.state.stage,
+      artifact: artifactData,
+      timestamp: Date.now(),
+    });
+
     if (currentIndex + 1 < this.route.stages.length) {
       this.state.stage = this.route.stages[currentIndex + 1].name;
-      this.pendingGate = true; // Next stage also has a gate pending
+      this.pendingGate = true;
     } else {
-      this.state.stage = "complete";
+      this.state.stage = COMPLETE;
       this.pendingGate = false;
     }
   }
 
   isComplete(): boolean {
-    return this.state.stage === "complete";
+    return this.state.stage === COMPLETE;
   }
 
   writeArtifact(artifact: ArtifactRecord): void {
     if (!this.state.artifacts[artifact.stage]) {
       this.state.artifacts[artifact.stage] = {};
     }
-    // Store content directly in state.artifacts for getState()
     this.state.artifacts[artifact.stage][artifact.name] = artifact.content;
-    // Keep full record for readArtifact/listArtifacts
     this.artifactRecords.set(`${artifact.stage}:${artifact.name}`, artifact);
-    this.pendingGate = true; // After doing work, gate is pending
+    this.pendingGate = true;
   }
 
   readArtifact(stage: string, name: string): ArtifactRecord | undefined {
     const key = `${stage}:${name}`;
     const record = this.artifactRecords.get(key);
     if (record) return record;
-    // Fallback: construct from state.artifacts
     const content = this.state.artifacts[stage]?.[name];
     if (content === undefined) return undefined;
     return { stage, name, content, timestamp: Date.now() };
@@ -163,20 +212,28 @@ export class StateMachine {
     return this.state.decisions[key];
   }
 
+  /**
+   * Move to a later stage without closing it. Every required stage in between
+   * must already carry evidence; otherwise the transition is rejected.
+   */
   transitionTo(stageName: string): void {
-    const stageIndex = this.route.stages.findIndex(s => s.name === stageName);
+    const stageIndex = this.route.stages.findIndex((s) => s.name === stageName);
     if (stageIndex === -1) {
       throw new Error("Stage not in route");
     }
 
-    const currentIndex = this.route.stages.findIndex(s => s.name === this.state.stage);
-    if (currentIndex === -1 && this.state.stage !== "complete") {
+    if (this.state.stage === COMPLETE) {
+      throw new Error("Pipeline already complete");
+    }
+
+    const currentIndex = this.route.stages.findIndex((s) => s.name === this.state.stage);
+    if (currentIndex === -1) {
       throw new Error("Current stage not found");
     }
 
-    // Check for skipping required stages
     for (let i = currentIndex + 1; i < stageIndex; i++) {
-      if (this.route.stages[i].required && !this.state.gatesPassed.includes(this.route.gate)) {
+      const skipped = this.route.stages[i];
+      if (skipped.required && !this.hasStageEvidence(skipped.name)) {
         throw new Error("Cannot skip required stage");
       }
     }
@@ -185,7 +242,6 @@ export class StateMachine {
     this.pendingGate = true;
   }
 
-  // Persistence methods
   saveToFile(filePath: string): void {
     const dir = dirname(filePath);
     if (!existsSync(dir)) {
@@ -202,8 +258,8 @@ export class StateMachine {
     const state = JSON.parse(content) as PipelineState;
     const machine = new StateMachine(route);
     machine.state = state;
-    const currentIndex = route.stages.findIndex(s => s.name === state.stage);
-    machine.pendingGate = currentIndex > 0 && currentIndex < route.stages.length;
+    const currentIndex = route.stages.findIndex((s) => s.name === state.stage);
+    machine.pendingGate = state.stage !== COMPLETE && currentIndex >= 0;
     return machine;
   }
 }

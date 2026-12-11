@@ -40,10 +40,10 @@ describe('BudgetEnforcer', () => {
 
     it('allows burst >3 with valid preflight', () => {
       const tasks: SubagentTask[] = [
-        { id: '1', files: ['a.ts'], brief: 'task 1' },
-        { id: '2', files: ['b.ts'], brief: 'task 2' },
-        { id: '3', files: ['c.ts'], brief: 'task 3' },
-        { id: '4', files: ['d.ts'], brief: 'task 4' },
+        { id: '1', files: ['a.ts'], brief: 'Obiettivo: implementare a. Verifica: npm test output verde.' },
+        { id: '2', files: ['b.ts'], brief: 'Obiettivo: implementare b. Verifica: npm test output verde.' },
+        { id: '3', files: ['c.ts'], brief: 'Obiettivo: implementare c. Verifica: npm test output verde.' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: implementare d. Verifica: npm test output verde.' },
       ];
 
       const preflight: PreflightProof = {
@@ -60,7 +60,7 @@ describe('BudgetEnforcer', () => {
 
     it('rejects burst with invalid preflight', () => {
       const tasks: SubagentTask[] = [
-        { id: '4', files: ['d.ts'], brief: 'task 4' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: implementare d. Verifica: npm test output verde.' },
       ];
 
       const preflight: PreflightProof = {
@@ -74,6 +74,104 @@ describe('BudgetEnforcer', () => {
       expect(result.allow).toBe(false);
       expect(result.reason).toContain('preflight validation failed');
       expect(result.reason).toContain('disjointFiles');
+    });
+
+    it('derives duplicate files instead of trusting the boolean', () => {
+      const tasks: SubagentTask[] = [
+        { id: '1', files: ['a.ts'], brief: 'Obiettivo: a. Verifica: npm test.' },
+        { id: '2', files: ['a.ts'], brief: 'Obiettivo: b. Verifica: npm test.' },
+        { id: '3', files: ['c.ts'], brief: 'Obiettivo: c. Verifica: npm test.' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: d. Verifica: npm test.' },
+      ];
+      const preflight: PreflightProof = {
+        disjointFiles: true,
+        mechanicalTasks: true,
+        completeBriefs: true,
+        files: ['a.ts', 'a.ts', 'c.ts', 'd.ts'],
+      };
+      const result = enforcer.checkDispatch(tasks, { parallel: 3 }, preflight);
+      expect(result.allow).toBe(false);
+      expect(result.reason).toContain('disjointFiles');
+    });
+
+    it('rejects a short brief even when the claim says complete', () => {
+      const tasks: SubagentTask[] = [
+        { id: '1', files: ['a.ts'], brief: 'task' },
+        { id: '2', files: ['b.ts'], brief: 'task' },
+        { id: '3', files: ['c.ts'], brief: 'task' },
+        { id: '4', files: ['d.ts'], brief: 'task' },
+      ];
+      const preflight: PreflightProof = {
+        disjointFiles: true,
+        mechanicalTasks: true,
+        completeBriefs: true,
+        files: ['a.ts', 'b.ts', 'c.ts', 'd.ts'],
+      };
+      const result = enforcer.checkDispatch(tasks, { parallel: 3 }, preflight);
+      expect(result.allow).toBe(false);
+      expect(result.reason).toContain('completeBriefs');
+    });
+
+    it('rejects a task without files even when the claim says mechanical', () => {
+      const tasks: SubagentTask[] = [
+        { id: '1', files: [], brief: 'Obiettivo: a. Verifica: npm test.' },
+        { id: '2', files: ['b.ts'], brief: 'Obiettivo: b. Verifica: npm test.' },
+        { id: '3', files: ['c.ts'], brief: 'Obiettivo: c. Verifica: npm test.' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: d. Verifica: npm test.' },
+      ];
+      const preflight: PreflightProof = {
+        disjointFiles: true,
+        mechanicalTasks: true,
+        completeBriefs: true,
+        files: ['b.ts', 'c.ts', 'd.ts'],
+      };
+      const result = enforcer.checkDispatch(tasks, { parallel: 3 }, preflight);
+      expect(result.allow).toBe(false);
+      expect(result.reason).toContain('mechanicalTasks');
+    });
+
+    it('does not let a valid preflight bypass iteration limits', () => {
+      const tasks: SubagentTask[] = [
+        { id: '1', files: ['a.ts'], brief: 'Obiettivo: a. Verifica: npm test.' },
+        { id: '2', files: ['b.ts'], brief: 'Obiettivo: b. Verifica: npm test.' },
+        { id: '3', files: ['c.ts'], brief: 'Obiettivo: c. Verifica: npm test.' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: d. Verifica: npm test.' },
+      ];
+      const preflight: PreflightProof = {
+        disjointFiles: true,
+        mechanicalTasks: true,
+        completeBriefs: true,
+        files: ['a.ts', 'b.ts', 'c.ts', 'd.ts'],
+      };
+      const result = enforcer.checkDispatch(
+        tasks,
+        { parallel: 3, iterations: 10 },
+        preflight
+      );
+      expect(result.allow).toBe(false);
+      expect(result.reason).toContain('maxIterations exceeded');
+    });
+
+    it('does not let a valid preflight bypass consecutive failures', () => {
+      const tasks: SubagentTask[] = [
+        { id: '1', files: ['a.ts'], brief: 'Obiettivo: a. Verifica: npm test.' },
+        { id: '2', files: ['b.ts'], brief: 'Obiettivo: b. Verifica: npm test.' },
+        { id: '3', files: ['c.ts'], brief: 'Obiettivo: c. Verifica: npm test.' },
+        { id: '4', files: ['d.ts'], brief: 'Obiettivo: d. Verifica: npm test.' },
+      ];
+      const preflight: PreflightProof = {
+        disjointFiles: true,
+        mechanicalTasks: true,
+        completeBriefs: true,
+        files: ['a.ts', 'b.ts', 'c.ts', 'd.ts'],
+      };
+      const result = enforcer.checkDispatch(
+        tasks,
+        { parallel: 3, consecutiveFails: 3 },
+        preflight
+      );
+      expect(result.allow).toBe(false);
+      expect(result.reason).toContain('maxConsecutiveFails exceeded');
     });
   });
 

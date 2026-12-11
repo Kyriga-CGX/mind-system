@@ -30,6 +30,53 @@ export interface BudgetConfig {
   maxConsecutiveFails: number;
 }
 
+/** A brief shorter than this cannot state objective, files and verification. */
+export const MIN_BRIEF_CHARS = 20;
+
+const VERIFICATION_HINTS = [
+  /verifica/i,
+  /verification/i,
+  /test/i,
+  /comando/i,
+  /output/i,
+  /criteri/i,
+  /acceptance/i,
+  /done when/i,
+  /criterio/i,
+];
+
+function normalizePath(file: string): string {
+  return process.platform === "win32" ? file.trim().toLowerCase() : file.trim();
+}
+
+function derivedFiles(tasks: SubagentTask[]): string[] {
+  return tasks.flatMap((task) => task.files);
+}
+
+function tasksHaveFiles(tasks: SubagentTask[]): boolean {
+  return tasks.length > 0 && tasks.every((task) => task.files.length > 0);
+}
+
+function filesAreDisjoint(tasks: SubagentTask[], declared: string[]): boolean {
+  const seen = new Set<string>();
+  for (const file of declared) {
+    const key = normalizePath(file);
+    if (!key) return false;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return seen.size > 0;
+}
+
+function briefsAreComplete(tasks: SubagentTask[]): boolean {
+  if (tasks.length === 0) return false;
+  return tasks.every((task) => {
+    const brief = (task.brief || "").trim();
+    if (brief.length < MIN_BRIEF_CHARS) return false;
+    return VERIFICATION_HINTS.some((hint) => hint.test(brief));
+  });
+}
+
 export class BudgetEnforcer {
   private config: BudgetConfig;
   private state: BudgetState;
@@ -53,40 +100,13 @@ export class BudgetEnforcer {
     const iterations = currentCounts.iterations ?? this.state.iterations;
     const consecutiveFails = currentCounts.consecutiveFails ?? this.state.consecutiveFails;
 
-    const newParallel = parallel + tasks.length;
-
-    if (newParallel > this.config.maxParallel) {
-      if (newParallel > this.config.maxParallel && !preflight) {
-        const queued = tasks.slice(this.config.maxParallel - parallel).map(t => t.id);
-        return {
-          allow: false,
-          reason: `maxParallel exceeded (${newParallel}/${this.config.maxParallel}), preflight required for burst`,
-          queue: queued,
-        };
-      }
-
-      if (preflight && !this.validatePreflight(preflight)) {
-        const failedChecks = this.getFailedPreflightChecks(preflight);
-        return {
-          allow: false,
-          reason: `preflight validation failed: ${failedChecks.join(', ')}`,
-          queue: tasks.map(t => t.id),
-        };
-      }
-
-      if (preflight && this.validatePreflight(preflight)) {
-        return {
-          allow: true,
-          reason: `burst allowed with valid preflight (${newParallel}/${this.config.maxParallel})`,
-        };
-      }
-    }
-
+    // Hard stops come before any burst approval: a parallel burst must not
+    // bypass iteration or consecutive-failure limits.
     if (iterations >= this.config.maxIterations) {
       return {
         allow: false,
         reason: `maxIterations exceeded (${iterations}/${this.config.maxIterations})`,
-        queue: tasks.map(t => t.id),
+        queue: tasks.map((t) => t.id),
       };
     }
 
@@ -94,22 +114,74 @@ export class BudgetEnforcer {
       return {
         allow: false,
         reason: `maxConsecutiveFails exceeded (${consecutiveFails}/${this.config.maxConsecutiveFails})`,
-        queue: tasks.map(t => t.id),
+        queue: tasks.map((t) => t.id),
+      };
+    }
+
+    const newParallel = parallel + tasks.length;
+
+    if (newParallel > this.config.maxParallel) {
+      if (!preflight) {
+        const alreadyAllowed = Math.max(0, this.config.maxParallel - parallel);
+        const queued = tasks.slice(alreadyAllowed).map((t) => t.id);
+        return {
+          allow: false,
+          reason: `maxParallel exceeded (${newParallel}/${this.config.maxParallel}), preflight required for burst`,
+          queue: queued,
+        };
+      }
+
+      const failedChecks = this.getFailedPreflightChecks(preflight, tasks);
+      if (failedChecks.length > 0) {
+        return {
+          allow: false,
+          reason: `preflight validation failed: ${failedChecks.join(", ")}`,
+          queue: tasks.map((t) => t.id),
+        };
+      }
+
+      return {
+        allow: true,
+        reason: `burst allowed with valid preflight (${newParallel}/${this.config.maxParallel})`,
       };
     }
 
     return { allow: true };
   }
 
-  validatePreflight(proof: PreflightProof): boolean {
-    return proof.disjointFiles && proof.mechanicalTasks && proof.completeBriefs;
+  /**
+   * Validate a preflight claim against the actual tasks.
+   *
+   * The booleans are claims, not proof: disjoint files are derived from the
+   * task list, files must exist per task, and briefs must contain objective and
+   * verification text. An explicit `disjointFiles: false` is honoured as a
+   * declared failure.
+   */
+  validatePreflight(proof: PreflightProof, tasks: SubagentTask[] = []): boolean {
+    return this.getFailedPreflightChecks(proof, tasks).length === 0;
   }
 
-  private getFailedPreflightChecks(proof: PreflightProof): string[] {
+  private getFailedPreflightChecks(
+    proof: PreflightProof,
+    tasks: SubagentTask[]
+  ): string[] {
     const failed: string[] = [];
-    if (!proof.disjointFiles) failed.push('disjointFiles');
-    if (!proof.mechanicalTasks) failed.push('mechanicalTasks');
-    if (!proof.completeBriefs) failed.push('completeBriefs');
+
+    const files = proof.files && proof.files.length > 0 ? proof.files : derivedFiles(tasks);
+    if (proof.disjointFiles === false) {
+      failed.push("disjointFiles");
+    } else if (!filesAreDisjoint(tasks, files)) {
+      failed.push("disjointFiles");
+    }
+
+    if (!proof.mechanicalTasks || !tasksHaveFiles(tasks)) {
+      failed.push("mechanicalTasks");
+    }
+
+    if (!proof.completeBriefs || !briefsAreComplete(tasks)) {
+      failed.push("completeBriefs");
+    }
+
     return failed;
   }
 

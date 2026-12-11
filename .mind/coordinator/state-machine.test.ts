@@ -88,11 +88,57 @@ describe("StateMachine", () => {
       expect(() => machine.passGate("auth", {})).toThrow("Invalid gate");
     });
 
-    it("rejects gate when not at a gate point", () => {
-      // At start, we're at a stage, not after a gate
-      machine.passGate("verification", {});
-      // Now at mind-planning stage, can't pass gate again without doing work
-      expect(() => machine.passGate("verification", {})).toThrow("No gate pending");
+    it("rejects a gate with no evidence", () => {
+      // A stage cannot be closed by naming a gate: an artifact is required.
+      expect(() => machine.passGate("verification", {})).toThrow("Gate requires evidence");
+    });
+  });
+
+  describe("evidence and stage gates", () => {
+    it("records evidence and advances when an artifact is provided", () => {
+      machine.passGate("verification", { requirements: ["auth"] });
+      const state = machine.getState();
+      expect(state.stage).toBe("mind-planning");
+      expect(state.stageEvidence?.["mind-brainstorming"]).toHaveLength(1);
+      expect(state.stageEvidence?.["mind-brainstorming"][0].artifact).toEqual({
+        requirements: ["auth"],
+      });
+    });
+
+    it("does not let a previous gate skip a required stage", () => {
+      machine.passGate("verification", { step1: "done" });
+      // Now at mind-planning. Jumping to verification would skip the required
+      // mind-implementation stage, which has no evidence yet.
+      expect(() => machine.transitionTo("mind-verification")).toThrow(
+        "Cannot skip required stage"
+      );
+    });
+
+    it("uses the per-stage gate when declared", () => {
+      const routeWithStageGate: Route = {
+        ...testRoute,
+        intent: "gioco" as Intent,
+        stages: [
+          { name: "game-boot", description: "boot", required: true, gate: "playable" },
+          { name: "game-movement", description: "move", required: true, gate: "playable" },
+        ],
+        gate: "playable",
+      };
+      const gameMachine = new StateMachine(routeWithStageGate);
+      expect(() => gameMachine.passGate("verification", { ok: true })).toThrow("Invalid gate");
+      gameMachine.passGate("playable", { frames: 10 });
+      expect(gameMachine.getState().stage).toBe("game-movement");
+    });
+
+    it("rejects any gate after completion", () => {
+      machine.passGate("verification", { s1: "done" });
+      machine.passGate("verification", { s2: "done" });
+      machine.passGate("verification", { s3: "done" });
+      machine.passGate("verification", { s4: "done" });
+      expect(machine.isComplete()).toBe(true);
+      expect(() => machine.passGate("verification", { s5: "done" })).toThrow(
+        "No gate pending"
+      );
     });
   });
 

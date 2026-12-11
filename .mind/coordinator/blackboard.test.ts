@@ -3,8 +3,10 @@ import {
   Blackboard, 
   ArtifactStore, 
   FileLock,
+  ArtifactReadError,
   createBlackboard 
 } from "./blackboard.js";
+import { writeFileSync, utimesSync } from "node:fs";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
@@ -261,5 +263,58 @@ describe("Blackboard - no chat between agents", () => {
     // No chat/messaging API exists
     expect(typeof (board1 as any).sendMessage).toBe("undefined");
     expect(typeof (board1 as any).receiveMessage).toBe("undefined");
+  });
+});
+
+describe("Blackboard robustness", () => {
+  const testDir = path.join(os.tmpdir(), `blackboard-robust-${Date.now()}`);
+  const lockFile = path.join(testDir, "robust.lock");
+
+  beforeEach(async () => {
+    await fs.mkdir(testDir, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await fs.rm(testDir, { recursive: true, force: true });
+  });
+
+  it("only one concurrent lock acquisition wins", async () => {
+    const lock1 = new FileLock(lockFile);
+    const lock2 = new FileLock(lockFile);
+
+    const [first, second] = await Promise.all([
+      lock1.acquire(50),
+      lock2.acquire(50),
+    ]);
+
+    expect([first, second].filter(Boolean)).toHaveLength(1);
+    if (first) lock1.release();
+    if (second) lock2.release();
+  });
+
+  it("recovers a stale lock left by a dead process", async () => {
+    writeFileSync(lockFile, "dead-process");
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(lockFile, old, old);
+
+    const lock = new FileLock(lockFile);
+    const acquired = await lock.acquire(500, 1_000);
+    expect(acquired).toBe(true);
+    lock.release();
+  });
+
+  it("throws ArtifactReadError with the path for corrupt artifact JSON", async () => {
+    const store = new ArtifactStore(testDir);
+    await fs.mkdir(path.join(testDir, "stage1"), { recursive: true });
+    writeFileSync(path.join(testDir, "stage1", "bad.json"), "{not json");
+
+    await expect(store.read("stage1", "bad")).rejects.toBeInstanceOf(ArtifactReadError);
+  });
+
+  it("surfaces corrupt pipeline state instead of returning null", async () => {
+    const blackboard = await createBlackboard(testDir);
+    writeFileSync(path.join(testDir, "state.json"), "{not json");
+
+    await expect(blackboard.loadState()).rejects.toBeInstanceOf(ArtifactReadError);
   });
 });
