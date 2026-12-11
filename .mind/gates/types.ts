@@ -27,6 +27,8 @@ export interface ScreenshotSpec {
   url: string;
   viewport: { width: number; height: number };
   description: string;
+  /** Baseline PNG to compare against. Without it the gate stores the actual as a new baseline. */
+  baselinePath?: string;
 }
 
 export interface ContractGateCriteria {
