@@ -1,10 +1,20 @@
-import { FMA_AGENTS, FMAAgent, getAgentsByRole } from "./fma-agents";
+import { FMA_AGENTS, FMAAgent, getAgentsByRole } from "./fma-agents.js";
 
 export interface DispatchInput {
   role: string;
   task: string;
   files: string[];
   barraPath: string;
+  /** Local-model mode: compact brief, no character, no quotes. */
+  localModel?: boolean;
+  /** Global barra path; defaults to ~/.config/opencode/mind/barra.md. */
+  barraGlobalPath?: string;
+  /** Measurable acceptance criteria for the compact brief. */
+  acceptance?: string[];
+  /** Command that proves the work. */
+  verifyCommand?: string;
+  /** Interfaces that must not change. */
+  frozenInterfaces?: string[];
 }
 
 export interface SubagentPrompt {
@@ -14,6 +24,13 @@ export interface SubagentPrompt {
   emoji: string;
   signature: string;
 }
+
+const DEFAULT_ACCEPTANCE = [
+  "il comando di verifica esce con codice 0",
+  "l'output rilevante è citato nella risposta",
+];
+
+const DEFAULT_VERIFY = "npm test";
 
 const QUOTES = [
   "Per ottenere qualcosa, bisogna pagare un prezzo equivalente.",
@@ -56,12 +73,22 @@ export class Dispatcher {
   private roleRotationIndex: Map<string, number> = new Map();
 
   dispatch(input: DispatchInput): SubagentPrompt {
+    if (input.localModel) {
+      return {
+        agent: "builder",
+        prompt: buildCompactBrief(input),
+        verb: "",
+        emoji: "",
+        signature: "builder",
+      };
+    }
+
     const agent = this.getNextAgentForRole(input.role);
-    const includeQuote = Math.random() < 0.3; // ~30% chance for quote
-    
+    const includeQuote = Math.random() < 0.3;
+
     const prompt = this.buildPrompt(input, agent, includeQuote);
     const signature = `${agent.emoji} ${agent.character} ${agent.verb}`;
-    
+
     return {
       agent: agent.character,
       prompt,
@@ -103,7 +130,9 @@ export class Dispatcher {
     }
     
     lines.push(`**Barra progetto**: ${input.barraPath || "(nessuna)"}`);
-    lines.push(`**Barra globale**: C:\\Users\\Kyrig\\.config\\opencode\\mind\\barra.md`);
+    const globalBarraPath =
+      input.barraGlobalPath || "~/.config/opencode/mind/barra.md";
+    lines.push(`**Barra globale**: ${globalBarraPath}`);
     lines.push("");
     
     lines.push("**Istruzioni**:");
@@ -140,3 +169,31 @@ export class Dispatcher {
 }
 
 export const dispatcher = new Dispatcher();
+
+/**
+ * Compact brief for local models: objective, allowed files, frozen interfaces,
+ * acceptance criteria and the command that proves it. No persona, no quotes.
+ */
+export function buildCompactBrief(input: DispatchInput): string {
+  const acceptance = input.acceptance?.length ? input.acceptance : DEFAULT_ACCEPTANCE;
+  const verify = input.verifyCommand || DEFAULT_VERIFY;
+  const files = input.files.length > 0 ? input.files.join(", ") : "(nessuno: read-only)";
+  const frozen = input.frozenInterfaces?.length
+    ? input.frozenInterfaces.join(", ")
+    : "(nessuna)";
+
+  const lines = [
+    `OBIETTIVO: ${input.task}`,
+    `FILE CONSENTITI: ${files}`,
+    `INTERFACCE CONGELATE: ${frozen}`,
+    `CRITERI DI ACCETTAZIONE: ${acceptance.join(" · ")}`,
+    `VERIFICA: ${verify}`,
+    "REGOLE: un solo builder; niente TODO o stub nei percorsi critici; cita l'output.",
+  ];
+
+  return lines.join("\n");
+}
+
+export function briefChars(input: DispatchInput): number {
+  return input.localModel ? buildCompactBrief(input).length : 0;
+}

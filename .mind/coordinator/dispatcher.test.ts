@@ -383,4 +383,55 @@ describe("FMA Dispatcher", () => {
       expect(prompt.emoji).toBe("🐼");
     });
   });
+
+  describe("local-model mode", () => {
+    it("uses a compact builder brief without persona or quotes", () => {
+      const prompt = dispatcher.dispatch({
+        role: "game-feel",
+        task: "fai muovere il cubo con WASD",
+        files: ["src/main.js"],
+        barraPath: ".mind/barra.md",
+        localModel: true,
+        acceptance: ["delta posizione > 0.25", "screenshot before/during/after"],
+        verifyCommand: "npx tsx scripts/run-playable-gate.ts --engine three --project .",
+        frozenInterfaces: ["window.__PLAYABLE__"],
+      });
+
+      expect(prompt.agent).toBe("builder");
+      expect(prompt.verb).toBe("");
+      expect(prompt.emoji).toBe("");
+      expect(prompt.prompt).toContain("OBIETTIVO: fai muovere il cubo con WASD");
+      expect(prompt.prompt).toContain("FILE CONSENTITI: src/main.js");
+      expect(prompt.prompt).toContain("INTERFACCE CONGELATE: window.__PLAYABLE__");
+      expect(prompt.prompt).toContain("CRITERI DI ACCETTAZIONE: delta posizione");
+      expect(prompt.prompt).toContain("VERIFICA: npx tsx scripts/run-playable-gate.ts");
+      expect(prompt.prompt).not.toContain("\n> ");
+      expect(prompt.prompt.length).toBeLessThan(800);
+    });
+
+    it("keeps the compact brief shorter than the legacy prompt", () => {
+      const input = {
+        role: "implementer",
+        task: "implementa il movimento",
+        files: ["src/main.js"],
+        barraPath: ".mind/barra.md",
+        acceptance: ["test verde"],
+        verifyCommand: "npm test",
+      };
+      const legacy = dispatcher.dispatch(input);
+      const local = dispatcher.dispatch({ ...input, localModel: true });
+      expect(local.prompt.length).toBeLessThan(legacy.prompt.length);
+    });
+
+    it("does not hardcode a Windows user path", () => {
+      const prompt = dispatcher.dispatch({
+        role: "implementer",
+        task: "task",
+        files: [],
+        barraPath: "",
+      });
+      expect(prompt.prompt).not.toContain("C:\\Users\\");
+      expect(prompt.prompt).toContain("barra.md");
+    });
+  });
 });

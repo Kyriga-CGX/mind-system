@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, writeFileSync, utimesSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { mkdtempSync, writeFileSync, utimesSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
 import {
   STABLE_PREFIX,
   BarraCache,
@@ -88,6 +88,31 @@ describe("buildInjectedContext", () => {
     expect(built.variable).toContain("MIND-ROUTE");
     expect(built.chars).toBe(built.text.length);
     expect(built.tokenEstimate).toBe(Math.ceil(built.chars / 4));
+  });
+});
+
+describe("context budget with the real barra", () => {
+  it("injects less than the raw barra and stays far from 20k tokens", () => {
+    const projectPath = resolve(process.cwd(), ".mind", "barra.md");
+    const globalPath = resolve(homedir(), ".config", "opencode", "mind", "barra.md");
+    const projectBarraText = existsSync(projectPath) ? readFileSync(projectPath, "utf-8") : "";
+    const globalBarraText = existsSync(globalPath) ? readFileSync(globalPath, "utf-8") : "";
+
+    const route = decideFromText(
+      "Crea un mini gioco 3D in cui un cubo si muove su un piano con WASD e la camera lo segue"
+    );
+
+    const before = projectBarraText.length + globalBarraText.length + JSON.stringify(route).length;
+    const barra = distillBarra(
+      globalBarraText,
+      projectBarraText,
+      "Crea un mini gioco 3D con WASD",
+      { maxChars: 1500 }
+    );
+    const built = buildInjectedContext(route, barra, { maxChars: 1200 });
+
+    expect(built.chars).toBeLessThan(before);
+    expect(built.tokenEstimate).toBeLessThan(1500);
   });
 });
 

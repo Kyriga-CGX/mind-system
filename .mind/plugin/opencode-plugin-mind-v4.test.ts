@@ -246,4 +246,22 @@ describe("opencode-plugin-mind-v4", () => {
     expect(record.tools).toContain("run_playable_gate");
     expect(record.gates[0].status).toBe("PASS");
   });
+
+  it("injects a smaller context in local-model mode", async () => {
+    await setup({ localModel: false });
+    await sessionHooks.get("prompt")!(prompt("Crea un mini gioco 3D con WASD"));
+    const normal = contextEvent();
+    await sessionHooks.get("context")!(normal);
+    const normalChars = normal.system.reduce((sum, part) => sum + part.text.length, 0);
+
+    sessionHooks.clear();
+    toolHooks.clear();
+    await setup({ localModel: true });
+    await sessionHooks.get("prompt")!(prompt("Crea un mini gioco 3D con WASD"));
+    const local = contextEvent();
+    await sessionHooks.get("context")!(local);
+    const localChars = local.system.reduce((sum, part) => sum + part.text.length, 0);
+
+    expect(localChars).toBeLessThan(normalChars);
+  });
 });
