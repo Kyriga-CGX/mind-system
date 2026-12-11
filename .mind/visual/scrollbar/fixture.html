@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture N2 — scrollbar stilizzata coi token</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0b0e13; --panel:#141a23; --track:#0b0e13; --thumb:#3a4656;
+  --text:#e8ecf3; --dim:#98a2b3; --line:rgba(255,255,255,.10); --accent:#e0a63e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);
+  font:13px/1.5 Inter,system-ui,sans-serif;padding:24px}
+/* N2: pagina + panel + textarea, stessa ricetta, token condivisi */
+.scroll{
+  overflow:auto;
+  scrollbar-color:var(--thumb) var(--track);
+  scrollbar-width:thin;
+  scrollbar-gutter:stable;
+}
+.scroll::-webkit-scrollbar{width:10px;height:10px}
+.scroll::-webkit-scrollbar-track{background:var(--track);border-radius:8px}
+.scroll::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:8px;border:2px solid var(--track)}
+.scroll::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  max-height:320px;padding:0 0 8px}
+.row{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--dim)}
+.row b{color:var(--text)}
+textarea.scroll{background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:12px;width:100%;min-height:120px;padding:10px 12px;font:inherit;resize:vertical}
+h1{font-size:15px;margin:0 0 4px}
+p.sub{color:var(--dim);margin:0 0 16px}
+</style>
+</head>
+<body class="scroll">
+<h1>N2 — la scrollbar è una superficie come le altre</h1>
+<p class="sub">thumb/track dai token · thin · gutter stable · innesto webkit solo per radius/hover · <code>color-scheme: dark</code> su :root</p>
+<div class="panel scroll" id="panel">
+  <div class="row"><b>01</b> — riga scrollabile</div>
+  <div class="row"><b>02</b> — riga scrollabile</div>
+  <div class="row"><b>03</b> — riga scrollabile</div>
+  <div class="row"><b>04</b> — riga scrollabile</div>
+  <div class="row"><b>05</b> — riga scrollabile</div>
+  <div class="row"><b>06</b> — riga scrollabile</div>
+  <div class="row"><b>07</b> — riga scrollabile</div>
+  <div class="row"><b>08</b> — riga scrollabile</div>
+  <div class="row"><b>09</b> — riga scrollabile</div>
+  <div class="row"><b>10</b> — riga scrollabile</div>
+  <div class="row"><b>11</b> — riga scrollabile</div>
+  <div class="row"><b>12</b> — riga scrollabile</div>
+  <div class="row"><b>13</b> — riga scrollabile</div>
+  <div class="row"><b>14</b> — riga scrollabile</div>
+  <div class="row"><b>15</b> — riga scrollabile</div>
+  <div class="row"><b>16</b> — riga scrollabile</div>
+  <div class="row"><b>17</b> — riga scrollabile</div>
+  <div class="row"><b>18</b> — riga scrollabile</div>
+  <div class="row"><b>19</b> — riga scrollabile</div>
+  <div class="row"><b>20</b> — riga scrollabile</div>
+  <div class="row"><b>21</b> — riga scrollabile</div>
+  <div class="row"><b>22</b> — riga scrollabile</div>
+  <div class="row"><b>23</b> — riga scrollabile</div>
+  <div class="row"><b>24</b> — riga scrollabile</div>
+</div>
+<p style="height:12px"></p>
+<textarea class="scroll">textarea scrollabile — la stessa ricetta della pagina e del panel: una pelle, non tre.
+riga 04
+riga 05
+riga 06
+riga 07
+riga 08
+riga 09
+riga 10</textarea>
+</body>
+</html>

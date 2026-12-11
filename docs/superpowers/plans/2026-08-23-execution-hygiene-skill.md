@@ -71,7 +71,7 @@ Expected: commit baseline `chore: init execution-hygiene skill repo`.
 
 Crea `.superpowers/sdd/2026-08-23-execution-hygiene-skill/progress.md` con una riga che nomina il piano, e `.superpowers/sdd/.gitignore` contenente `*`. (Lo script ufficiale `sdd-workspace` è bash e non gira su Windows — replica la logica a mano: `<repo>/.superpowers/sdd/<plan-basename>/` con `.gitignore` = `*`.)
 
-- [ ] **Step 4: Scrivere SKILL.md**
+- [x] **Step 4: Scrivere SKILL.md**
 
 Scrivi `SKILL.md` (in italiano, pure istruzioni, niente codice). Struttura:
 - Frontmatter YAML: `name: execution-hygiene` e `description` con i trigger (es.
@@ -112,7 +112,7 @@ Expected: commit `feat(execution-hygiene): skill entry + 3-activation flow`.
 - Consumes: il pattern `SKILL.md` (flusso DURANTE che mantiene il checkpoint).
 - Produces: il formato documentato del file `.superpowers/checklist/<plan>.md`. Non è codice: è un template/istruzioni che l'agente segue per creare il checkpoint per-progetto.
 
-- [ ] **Step 1: Scrivere checklist.md**
+- [x] **Step 1: Scrivere checklist.md**
 
 Scrivi `checklist.md` (in italiano, pure istruzioni) con:
 - **Scopo**: mappa anti-compressione. A inizio ripresa (post-compressione) rileggi `checklist.md` e riparti dalle voci non `[x]`.
@@ -149,7 +149,7 @@ Expected: commit `feat(execution-hygiene): checkpoint checklist format`.
 - Consumes: il gate qualità del `SKILL.md` (attivazione FINE).
 - Produces: le 6 regole del gate qualità codice, il criterio di "task completo" senza coda di revisione separata.
 
-- [ ] **Step 1: Scrivere quality-rules.md**
+- [x] **Step 1: Scrivere quality-rules.md**
 
 Scrivi `quality-rules.md` (in italiano, pure istruzioni) con le **6 regole** (una per sezione, con cosa controllare e un esempio di come applicarla):
 1. **Naming chiaro** — nomi coerenti col dominio, leggibili; niente `x`, `temp`, `data` generici senza contesto.

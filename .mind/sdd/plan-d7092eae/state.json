@@ -1,0 +1,13 @@
+{
+  "intent": "costruire",
+  "stage": "mind-planning",
+  "gatesPassed": [],
+  "artifacts": {},
+  "decisions": {},
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-d7092eae"
+}

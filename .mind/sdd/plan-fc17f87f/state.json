@@ -1,0 +1,18 @@
+{
+  "intent": "costruire",
+  "stage": "mind-brainstorming",
+  "gatesPassed": [],
+  "artifacts": {},
+  "decisions": {
+    "tech-stack": {
+      "language": "typescript",
+      "framework": "react"
+    }
+  },
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-fc17f87f"
+}

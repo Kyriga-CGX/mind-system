@@ -1,0 +1,19 @@
+{
+  "name": "ecosystem-health-check",
+  "version": "1.0.0",
+  "description": "Verifica la salute dell'ecosistema opencode (integrità skill installate, configurazione Context7 MCP, freschezza del backup) e guida gli aggiornamenti automatici. Da eseguire all'init di ogni nuovo progetto.",
+  "provides": ["health-check", "preflight", "ecosystem-validation"],
+  "requires": ["mind-system-sync"],
+  "deps": [],
+  "health": {
+    "check": "health-check.mjs",
+    "timeoutMs": 30000
+  },
+  "modelFit": {
+    "local": false
+  },
+  "barra": {
+    "requires": ["method-declaration"],
+    "forbids": ["ai-slop-names"]
+  }
+}

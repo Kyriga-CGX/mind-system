@@ -1,0 +1,16 @@
+{
+  "intent": "costruire",
+  "stage": "mind-implementation",
+  "gatesPassed": [
+    "verification",
+    "verification"
+  ],
+  "artifacts": {},
+  "decisions": {},
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-5c4a5b54"
+}

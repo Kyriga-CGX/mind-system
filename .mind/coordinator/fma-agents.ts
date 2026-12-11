@@ -7,7 +7,7 @@ export interface FMAAgent {
 }
 
 export const FMA_AGENTS: FMAAgent[] = [
-  // Role: implementer (4 variants for rotation)
+  // Role: implementer (4 agents for rotation)
   {
     role: "implementer",
     character: "Edward Elric",
@@ -37,7 +37,7 @@ export const FMA_AGENTS: FMAAgent[] = [
     quote: "Il tempo non aspetta nessuno."
   },
 
-  // Role: support (3 variants for rotation)
+  // Role: support (3 agents for rotation - Alphonse, Alex, Lan Fan)
   {
     role: "support",
     character: "Alphonse Elric",
@@ -63,22 +63,22 @@ export const FMA_AGENTS: FMAAgent[] = [
   // Role: heavy (1 agent)
   {
     role: "heavy",
-    character: "Alex Louis Armstrong",
-    verb: "fabricor",
-    emoji: "💪",
+    character: "Sig Curtis",
+    verb: "fortifico",
+    emoji: "🏋️",
     quote: "La forza senza disciplina è solo caos."
   },
 
   // Role: fast (1 agent)
   {
     role: "fast",
-    character: "Lan Fan",
-    verb: "percurro",
-    emoji: "🌀",
-    quote: "Il tempo non aspetta nessuno."
+    character: "Lust",
+    verb: "celero",
+    emoji: "⚡",
+    quote: "I miei occhi vedono tutto: anche ciò che vorresti nascondere."
   },
 
-  // Role: fix (1 agent)
+  // Other unique roles (26 agents)
   {
     role: "fix",
     character: "Winry Rockbell",
@@ -86,8 +86,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🔧",
     quote: "Un problema si risolve con la testa, non con la forza bruta."
   },
-
-  // Role: debug (1 agent)
   {
     role: "debug",
     character: "Scar",
@@ -95,8 +93,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "💥",
     quote: "Distruggi per ricostruire meglio."
   },
-
-  // Role: research (1 agent)
   {
     role: "research",
     character: "Ling Yao",
@@ -104,8 +100,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🐉",
     quote: "Il tempo non aspetta nessuno."
   },
-
-  // Role: optimize (1 agent)
   {
     role: "optimize",
     character: "Greed",
@@ -113,8 +107,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "💰",
     quote: "Ogni cosa ha il suo prezzo; scegli bene cosa pagare."
   },
-
-  // Role: review (1 agent)
   {
     role: "review",
     character: "Roy Mustang",
@@ -122,8 +114,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🔥",
     quote: "Il segreto è non farsi vedere faticare."
   },
-
-  // Role: verify (1 agent)
   {
     role: "verify",
     character: "Riza Hawkeye",
@@ -131,8 +121,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🎯",
     quote: "La perfezione si raggiunge solo con pazienza e precisione."
   },
-
-  // Role: test (1 agent)
   {
     role: "test",
     character: "Izumi Curtis",
@@ -140,8 +128,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🌊",
     quote: "La verità è davanti ai tuoi occhi: guardala."
   },
-
-  // Role: docs (1 agent)
   {
     role: "docs",
     character: "Maes Hughes",
@@ -149,8 +135,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "📓",
     quote: "Il coraggio di guardare la verità è il primo passo."
   },
-
-  // Role: gate (1 agent)
   {
     role: "gate",
     character: "Olivier Mira Armstrong",
@@ -158,8 +142,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "❄️",
     quote: "Non fermarti finché il lavoro non è fatto bene."
   },
-
-  // Role: arch (1 agent)
   {
     role: "arch",
     character: "Van Hohenheim",
@@ -167,8 +149,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "🧭",
     quote: "Le fondamenta vengono prima di tutto."
   },
-
-  // Role: forge (1 agent)
   {
     role: "forge",
     character: "Sheska",
@@ -176,8 +156,6 @@ export const FMA_AGENTS: FMAAgent[] = [
     emoji: "📚",
     quote: "Ogni libro al suo posto, e ogni lacuna alla sua skill."
   },
-
-  // Role: adjudicate (1 agent)
   {
     role: "adjudicate",
     character: "King Bradley",
@@ -186,7 +164,7 @@ export const FMA_AGENTS: FMAAgent[] = [
     quote: "Non esistono scorciatoie: solo la strada giusta."
   },
 
-  // Design Squad
+  // Design Squad (6 roles)
   {
     role: "design-explore",
     character: "Isaac & Miria",
@@ -237,7 +215,7 @@ export const FMA_AGENTS: FMAAgent[] = [
     quote: "I miei occhi vedono tutto: anche ciò che vorresti nascondere."
   },
 
-  // Game Squad
+  // Game Squad (5 roles)
   {
     role: "game-director",
     character: "Grumman",
@@ -274,7 +252,7 @@ export const FMA_AGENTS: FMAAgent[] = [
     quote: "Ogni struttura ha un punto in cui cede."
   },
 
-  // Scout Squad
+  // Scout Squad (3 roles)
   {
     role: "scout-orch",
     character: "Ling Yao",

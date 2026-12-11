@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Pill sync — dai riferimenti, dal vivo</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#14120e;color:#f4f2ec;
+    font:12px/1.5 -apple-system,"Segoe UI",Inter,sans-serif;padding:28px}
+  .w{max-width:680px;margin:0 auto}
+  h1{font-size:14px;margin:0 0 2px} .sub{color:#a39c88;font-size:11px;margin:0 0 18px}
+  .card{background:#1e1b15;border:1px solid #35301f;border-radius:12px;margin-bottom:14px;overflow:hidden}
+  .card header{padding:12px 16px;border-bottom:1px solid #35301f}
+  .card header b{font-size:12.5px;display:block} .card header span{font-size:10.5px;color:#a39c88}
+  .stage{padding:24px 16px;display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .tb{background:#f4f2ec;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;min-width:190px}
+  .tb .t{font-size:10.5px;font-weight:600;color:#2a2721} .sp{flex:1}
+  .cap{font-size:10.5px;color:#a39c88}
+  svg{display:block}
+  .spin{transform-origin:center;animation:rot 1.2s linear infinite}
+  .spinSlow{transform-origin:center;animation:rot 2.4s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin,.spinSlow{animation:none}}
+  .note{color:#a39c88;font-size:10.5px;margin-top:6px}
+</style>
+</head>
+<body><div class="w">
+<h1>Tre riferimenti, costruiti dal vivo</h1>
+<p class="sub">Animazioni vere in CSS — come apparirebbero nella titlebar. Scala reale.</p>
+
+<div class="card"><header><b>1 · Sigillo (da 1Password)</b><span>chiuso e pieno = allineato · arco mancante di 60° + punto che percorre il gap = da aggiornare</span></header>
+<div class="stage">
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#2e7d46" stroke-width="2"/></svg></div>
+<span class="cap">allineato — sigillo chiuso</span></div>
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#9a6a14" stroke-width="2" stroke-dasharray="34 6.8" stroke-linecap="round" transform="rotate(117 9 9)"/><g class="spin"><circle cx="9" cy="2.5" r="2" fill="#9a6a14"/></g></svg></div>
+<span class="cap">da aggiornare — il punto cerca la chiusura</span></div>
+</div></div>
+
+<div class="card"><header><b>2 · Orbita (pattern Dribbble)</b><span>due punti che si inseguono con scia = verifica · punto singolo fermo in alto = allineato · punto fermo + orbita = da aggiornare</span></header>
+<div class="stage">
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="3" r="2" fill="#2e7d46"/></svg></div>
+<span class="cap">allineato — stella polare</span></div>
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#9a6a14" stroke-width="1" opacity=".45"/><circle cx="9" cy="3" r="2" fill="#9a6a14"/><g class="spin"><circle cx="9" cy="15" r="2" fill="#9a6a14" opacity=".35"/></g></svg></div>
+<span class="cap">da aggiornare — orbita in attesa</span></div>
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><g class="spin"><circle cx="9" cy="3" r="2" fill="#b9b2a0"/><circle cx="9" cy="15" r="2" fill="#b9b2a0" opacity=".35"/></g></svg></div>
+<span class="cap">verifica GitHub…</span></div>
+</div></div>
+
+<div class="card"><header><b>3 · Due punte (da Time Machine)</b><span>un arco fermo = allineato · due archi in rotazione lenta = verifica · due archi fermi = da aggiornare</span></header>
+<div class="stage">
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="#2e7d46" stroke-width="2" stroke-linecap="round"/></svg></div>
+<span class="cap">allineato — una punta</span></div>
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="#9a6a14" stroke-width="2" stroke-linecap="round"/><path d="M9 15.5 A6.5 6.5 0 0 1 2.5 9" fill="none" stroke="#9a6a14" stroke-width="2" stroke-linecap="round"/></svg></div>
+<span class="cap">da aggiornare — due punte ferme</span></div>
+<div class="cell"><div class="tb"><span class="t">OpenCode</span><span class="sp"></span>
+<svg width="18" height="18" viewBox="0 0 18 18"><g class="spinSlow"><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="#b9b2a0" stroke-width="2" stroke-linecap="round"/><path d="M9 15.5 A6.5 6.5 0 0 1 2.5 9" fill="none" stroke="#b9b2a0" stroke-width="2" stroke-linecap="round"/></g></svg></div>
+<span class="cap">verifica GitHub…</span></div>
+</div></div>
+
+<p class="note">Dal vivo — <code>.mind/visual/mind-sync-button/dai-riferimenti.html</code> · rispetto reduced-motion · tooltip con commit/data in tutti · click = dialog approvata.</p>
+</div></body></html>

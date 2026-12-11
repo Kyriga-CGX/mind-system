@@ -1,8 +1,0 @@
-{
-  "factor": 1.82,
-  "source": "documentato (guida Wenopal, guide veicoli B42)",
-  "verified": false,
-  "decision": "2026-10-30 utente: procedere con 1.82 e verificare in gioco al Task 9 (ruote, aree di ingresso, collisioni)",
-  "risk": "se il fattore reale su 42.21 e' diverso, ruote e aree risultano sbagliate e la scoperta arriva al gate 7 invece che al Task 2",
-  "fallback": "tools/cgx_calibrate.py da scrivere appena esiste una copia locale di media/models_X"
-}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dialog sync - riga Proposte: prima / dopo</title>
+    <!--
+      Prova visiva del fix sulla riga "Proposte" della dialog
+      "Aggiornamento orchestratore" (plugin mind-sync-status).
+      Gli stili sono copiati alla lettera da src/gui.tsx; la colonna del
+      contenuto e' larga 430px, la misura reale del dialog nello screenshot
+      dell'utente. I due path sono quelli veri presenti su disco.
+    -->
+    <style>
+      :root {
+        --line: #ece7d9;
+        --muted: #8a8474;
+        --chip: #f3f0e7;
+        --ink: #2a2721;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #2b2b2b;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .label {
+        color: #d8d3c6;
+        font: 600 11px/1.4 ui-monospace, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 8px 2px;
+      }
+      .dialog {
+        width: 430px;
+        box-sizing: content-box;
+        padding: 18px 20px 16px;
+        background: #fdfcf8;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1f1d19;
+      }
+      .body {
+        padding: 2px 0 6px;
+        overflow: hidden; /* come il dialog vero: niente scroll orizzontale */
+      }
+      .footer {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 12px;
+      }
+      .btn {
+        font-size: 11px;
+        padding: 4px 12px;
+        border-radius: 6px;
+        border: 1px solid #ded8c8;
+        background: #f6f3ea;
+        color: #2a2721;
+      }
+      .btn.primary {
+        background: #2a2721;
+        color: #fdfcf8;
+        border-color: #2a2721;
+      }
+
+      /* ---- PRIMA: stili attuali in produzione ---- */
+      .prima .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 0;
+        border-bottom: 1px dotted var(--line);
+        font-size: 11px;
+      }
+      .prima .row > span {
+        color: var(--muted);
+      }
+      .prima .row > b {
+        font-weight: 600;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .prima code {
+        background: var(--chip);
+        color: var(--ink);
+        padding: 0 5px;
+        border-radius: 4px;
+        font-size: 10.5px;
+      }
+
+      /* ---- DOPO: stili del fix ---- */
+      .dopo .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 0;
+        border-bottom: 1px dotted var(--line);
+        font-size: 11px;
+      }
+      .dopo .row > span {
+        color: var(--muted);
+        flex: 0 0 auto;
+      }
+      .dopo .row > b {
+        font-weight: 600;
+        text-align: right;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .dopo code {
+        background: var(--chip);
+        color: var(--ink);
+        padding: 0 5px;
+        border-radius: 4px;
+        font-size: 10.5px;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+        max-width: 100%;
+        display: inline-block;
+      }
+      .dopo .stack {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="prima">
+      <p class="label">prima</p>
+      <div class="dialog">
+        <h2>Aggiornamento orchestratore</h2>
+        <div class="body">
+          <div class="row">
+            <span>Installato</span>
+            <b><code>99f19b6</code> · 2026-12-01</b>
+          </div>
+          <div class="row">
+            <span>Repo</span>
+            <b><code>99f19b6</code></b>
+          </div>
+          <div class="row">
+            <span>Proposte</span>
+            <b>
+              <code>C:\Users\Kyrig\.config\opencode\opencode.jsonc.new</code>
+              <code>C:\Users\Kyrig\.config\opencode\mind\barra.md.new</code>
+            </b>
+          </div>
+          <div class="row">
+            <span>GitHub</span>
+            <b>dietro origin</b>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="btn">Dopo</button>
+          <button class="btn">Diff</button>
+          <button class="btn primary">Sincronizza</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dopo">
+      <p class="label">dopo</p>
+      <div class="dialog">
+        <h2>Aggiornamento orchestratore</h2>
+        <div class="body">
+          <div class="row">
+            <span>Installato</span>
+            <b><code>99f19b6</code> · 2026-12-01</b>
+          </div>
+          <div class="row">
+            <span>Repo</span>
+            <b><code>99f19b6</code></b>
+          </div>
+          <div class="row">
+            <span>Proposte</span>
+            <b>
+              <span class="stack">
+                <code>C:\Users\Kyrig\.config\opencode\opencode.jsonc.new</code>
+                <code>C:\Users\Kyrig\.config\opencode\mind\barra.md.new</code>
+              </span>
+            </b>
+          </div>
+          <div class="row">
+            <span>GitHub</span>
+            <b>dietro origin</b>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="btn">Dopo</button>
+          <button class="btn">Diff</button>
+          <button class="btn primary">Sincronizza</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="prima">
+      <p class="label">prima · 320px (restrizione)</p>
+      <div class="dialog" style="width: 320px">
+        <h2>Aggiornamento orchestratore</h2>
+        <div class="body">
+          <div class="row">
+            <span>Proposte</span>
+            <b>
+              <code>C:\Users\Kyrig\.config\opencode\opencode.jsonc.new</code>
+            </b>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dopo">
+      <p class="label">dopo · 320px (restrizione)</p>
+      <div class="dialog" style="width: 320px">
+        <h2>Aggiornamento orchestratore</h2>
+        <div class="body">
+          <div class="row">
+            <span>Proposte</span>
+            <b>
+              <span class="stack">
+                <code>C:\Users\Kyrig\.config\opencode\opencode.jsonc.new</code>
+                <code>C:\Users\Kyrig\.config\opencode\mind\barra.md.new</code>
+              </span>
+            </b>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

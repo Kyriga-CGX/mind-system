@@ -1,0 +1,27 @@
+{
+  "intent": "costruire",
+  "stage": "mind-verification",
+  "gatesPassed": [
+    "verification",
+    "verification",
+    "verification"
+  ],
+  "artifacts": {
+    "mind-brainstorming": {
+      "step1": "done"
+    },
+    "mind-planning": {
+      "step2": "done"
+    },
+    "mind-implementation": {
+      "step3": "done"
+    }
+  },
+  "decisions": {},
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-8e0209cc"
+}

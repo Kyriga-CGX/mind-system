@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Punte mind-sync — prova 2026-11-28 (1.2s update)</title>
+<style>
+  body{margin:0;background:#111;color:#ddd;font:13px/1.5 system-ui,sans-serif;padding:24px}
+  .row{display:flex;gap:32px;align-items:center;margin:16px 0}
+  .cell{text-align:center}
+  .checker{width:96px;height:96px;display:flex;align-items:center;justify-content:center;
+    background:repeating-conic-gradient(#666 0 25%,#999 0 50%) 0 0/16px 16px;
+    border-radius:12px;margin-bottom:8px}
+  .checker svg{width:64px;height:64px}
+  code{color:#9a9}
+  p{max-width:70ch;color:#aaa}
+</style>
+</head>
+<body>
+<h1>Punte mind-sync — PUNTA1 (OK) vs PUNTA2 (UPDATE a 1.2s)</h1>
+<p>Scacchiera dietro le icone = trasparenza. Nessun <code>rect</code>/<code>circle</code> di fondo
+negli SVG: qualunque alone fisso nel Desktop viene dal chrome dell'host
+(<code>TitlebarItem</code> non espone stili), non dal plugin.</p>
+<div class="row">
+  <div class="cell">
+    <div class="checker"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><g><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="6s" repeatCount="indefinite"/><path d="M8 2 A6 6 0 0 1 14 8" stroke="#2e7d46" stroke-width="1.8" stroke-linecap="round"/></g></svg></div>
+    OK · 1 arco verde · 6s/giro
+  </div>
+  <div class="cell">
+    <div class="checker"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><g><animate attributeName="opacity" values="1;.55;1" dur="1.6s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="1.2s" repeatCount="indefinite"/><path d="M8 2 A6 6 0 0 1 14 8" stroke="#9a6a14" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14 A6 6 0 0 1 2 8" stroke="#9a6a14" stroke-width="1.8" stroke-linecap="round"/></g></svg></div>
+    UPDATE · 2 archi oro · 1.2s/giro
+  </div>
+</div>
+<p>Fonte: <code>mind-system/gui/mind-sync-status/src/gui.tsx</code> (PUNTA1/PUNTA2) ·
+bundle <code>dist/gui-experimental.cjs</code> ricostruito con <code>vite build</code> (8.28 kB, dur 6s/1.6s/1.2s presenti).</p>
+</body>
+</html>

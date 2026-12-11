@@ -1,0 +1,14 @@
+[
+  {
+    "id": "donna-v1",
+    "seed": 104729,
+    "prompt": "Editorial medium-format portrait photograph of an Italian woman in her early thirties, wavy dark brown hair loosely tied back with a few soft strands around her neck, subtle freckles across her cheekbones and nose, wearing a thick cream raw-wool crewneck sweater. Bust-up framing, shoulders angled slightly three-quarters, calm natural gaze toward the camera, positioned on the right third looking slightly left, generous headroom above. Shot on 85mm f/2.0 lens, sharp focus on her eyes, natural depth of field. Soft diffused daylight from a window on the left casting gentle directional shadows to the right, warm authentic skin tones with visible natural pores and fine photographic grain. Matte warm-grey plastered wall background, no hands in frame.",
+    "negative": "text, letters, watermark, signature, logo, plastic skin, airbrushed skin, HDR, oversaturated, harsh rim light, hands, fingers, jewelry, earrings, necklace, symmetrical passport photo, deformed eyes, extra limbs, frame, border"
+  },
+  {
+    "id": "donna-v2",
+    "seed": 289411,
+    "prompt": "Editorial medium-format portrait photograph of an Italian woman in her early thirties, wavy dark brown hair loosely tied back with a few soft strands around her neck, subtle freckles across her cheekbones and nose, wearing a thick cream raw-wool crewneck sweater. Bust-up framing, shoulders angled slightly three-quarters, calm natural gaze toward the camera, positioned on the right third looking slightly left, generous headroom above. Shot on 85mm f/2.0 lens, sharp focus on her eyes, natural depth of field. Soft diffused daylight from a window on the left casting gentle directional shadows to the right, warm authentic skin tones with visible natural pores and fine photographic grain. Matte warm-grey plastered wall background, no hands in frame.",
+    "negative": "text, letters, watermark, signature, logo, plastic skin, airbrushed skin, HDR, oversaturated, harsh rim light, hands, fingers, jewelry, earrings, necklace, symmetrical passport photo, deformed eyes, extra limbs, frame, border"
+  }
+]

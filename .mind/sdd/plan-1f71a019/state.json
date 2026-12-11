@@ -1,0 +1,18 @@
+{
+  "intent": "costruire",
+  "stage": "mind-brainstorming",
+  "gatesPassed": [],
+  "artifacts": {
+    "mind-brainstorming": {
+      "req1": {},
+      "req2": {}
+    }
+  },
+  "decisions": {},
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-1f71a019"
+}

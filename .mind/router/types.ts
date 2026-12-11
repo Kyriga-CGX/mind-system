@@ -10,6 +10,7 @@ export const IntentSchema = z.enum([
   "scrivere",
   "manutenere",
   "security",
+  "onboarding",
 ]);
 
 export type Intent = z.infer<typeof IntentSchema>;

@@ -20,9 +20,10 @@ describe("DEFAULT_ROUTES", () => {
     "scrivere",
     "manutenere",
     "security",
+    "onboarding",
   ];
 
-  it("has all 9 intents defined (8 + security)", () => {
+  it("has all 10 intents defined (8 + security + onboarding)", () => {
     const definedIntents = Object.keys(DEFAULT_ROUTES) as Intent[];
     expect(definedIntents.sort()).toEqual(expectedIntents.sort());
   });

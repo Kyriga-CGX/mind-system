@@ -115,6 +115,17 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
     ],
     gate: "auth" as Gate,
   },
+  onboarding: {
+    intent: "onboarding",
+    stages: [
+      { name: "setup", description: "Setup guidato progetto", required: true },
+      { name: "digest", description: "Digest codice e convenzioni", required: true },
+      { name: "architecture", description: "Analisi architettura", required: false },
+      { name: "baseline-tests", description: "Baseline test", required: true },
+      { name: "first-task", description: "Primo task di verifica", required: true },
+    ],
+    gate: "verification" as Gate,
+  },
 };
 
 export const FALLBACK_CHAIN: Record<string, Intent> = {

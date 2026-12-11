@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>10 stili pill sync — tavola</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#faf9f6;color:#2a2721;
+    font:12px/1.45 -apple-system,"Segoe UI",Inter,sans-serif;padding:24px}
+  .w{max-width:640px;margin:0 auto}
+  h1{font-size:13px;margin:0 0 2px} .sub{color:#8a8474;font-size:11px;margin:0 0 16px}
+  .row{background:#fff;border:1px solid #e3ded2;border-radius:8px;margin-bottom:10px;
+    padding:10px 12px;display:flex;align-items:center;gap:14px}
+  .n{width:150px;flex:none} .n b{font-size:12px;display:block} .n span{font-size:10.5px;color:#8a8474}
+  .tb{flex:1;background:#f4f2ec;border:1px solid #ece7d9;border-radius:6px;
+    padding:6px 10px;display:flex;align-items:center;gap:8px}
+  .tb .t{font-size:10.5px;font-weight:600} .sp{flex:1}
+  .st{width:120px;flex:none;text-align:center;font-size:10px;color:#8a8474}
+  /* shapes */
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .u{background:#b97a1a}.o{background:#2e7d46}
+  .mono{width:20px;height:20px;border:1.5px solid;border-radius:6px;display:inline-flex;
+    align-items:center;justify-content:center;font-size:10px;font-weight:700}
+  .ring{width:14px;height:14px;border:1.5px solid;border-radius:50%;display:inline-block}
+  .line{width:22px;height:2px;display:inline-block}
+  .dia{width:10px;height:10px;transform:rotate(45deg);display:inline-block}
+  .txt{font-family:Consolas,monospace;font-size:10px;letter-spacing:.08em}
+  .tag{font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.1em;border:1px solid;padding:2px 7px}
+  .cnt{min-width:18px;height:18px;border:1.5px solid;border-radius:9px;display:inline-flex;
+    align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:10px;padding:0 5px}
+  .amber{color:#9a6a14;border-color:#9a6a14} .green{color:#2e7d46;border-color:#2e7d46}
+  .note{color:#8a8474;font-size:10.5px}
+</style>
+</head>
+<body><div class="w">
+<h1>Pill sync — 10 forme × 2 stati</h1>
+<p class="sub">Sinistra: da aggiornare (ambra) · destra: tutto allineato (verde, quieto). Scala reale da titlebar.</p>
+
+<div class="row"><div class="n"><b>1 · Punto</b><span>solo un punto, niente testo</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="dot u"></span></div>
+<div class="st"><span class="dot o"></span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>2 · Monogramma</b><span>quadrato stondato con M</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="mono amber">M</span></div>
+<div class="st"><span class="mono green">M</span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>3 · Anello</b><span>cerchio sottile, pieno solo se update</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="ring amber" style="background:#9a6a14"></span></div>
+<div class="st"><span class="ring green"></span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>4 · Trattino</b><span>una linea da 22px, nient'altro</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="line u"></span></div>
+<div class="st"><span class="line o"></span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>5 · Losanga</b><span>rombo, piena se update</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="dia u"></span></div>
+<div class="st"><span class="dia" style="border:1.5px solid #2e7d46"></span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>6 · Voce</b><span>solo testo mono, senza contenitore</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="txt amber">AGGIORNA</span></div>
+<div class="st"><span class="txt green">OK</span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>7 · Freccia</b><span>solo icona refresh, dal vocabolario linea</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="txt amber" style="font-size:13px">↻</span></div>
+<div class="st"><span class="txt green" style="font-size:13px">↻</span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>8 · Doppio punto</b><span>locale + origin, uno può essere spento</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span><span class="dot u"></span> <span class="dot" style="border:1.5px solid #b9b2a0"></span></span></div>
+<div class="st"><span class="dot o"></span> <span class="dot o"></span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>9 · Targhetta</b><span>rettangolo secco, maiuscolo spaziato</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="tag amber">SYNC</span></div>
+<div class="st"><span class="tag green">SYNC</span><br>allineato</div></div>
+
+<div class="row"><div class="n"><b>10 · Contatore</b><span>quanti commit mancano, punto se zero</span></div>
+<div class="tb"><span class="t">OpenCode</span><span class="sp"></span><span class="cnt amber">2</span></div>
+<div class="st"><span class="dot o"></span><br>allineato</div></div>
+
+<p class="note">Tavola statica — <code>.mind/visual/mind-sync-button/styles.html</code> · tooltip al passaggio con dettaglio (commit/data) in tutti gli stili, click = dialog già approvata.</p>
+</div></body></html>

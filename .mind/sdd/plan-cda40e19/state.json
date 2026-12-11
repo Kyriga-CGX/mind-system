@@ -1,0 +1,22 @@
+{
+  "intent": "costruire",
+  "stage": "mind-brainstorming",
+  "gatesPassed": [],
+  "artifacts": {
+    "mind-brainstorming": {
+      "requirements": {
+        "features": [
+          "auth",
+          "api"
+        ]
+      }
+    }
+  },
+  "decisions": {},
+  "budget": {
+    "maxCalls": 50,
+    "maxTimeMs": 300000,
+    "maxTokens": 100000
+  },
+  "planId": "plan-cda40e19"
+}

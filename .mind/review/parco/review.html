@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Revisione — parco asset CloudGX</title>
+<style>
+  :root { --ink:#14110f; --bone:#ece2cd; --dim:#8a7c66; --brass:#c19a4b; --line:#3a3026; }
+  body { margin:0; background:var(--ink); color:var(--bone); font-family:Georgia,serif; line-height:1.55; }
+  header { border-bottom:1px solid var(--line); padding:22px 28px; }
+  h1 { margin:0; font-size:1.6rem; letter-spacing:.06em; text-transform:uppercase; }
+  header p { margin:6px 0 0; color:var(--dim); font-family:ui-monospace,Consolas,monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; }
+  main { max-width:1180px; margin:0 auto; padding:28px; }
+  section { border-bottom:1px solid var(--line); padding:26px 0; }
+  h2 { font-size:1.05rem; letter-spacing:.1em; text-transform:uppercase; margin:0 0 6px; }
+  .note { color:var(--dim); font-size:.92rem; margin:0 0 18px; max-width:70ch; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  figure { margin:0; }
+  figure img { width:100%; display:block; border:1px solid var(--line); background:#1b1713; }
+  figcaption { font-family:ui-monospace,Consolas,monospace; font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin-top:16px; }
+  th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-family:ui-monospace,Consolas,monospace; font-size:.64rem; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:400; }
+  .pass { color:#8fbf7a; }
+  .fail { color:#d98b6f; }
+  .warn { color:var(--brass); }
+  audio { width:100%; margin-top:10px; filter:grayscale(.3); }
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:820px){ .row,.trio { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Revisione — parco asset</h1>
+  <p>1 dicembre 2026 · RX 7900 XT 20 GB · ROCm</p>
+</header>
+
+<main>
+
+<section>
+  <h2>1. Mesh — stessa immagine, due modelli</h2>
+  <p class="note">Input identico (<code>chair.png</code>). A sinistra TripoSR a risoluzione 512, a destra Hunyuan3D 2.1 con decodifica voxel 256. Entrambe le mesh sono poi state decimate a 15.000 facce e renderizzate in Blender con la stessa camera e la stessa luce.</p>
+
+  <div class="row">
+    <figure>
+      <img src="chair_blender.png" alt="TripoSR, sedia ruotata e deformata">
+      <figcaption>TripoSR 512 · 15k facce · geometria rotta</figcaption>
+    </figure>
+    <figure>
+      <img src="hunyuan_views_front.png" alt="Hunyuan3D, sedia corretta">
+      <figcaption>Hunyuan3D 2.1 · 15k facce · vista frontale</figcaption>
+    </figure>
+  </div>
+
+  <div class="trio" style="margin-top:18px">
+    <figure><img src="hunyuan_views_side.png" alt="Hunyuan vista laterale"><figcaption>lato</figcaption></figure>
+    <figure><img src="hunyuan_views_top.png" alt="Hunyuan vista dall alto"><figcaption>alto</figcaption></figure>
+    <figure><img src="chair_15k.png" alt="TripoSR dopo decimazione"><figcaption>TripoSR a 15k · per confronto</figcaption></figure>
+  </div>
+
+  <table>
+    <thead><tr><th>Voce</th><th>TripoSR 512</th><th>Hunyuan3D 2.1</th></tr></thead>
+    <tbody>
+      <tr><td>Tempo</td><td>29 s</td><td>64 s</td></tr>
+      <tr><td>Mesh grezza</td><td>339.536 facce</td><td>311.402 facce</td></tr>
+      <tr><td>Orientamento</td><td class="fail">sdraiata, gambe fuse</td><td class="pass">corretta, appoggiata</td></tr>
+      <tr><td>Dettaglio</td><td class="fail">perso</td><td class="pass">gambe tornite, schienale curvo</td></tr>
+      <tr><td>Dopo 15k facce</td><td class="warn">bozzata</td><td class="pass">leggibile</td></tr>
+      <tr><td>Verdetto</td><td>solo blockout</td><td>asset utilizzabile</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Limite noto: Hunyuan qui produce solo geometria bianca. La texture richiede lo stadio Paint, che vuole 21 GB e estensioni CUDA non disponibili su ROCm.</p>
+</section>
+
+<section>
+  <h2>2. Audio</h2>
+  <p class="note">Stable Audio Open in locale, 50 step. Il primo è un effetto secco, il secondo un loop di ambiente. Il terzo è una voce italiana con Piper, sulla CPU.</p>
+
+  <div class="trio">
+    <figure>
+      <img src="wave_sfx.png" alt="forma d onda effetto spada">
+      <figcaption>spada su pietra · 3,99 s · picco +1,4 dB</figcaption>
+      <audio controls src="sfx_sword.mp3"></audio>
+    </figure>
+    <figure>
+      <img src="wave_loop.png" alt="forma d onda loop ambient">
+      <figcaption>loop ambiente · 10,03 s · picco -10,2 dB</figcaption>
+      <audio controls src="loop_ambient.mp3"></audio>
+    </figure>
+    <figure>
+      <img src="wave_voice.png" alt="forma d onda voce">
+      <figcaption>voce it · 3,95 s · generata in 0,42 s</figcaption>
+      <audio controls src="voice_it.wav"></audio>
+    </figure>
+  </div>
+
+  <table>
+    <thead><tr><th>Clip</th><th>Tempo</th><th>Durata</th><th>Picco</th></tr></thead>
+    <tbody>
+      <tr><td>Effetto spada</td><td>18,1 s</td><td>3,99 s</td><td class="fail">+1,4 dB — clippa, va normalizzato</td></tr>
+      <tr><td>Loop ambiente</td><td class="pass">3,0 s</td><td>10,03 s</td><td class="pass">-10,2 dB, margine sano</td></tr>
+      <tr><td>Voce italiana</td><td class="pass">0,42 s</td><td>3,95 s</td><td class="warn">-0,0 dB</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>3. Cosa resta aperto</h2>
+  <table>
+    <tbody>
+      <tr><td>Texture delle mesh</td><td class="warn">TRELLIS da provare, oppure bake in Blender</td></tr>
+      <tr><td>Clipping sull audio secco</td><td class="fail">+1,4 dB oltre il fondo scala: serve normalizzazione (-3 dB) o cfg più basso</td></tr>
+      <tr><td>Budget facce per prop</td><td class="warn">15k regge; 5k no</td></tr>
+      <tr><td>Orientamento automatico</td><td class="warn">utile come default, con override</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+  <h2>Texture: Hunyuan3D + UV unwrap + base color</h2>
+  <p class="note">Stessa sedia, stessa immagine di input. Texture generata con Qwen-Image (768², 16 step), poi applicata alla mesh decimata a 15k facce.</p>
+
+  <table>
+    <tr><th>Passo</th><th>Strumento</th><th>Tempo</th><th>Esito</th></tr>
+    <tr><td>Texture legno</td><td>Qwen-Image 768², 16 step</td><td>~60 s</td><td>venatura tileable, un po uniforme</td></tr>
+    <tr><td>Mesh</td><td>Hunyuan3D 2.1, 3072 / octree 256 / 30 step</td><td>64 s</td><td>311.402 facce, orientamento corretto</td></tr>
+    <tr><td>Decimazione</td><td>DecimateMesh midpoint</td><td>inclusa</td><td>15.000 facce</td></tr>
+    <tr><td>UV unwrap</td><td>UnwrapMesh segmenter pec (GPU)</td><td>inclusa</td><td>atlas 1024</td></tr>
+    <tr><td>Texture applicata</td><td>ApplyTextureToMesh base_color</td><td>inclusa</td><td>GLB 1,23 MB</td></tr>
+  </table>
+  <p class="note"><strong>Totale pipeline: 64 secondi</strong> dal click al GLB con texture, tutto in locale, nessuna estensione CUDA compilata.</p>
+
+  <div class="row">
+    <figure><img src="tex_views_front.png" alt="sedia texturizzata, vista frontale"><figcaption>Frontale: venatura leggibile, gambe tornite, pannello intagliato</figcaption></figure>
+  </div>
+  <div class="row">
+    <figure><img src="tex_views_side.png" alt="vista laterale"><figcaption>Laterale: seduta e schienale con spessore coerente</figcaption></figure>
+    <figure><img src="tex_views_top.png" alt="vista dall alto"><figcaption>Dall alto: l atlas non presenta cuciture evidenti sulla seduta</figcaption></figure>
+  </div>
+  <div class="row">
+    <figure><img src="tex_wood.png" alt="texture legno generata"><figcaption>Texture sorgente generata da Qwen-Image</figcaption></figure>
+  </div>
+
+  <h3>Cosa resta aperto</h3>
+  <ul>
+    <li><strong>Texture proiettata, non dipinta:</strong> la base color è applicata sull atlas, non sintetizzata da viste multiple. Un tessuto o un metallo richiedono PaintMesh con voxel colors, oppure TRELLIS.2 (24 GB, Linux) che qui non entra.</li>
+    <li><strong>Un solo oggetto provato:</strong> la sedia è un caso favorevole. Serve una prova su un organico (personaggio, mostro) per capire dove la geometria cede.</li>
+    <li><strong>File:</strong> <a href="chair_tex.glb">chair_tex.glb</a> (texturizzata) e <a href="chair_hunyuan.glb">chair_hunyuan.glb</a> (geometria bianca).</li>
+  </ul>
+
+
+  <h2>Concept razza umanoide — due varianti</h2>
+  <p class="note">Stesso brief, due seed. Qwen-Image 832x1216, 30 step, cfg 3.0. Negativo: elf ears, sclera, warm light, extra limbs.</p>
+
+  <div class="row">
+    <figure style="flex:1"><img src="race_seed11.png" alt="concept razza, variante seed 11">
+      <figcaption><strong>Seed 11</strong><br>Orecchie lunghe all indietro, tatuaggi facciali leggibili, corna che nascono dietro e si aprono ai lati, artigli netti.</figcaption></figure>
+    <figure style="flex:1"><img src="race_seed27.png" alt="concept razza, variante seed 27">
+      <figcaption><strong>Seed 27</strong><br>Corna piu verticali e simmetriche, artigli piu marcati, tatuaggi piu deboli, orecchie ancora piu da elfo.</figcaption></figure>
+  </div>
+
+  <h3>Scostamenti dal brief, misurati a occhio</h3>
+  <table>
+    <tr><th>Richiesta</th><th>Seed 11</th><th>Seed 27</th></tr>
+    <tr><td>Orecchie vulcaniane, corte, punta all indietro</td><td>no: lunghe, orizzontali</td><td>no: ancora piu lunghe</td></tr>
+    <tr><td>Corna dalla nuca, sopra le orecchie, alla fronte, poi in alto</td><td>parziale: nascono alte, si aprono ai lati</td><td>no: nascono in cima e salgono dritte</td></tr>
+    <tr><td>Tatuaggi bianchi simmetrici su zigomi e tempie</td><td>si, sottili</td><td>deboli</td></tr>
+    <tr><td>Occhi interamente azzurri senza sclera</td><td>si</td><td>si</td></tr>
+    <tr><td>Gradiente corna viola -> bianco azzurro</td><td>si</td><td>si, piu marcato</td></tr>
+    <tr><td>Artigli bianco -> blu</td><td>si</td><td>si, piu saturi</td></tr>
+    <tr><td>Aspetto da character sheet</td><td>figura intera, nudo</td><td>figura intera, nudo</td></tr>
+  </table>
+
+  <p class="note">Correzioni per il giro successivo: specificare «ears short, upright, only the tip angled back, not long» e descrivere le corna come due archi che partono dalla nuca e girano attorno al cranio, con riferimento esplicito a una corona. Se serve un personaggio giocabile, aggiungere l equipaggiamento al brief.</p>
+
+  <h2>Clone della voce — GPT-SoVITS contro XTTS</h2>
+  <p class="note">Registrazione di 64,8 s (mono, normalizzata a -16 LUFS), tagliata in 12 segmenti da 3,5-5,9 s, trascritta con Whisper large-v3. Stessa frase di prova, stesso riferimento. Nella riga GPT-SoVITS l'italiano passa dal fonemizzatore inglese, perché il modello non ha una lingua italiana.</p>
+
+  <table>
+    <tr><th></th><th>GPT-SoVITS v2</th><th>XTTS-v2</th></tr>
+    <tr><td>Lingua italiana</td><td>assente: usa la fonetica inglese</td><td>nativa, 17 lingue</td></tr>
+    <tr><td>Pesi scaricati</td><td>4,56 GB</td><td>1,9 GB</td></tr>
+    <tr><td>Tempo di sintesi (5 parole)</td><td>22,8 s</td><td>20,4 s</td></tr>
+    <tr><td>Durata prodotta</td><td>3,80 s</td><td>5,10 s</td></tr>
+    <tr><td>Whisper riascolta</td><td>«Ti aspetto a <strong>Cancella</strong> Nord»</td><td>«Ti aspetto al <strong>cancello</strong> nord»</td></tr>
+    <tr><td>Parole corrette</td><td>75%</td><td><strong>100%</strong></td></tr>
+    <tr><td>Picco / clipping</td><td>-2,7 dB, no</td><td>-0,7 dB, no</td></tr>
+    <tr><td>Licenza</td><td>MIT, uso commerciale libero</td><td>CPML, solo non commerciale</td></tr>
+    <tr><td>Fine-tune sulla voce</td><td>possibile, ma senza italiano</td><td>fatto: 10 epoche, 694 s</td></tr>
+  </table>
+
+  <h3>Addestramento XTTS</h3>
+  <table>
+    <tr><th>Voce</th><th>Valore</th></tr>
+    <tr><td>Dataset</td><td>12 segmenti, 22050 Hz mono, 10 train + 2 eval</td></tr>
+    <tr><td>Epoche</td><td>10 (batch 4, accumulo 2)</td></tr>
+    <tr><td>Tempo</td><td>694 s (11,6 min) sulla 7900 XT</td></tr>
+    <tr><td>Eval loss</td><td>3,3372 → 3,3166</td></tr>
+    <tr><td>Checkpoint</td><td>best_model_30.pth (5,3 GB)</td></tr>
+    <tr><td>Cosa si addestra</td><td>solo il GPT; il resto del modello resta congelato (procedura ufficiale)</td></tr>
+  </table>
+
+  <h3>Ascolto</h3>
+  <div class="row">
+    <figure style="flex:1">
+      <figcaption><strong>La tua voce</strong> — segmento di riferimento (4,9 s)</figcaption>
+      <audio controls style="width:100%" src="ref_slice.wav"></audio>
+    </figure>
+    <figure style="flex:1">
+      <figcaption><strong>GPT-SoVITS</strong> — «cancello» esce «Cancella»</figcaption>
+      <audio controls style="width:100%" src="gsv_zeroshot.wav"></audio>
+    </figure>
+    <figure style="flex:1">
+      <figcaption><strong>XTTS</strong> — pronuncia italiana corretta</figcaption>
+      <audio controls style="width:100%" src="xtts_zeroshot.wav"></audio>
+    </figure>
+    <figure style="flex:1">
+      <figcaption><strong>XTTS addestrato</strong> — 10 epoche, configurazione definitiva</figcaption>
+      <audio controls style="width:100%" src="xtts_ft_c.wav"></audio>
+    </figure>
+  </div>
+
+  <h3>Tre tentativi sull'addestrato, stesso modello</h3>
+  <table>
+    <tr><th>Condizionamento</th><th>Riferimento</th><th>Temperatura / penalty</th><th>Whisper</th><th>Esito</th></tr>
+    <tr><td>12 s</td><td>1 clip da 4,9 s</td><td>0,75 / 5,0</td><td>«…porta la lanterna, <strong>Ponturie</strong>»</td><td>100% parole, coda inventata</td></tr>
+    <tr><td>12 s</td><td>1 clip da 4,9 s</td><td>0,65 / 2,0</td><td>«Ti aspetto al Cancello Nord.»</td><td>62%: coda incomprensibile</td></tr>
+    <tr><td><strong>6 s</strong></td><td><strong>registrazione intera, 64,8 s</strong></td><td>0,7 / 3,0</td><td>«Ti aspetto al Cancello Nord. Porta la lanterna.»</td><td><strong>100% pulito</strong></td></tr>
+  </table>
+
+  <p class="note">La causa non era il campionamento: chiedevo 12 secondi di condizionamento a un riferimento lungo 4,9, e il modello allungava il contesto inventando la coda. Con 6 secondi e la registrazione completa il difetto sparisce senza toccare i pesi. Vale la regola generale: <em>condizionamento più corto del riferimento</em>, il resto è tuning.</p>
+
+  <p class="note">Il test non è un parere: il file prodotto viene riascoltato da Whisper in italiano e confrontato con la frase scritta. Un errore di pronuncia diventa una parola sbagliata nel testo riconosciuto. «Cancello» che diventa «Cancella» è il segnale delle vocali italiane lette con le regole inglesi.</p>
+
+  <h3>Da decidere</h3>
+  <p class="note">XTTS vince sulla pronuncia ma la sua licenza esclude l'uso commerciale: se il gioco esce, serve un accordo o un motore diverso. Il fine-tune XTTS sulla voce (una decina di minuti sui 20 GB) migliorerebbe il timbro, non la licenza. GPT-SoVITS resta MIT e in futuro si potrebbe addestrare una fonemizzazione italiana, ma richiede dati e tempo.</p>
+
+  <h2>Albero: farnia (Quercus robur), tre modi di farlo</h2>
+  <p class="note">Specie estratta a caso da un elenco europeo. Stessa immagine di riferimento per i due modelli generativi; il procedurale non usa l'immagine, usa regole.</p>
+
+  <div class="row">
+    <figure style="flex:1"><img src="tree_farnia.png" alt="farnia generata">
+      <figcaption><strong>Riferimento</strong><br>Qwen-Image, 1024², 22 step, 115 s. Albero intero su fondo neutro.</figcaption></figure>
+    <figure style="flex:1"><img src="tree_hun_front.png" alt="farnia Hunyuan">
+      <figcaption><strong>Hunyuan3D 2.1</strong><br>1.046.980 facce, 95.024 componenti separate, 80 s. Lettura a distanza buona, uso in gioco no.</figcaption></figure>
+  </div>
+
+  <div class="row">
+    <figure style="flex:1"><img src="tree_proc_front.png" alt="farnia procedurale">
+      <figcaption><strong>Procedurale, struttura completa</strong><br>2.623 rami, 41.968 facce, 13,6 m.</figcaption></figure>
+    <figure style="flex:1"><img src="tree_game_front.png" alt="farnia versione gioco">
+      <figcaption><strong>Procedurale, budget da gioco</strong><br>rami ≥ 3 cm: 5.136 facce, 13,4 m. Le foglie andranno su questi rami.</figcaption></figure>
+  </div>
+
+  <h3>Cosa dicono i numeri</h3>
+  <table>
+    <tr><th></th><th>Hunyuan3D</th><th>Procedurale</th></tr>
+    <tr><td>Facce</td><td>1.046.980</td><td>41.968 → 5.136 con taglio a 3 cm</td></tr>
+    <tr><td>Componenti separate</td><td>95.024 pallini</td><td>2.623 tubi (uno per ramo)</td></tr>
+    <tr><td>Altezza</td><td>normalizzata a 1,9 unità</td><td>13,6 m (13,4 m dopo il taglio)</td></tr>
+    <tr><td>Tempo</td><td>80 s</td><td>4 s (CPU, nessuna GPU)</td></tr>
+    <tr><td>Decimazione a 20k</td><td>57% dell'area persa</td><td>44% dell'area persa</td></tr>
+    <tr><td>Foglie</td><td>nessuna: pallini</td><td>da aggiungere come cards</td></tr>
+    <tr><td>Animazione</td><td>impossibile: una massa</td><td>ogni ramo ha padre e profondità</td></tr>
+  </table>
+
+  <p class="note">Correzione alla previsione: Hunyuan <em>non</em> produce una massa unica, produce 95mila pallini — a 15 metri legge come chioma. Il problema non è la lettura, è che 95mila componenti non si animano, non si decimano e non si texturizzano. La decimazione a 20k mangia il 57% della superficie: i pallini si fondono e la chioma diventa un sasso.</p>
+
+  <h3>TRELLIS: non gira su questa macchina</h3>
+  <p class="note">Installato in ambiente separato, con gli stub necessari (torchcodec, kaolin) e i pesi locali. Il blocco è nel backbone sparse: l'attenzione accetta solo <code>xformers</code> o <code>flash_attn</code> (<code>trellis/modules/sparse/attention/full_attn.py</code>, righe 6-11), le convoluzioni solo <code>spconv</code> o <code>torchsparse</code> (<code>trellis/modules/sparse/conv/__init__.py</code>). Tutte e quattro sono estensioni CUDA. Su ROCm Windows non è un problema di configurazione: serve un port.</p>
+
+  <h2>Platano Picchiatore — costruito in Blender</h2>
+  <p class="note">Il nome italiano del Whomping Willow. Costruito con lo script <code>D:\CloudGX-Duo\blender_platano.py</code> dentro Blender: struttura a colonizzazione dello spazio, raggio col modello dei pipe, tubi senza tappi, radici a contrafforte con varco, nodo che immobilizza, rigonfiamenti alle punte dei rami.</p>
+
+  <div class="row">
+    <figure style="flex:1"><img src="platano_ref.png" alt="riferimento Qwen-Image del platano picchiatore">
+      <figcaption><strong>Riferimento — Qwen-Image 2.1</strong><br>896x1152, 26 step, 117,8 s, seed 77. Tronco piegato con venature a spirale, nodo enorme, chioma che scende fino a terra.</figcaption></figure>
+    <figure style="flex:1"><img src="platano_three_quarter.png" alt="platano picchiatore, tre quarti">
+      <figcaption><strong>Il mio, tre quarti</strong><br>Stessa specie, stessa idea: ma tronco a tubo liscio, chioma a cupola che si ferma a metà altezza, nodo piccolo.</figcaption></figure>
+  </div>
+
+  <h3>Distanza dal riferimento, per punti</h3>
+  <table>
+    <tr><th>Dettaglio</th><th>Riferimento</th><th>Modello 3D</th><th>Cosa serve</th></tr>
+    <tr><td>Tronco</td><td>fibre a spirale, sezione irregolare, piega a gomito</td><td>tubo a sezione circolare, inclinato</td><td>spirale sul raggio + piega a due curvature</td></tr>
+    <tr><td>Nodo</td><td>grande, inciso, sporge come una bocca</td><td>sfera schiacciata liscia</td><td>rigonfiamento con spostamento per vertice</td></tr>
+    <tr><td>Chioma</td><td>scende fino a terra, rami pendenti</td><td>cupola che si ferma al 45% dell'altezza</td><td>gravità sui rami esterni: direzione attratta verso il basso</td></tr>
+    <tr><td>Foglie</td><td>ciuffi fitti, quasi solidi in controluce</td><td>ciuffi radi, si vede attraverso</td><td>più cards, più foglie per card</td></tr>
+    <tr><td>Radici</td><td>fuse nel terreno, deformate</td><td>contrafforti regolari</td><td>irregolarità per radice</td></tr>
+  </table>
+
+  <div class="row">
+    <figure style="flex:1"><img src="platano_front.png" alt="platano picchiatore, vista frontale">
+      <figcaption><strong>Frontale</strong><br>3.187 nodi, 22.302 facce di legno, 2.934 cards di foglie, 69 nocche. Chioma larga 13 m.</figcaption></figure>
+    <figure style="flex:1"><img src="platano_bark.png" alt="corteccia in primo piano">
+      <figcaption><strong>Corteccia a 3 m</strong><br>Fessure verticali da rumore stirato lungo Z (8:8:0,9) più bump a 0,20.</figcaption></figure>
+  </div>
+
+  <h3>Dal canone al modello</h3>
+  <table>
+    <tr><th>Tratto canonico</th><th>Applicato</th></tr>
+    <tr><td>Salice, foglie lunghe e sottili</td><td>14 foglie lanceolate per card, pendenti, 512² con alpha</td></tr>
+    <tr><td>Tronco spesso, piegato quasi a metà</td><td>curva t² con lean 4,5 m, svasamento alla base</td></tr>
+    <tr><td>Rami nodosi grossi come un pitone</td><td>2.934 rami, raggio dal numero di punte servite</td></tr>
+    <tr><td>Nodo che immobilizza, vicino alla base</td><td>rigonfiamento a 1,25 m, 0,38 x 0,20 x 0,32</td></tr>
+    <tr><td>Radici con varco per il tunnel</td><td>7 contrafforti, settore di 70° lasciato libero a 95°</td></tr>
+    <tr><td>Punte a pugno (salice capitozzato)</td><td>69 nocche nei rami di medio calibro</td></tr>
+    <tr><td>Corteccia fessurata (richiesta esplicita)</td><td>rumore verticale + bump, fessure nere su corteccia chiara</td></tr>
+  </table>
+
+  <p class="note">Scostamenti dichiarati: le foglie <em>lobate</em> della richiesta iniziale sono state sostituite con foglie di salice, perché il canone dice «long and thin». Il tronco è inclinato ma non «piegato quasi a metà» come nel libro: per quello servirebbe una deformazione del tronco con curvatura continua, non una traslazione. I rami non si muovono: l'animazione (whomping) è un altro passo, e richiede un rig delle ossa sui rami.</p>
+
+  <p class="note">Seconda iterazione, dopo il confronto col riferimento: <strong>chioma che pende</strong> (gravità nei rami, cresce con la profondità), <strong>piega a due curvature</strong> con 4,2 m di scarto sulla punta, <strong>sezione del tronco che ruota</strong> (0,30 rad/m, increspatura a tre lobi), <strong>nodo scolpito</strong> per spostamento dei vertici con solco centrale. Il nodo ora ha una forma irregolare, non è più una sfera.</p>
+
+  <p class="note">Nota di lavoro: la prima versione della spirale ha sfaldato il tronco in lastre, perché ogni anello usava lo Z del segmento e non il proprio — le sezioni non combaciavano tra segmenti adiacenti. Corretto usando lo Z per anello; da lì la superficie resta continua.</p>
+
+</body>
+</html>
