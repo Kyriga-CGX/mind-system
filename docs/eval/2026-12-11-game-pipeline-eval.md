@@ -108,6 +108,18 @@ Comandi rieseguiti sul risultato:
 
 `context-budget.test.mjs` resta rosso sia sulla copia installata sia sullo staging del branch: `26346 > 26297`. Lo sforamento è quello storico già documentato nel README; nessuna delle 79 skill upstream è stata aggiunta al catalogo, che resta a 69 voci. Non viene contato come regressione del delta, ma resta un debito aperto del sistema e non viene nascosto.
 
+## Review indipendente post-merge
+
+La prima verifica della PR #51 ha dato `BLOCKED` anche con la suite precedente verde. I tre casi erano fuori dall'eval iniziale e diventano golden failure permanenti:
+
+| ID | Difetto riprodotto | Regression test | Esito dopo il fix |
+|---|---|---|---|
+| R01 | Due generi o due discipline restavano `routed` dentro il budget di tre | `game-router-regression.test.mjs`: 2 casi, `split-required` e zero selezione | PASS |
+| R02 | `senza`, `no` e `without` trasformavano esclusioni in requisiti | 3 casi italiano/inglese + controllo `non solo`/`not only` | PASS |
+| R03 | `VENDOR.md` aveva hash stale; il manifest copriva solo 54/55 file | `vendor-integrity.test.mjs`: file set, hash, extra/mancanti e CRLF/LF | PASS, 55/55 |
+
+Il risultato 18/18 non aveva quindi coperto questi difetti. Il nuovo `--check` include gli hash vendor e fallisce su un manifest stale. La lezione di routing è che il budget totale non sostituisce i vincoli per categoria; la lezione di vendoring è che il manifest va verificato sul contenuto finale e con newline portabili.
+
 ## Decisione finale
 
-Mantenere il cambiamento sulle skill esistenti. La pipeline ora ha specializzazione on-demand, gate di produzione e playtest, validazione meccanica e docs controllate. Il prossimo gate di validità esterna è una run su un gioco reale: target keyframe → beauty corner → review → 5 tester → build. Finché quella run non esiste, il risultato dimostrato è la qualità dell'orchestrazione, non la qualità estetica di un prodotto.
+Mantenere il cambiamento sulle skill esistenti con le regressioni R01-R03 nella suite. La pipeline ora ha specializzazione on-demand, gate di produzione e playtest, validazione meccanica e docs controllate. Il prossimo gate di validità esterna è una run su un gioco reale: target keyframe → beauty corner → review → 5 tester → build. Finché quella run non esiste, il risultato dimostrato è la qualità dell'orchestrazione, non la qualità estetica di un prodotto.

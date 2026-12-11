@@ -12,7 +12,7 @@ node "<mind-game-design>/tools/game-router.mjs" --root "<progetto>" --task "<tas
 
 Per un progetto nuovo senza fingerprint, nomina il motore nella richiesta oppure usa `--engine godot|unity` dopo averlo scelto con l'utente. Il registry supporta Godot e Unity; per un motore custom leggi `vendor/awesome-gamedev-agent-skills/router/references/custom-engines.md` e registra l'adapter prima del codice.
 
-Il comando `--check` verifica registry, path e assenza di `SKILL.md` auto-caricabili:
+Il comando `--check` verifica registry, path, integrità di tutti gli hash vendor e assenza di `SKILL.md` auto-caricabili:
 
 ```powershell
 node "<mind-game-design>/tools/game-router.mjs" --check
@@ -23,7 +23,8 @@ node "<mind-game-design>/tools/game-router.mjs" --check
 - Un task produce **1 engine + 0..1 genere + 0..1 disciplina**, mai più di **3 playbook**.
 - Leggi soltanto i path in `selected`, nell'ordine engine → genere → disciplina. I path sono relativi alla cartella `mind-game-design`.
 - Non leggere il catalogo intero, gli altri documenti in `upstream-docs/` o il router upstream.
-- `split-required` significa che il task attraversa troppi domini: dividilo e riesegui. Non scartare una disciplina solo per rientrare nel budget.
+- `split-required` scatta anche con due generi o due discipline dentro il budget di tre: dividi il task e riesegui. Non scartare una capability solo per rientrare nel budget.
+- Le esclusioni esplicite (`senza`, `without`, `no`, `non`, `nessun...`) non selezionano la capability negata nella stessa clausola; `non solo` e `not only` restano richieste positive. Se la frase mescola esclusioni e requisiti in modo ambiguo, dividi il task invece di forzare il routing.
 - `unknown`, `ambiguous`, `conflict` e `unsupported` bloccano il codice. Risolvi il motore con un fingerprint, una scelta utente o un adapter registrato; mai indovinare API.
 - La versione rilevata dal progetto vince sulle baseline vendorizzate. Se è `unknown` o più recente, dichiara il limite e consulta la documentazione ufficiale prima di usare API version-sensitive.
 
