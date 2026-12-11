@@ -1,5 +1,67 @@
-.old/
-
-__pycache__/
-
+# === Segreti / locale (MAI committare) ===
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.vault/
+
+# === Dipendenze (rigenerate da lockfile) ===
+node_modules/
+**/node_modules/
+.pnp/
+.pnp.js
+
+# === Build / cache generati ===
+dist/
+build/
+out/
+.godot/
+**/.godot/
+unsloth_compiled_cache/
+.cache/
+coverage/
+*.tsbuildinfo
+*.pyc
+__pycache__/
+**/__pycache__/
+
+# === Log e dump ==
+*.log
+hs_err_pid*
+replay_pid*
+mitm.log
+core.*
+
+# === Binari temporanei / dump di analisi alla root ===
+/avc480.bin
+/avc_f1.bin
+/orig_avc.bin
+/busytest.bin
+/nonce*.bin
+/v.bin
+/via_forward.bin
+
+# === Android: path locale macchina ===
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# === Report/generati ===
+health-report.json
+
+# === Debug relay locale (path assoluti macchina) ===
+/relay4747.cjs
+/relay4747.mjs
+
+# === Vecchi file di lavoro ===
+.old/
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
