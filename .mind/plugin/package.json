@@ -6,7 +6,8 @@
     ".": "./opencode-plugin-mind-v4.ts"
   },
   "dependencies": {
-    "@opencode/plugin": "latest"
+    "@opencode/plugin": "latest",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/json-schema": "^7.0.15",

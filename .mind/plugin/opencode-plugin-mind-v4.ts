@@ -1,237 +1,358 @@
 /**
- * OpenCode Plugin: mind-v4
- * 
- * V2 native plugin with 3 core hooks:
- * 1. session.hook("prompt") - injects MIND_BARRA, MIND_ROUTE, MIND_LOOP
- * 2. tool.hook("execute.before") - enforces secrets, model-fit, gate
- * 3. session.hook("experimental.idle") - persists skills-used and barra on session end
+ * OpenCode plugin: mind-v4.
+ *
+ * The previous version wrote MIND_ROUTE into event metadata. The real plugin
+ * API says metadata "is not sent to the model", so the route never reached the
+ * model. This version uses the `context` hook to inject two SystemParts:
+ * a stable cached prefix and a variable route card + distilled barra.
+ *
+ * Hooks:
+ * 1. session "prompt"            — compute the route for every user prompt
+ * 2. session "context"           — inject the route model-visibly
+ * 3. tool "execute.before"       — secrets, model-fit, completion guard, telemetry
+ * 4. tool "execute.after"        — record tool outcome and gate results
+ * 5. session "experimental.idle" — persist real skills/tools/gates
  */
 
 import { Plugin } from "@opencode/plugin";
 import { SecretDetector, SecretInChatError } from "./secret-detector.js";
 import { ModelFitEnforcer, ModelFitError, ModelFitManifest } from "./model-fit-enforcer.js";
 import { readFileSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { decideFromText } from "../router/decision-tree.js";
+import type { Context, Route } from "../router/types.js";
+import { BarraCache, buildInjectedContext, distillBarra } from "./route-card.js";
+import { assertToolCompletionAllowed, UngatedCompletionError } from "./completion-guard.js";
 
 interface PluginOptions {
   comfyUIBaseUrl?: string;
   skillManifestPath?: string;
   barraGlobalPath?: string;
   barraProjectPath?: string;
+  contextBudgetChars?: number;
+  localModel?: boolean;
 }
 
-interface ToolExecuteBeforeEvent {
-  input: {
-    tool: string;
-    sessionID: string;
-    callID: string;
-  };
-  output: {
-    args: Record<string, unknown>;
-  };
+interface SystemPartLike {
+  type: "text";
+  text: string;
+  cache?: { type: "ephemeral" | "persistent"; ttl?: string };
 }
 
-interface PromptEvent {
-  prompt: {
-    text: string;
-    files: unknown[];
-    agents: unknown[];
-    skills: unknown[];
-  };
-  metadata: Record<string, unknown>;
-  delivery: string;
+interface PromptEventLike {
+  sessionID: string;
+  prompt: { text: string; skills?: Array<{ id: string }> };
+  metadata?: Record<string, unknown>;
+}
+
+interface ContextEventLike {
+  sessionID: string;
+  system: SystemPartLike[];
+}
+
+interface ToolBeforeEventLike {
+  tool: string;
+  sessionID: string;
+  input: unknown;
+}
+
+interface ToolAfterEventLike {
+  tool: string;
+  sessionID: string;
+  input: unknown;
+  status: "completed" | "error";
+  result?: unknown;
+  error?: unknown;
+}
+
+interface IdleEventLike {
+  sessionID: string;
+}
+
+interface SessionRecord {
+  route: Route;
+  promptText: string;
+  skillsUsed: Set<string>;
+  toolsUsed: Set<string>;
+  gatesRun: Array<{ stage: string; gate: string; status: string; at: string }>;
+  injectedChars: number;
+  startedAt: string;
 }
 
 function loadSkillManifest(manifestPath: string): ModelFitManifest | null {
   try {
     const fullPath = resolve(manifestPath);
-    if (existsSync(fullPath)) {
-      const content = readFileSync(fullPath, "utf-8");
-      return JSON.parse(content);
-    }
+    if (existsSync(fullPath)) return JSON.parse(readFileSync(fullPath, "utf-8"));
   } catch {
-    // Ignore errors, use defaults
+    // optional manifest
   }
   return null;
 }
 
-function loadBarra(barraPath: string): string {
-  try {
-    if (existsSync(barraPath)) {
-      return readFileSync(barraPath, "utf-8");
-    }
-  } catch {
-    // Ignore
-  }
-  return "";
+const MODEL_LOADER_TOOLS = new Set([
+  "comfyui_load_model",
+  "comfyui_load_checkpoint",
+  "comfyui_load_unet",
+  "comfyui_load_vae",
+  "comfyui_load_clip",
+  "comfyui_load_lora",
+  "unet_loader",
+  "checkpoint_loader",
+  "vae_loader",
+  "clip_loader",
+  "lora_loader",
+]);
+
+function detectLoop(text: string): boolean {
+  const lower = text.toLowerCase();
+  return lower.includes("non va") || lower.includes("ancora") || lower.includes("rifiuto");
 }
 
-const DEFAULT_BARRA_GLOBAL = resolve(process.cwd(), "..", "mind", "barra.md");
-const DEFAULT_BARRA_PROJECT = resolve(process.cwd(), ".mind", "barra.md");
+function summarizeRoute(route: Route): Record<string, unknown> {
+  return {
+    intent: route.intent,
+    stage: route.stages[0]?.name ?? null,
+    gate: route.gate,
+    skills: Array.from(new Set(route.stages.map((stage) => stage.name))),
+    fallback: route.fallback,
+    game: route.game ?? null,
+  };
+}
 
-// Plugin definition object - exported directly for testing, also works with Plugin.define
+function extractText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object") return "";
+  const record = value as Record<string, unknown>;
+  for (const key of ["output", "text", "content", "stdout"]) {
+    if (typeof record[key] === "string") return record[key] as string;
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
+}
+
+function gateStatusFrom(value: unknown): string | null {
+  const text = extractText(value);
+  if (!text) return null;
+  if (/"status"\s*:\s*"BLOCKED"/.test(text) || /BLOCKED/.test(text)) return "BLOCKED";
+  if (/"status"\s*:\s*"PASS"/.test(text)) return "PASS";
+  if (/"status"\s*:\s*"FAIL"/.test(text)) return "FAIL";
+  return null;
+}
+
 const pluginDefinition = {
   id: "mind-v4",
   name: "Mind V4 Plugin",
-  version: "4.0.0",
-  async setup(ctx) {
+  version: "4.1.0",
+  async setup(ctx: any) {
     const options = (ctx.options as PluginOptions) || {};
     const comfyUIBaseUrl = options.comfyUIBaseUrl || "http://127.0.0.1:8188";
+    const localModel = options.localModel ?? process.env.MIND_LOCAL_MODEL === "1";
+    const contextBudgetChars = options.contextBudgetChars ?? (localModel ? 1800 : 3000);
+    const projectDir: string = ctx.location?.directory || process.cwd();
 
-    // Load skill manifest for model-fit enumLoader
-    let manifest: ModelFitManifest = {};
-    if (options.skillManifestPath) {
-      manifest = loadSkillManifest(options.skillManifestPath) || {};
-    }
+    const manifest = options.skillManifestPath
+      ? loadSkillManifest(options.skillManifestPath) || {}
+      : {};
 
-    // Resolve barra paths (use options or defaults)
-    const barraGlobalPath = options.barraGlobalPath || DEFAULT_BARRA_GLOBAL;
-    const barraProjectPath = options.barraProjectPath || DEFAULT_BARRA_PROJECT;
-    
-    // Load barra files
-    const barraGlobal = loadBarra(barraGlobalPath);
-    const barraProject = loadBarra(barraProjectPath);
+    const barraGlobalPath =
+      options.barraGlobalPath || resolve(homedir(), ".config", "opencode", "mind", "barra.md");
+    const barraProjectPath = options.barraProjectPath || resolve(projectDir, ".mind", "barra.md");
 
     const secretDetector = new SecretDetector();
-    const modelFitEnforcer = new ModelFitEnforcer(manifest, comfyUIBaseUrl);
+    const modelFitEnforcer = new ModelFitEnforcer(manifest as ModelFitManifest, comfyUIBaseUrl);
+    const barraCache = new BarraCache();
+    const sessions = new Map<string, SessionRecord>();
+    const endedSessions = new Set<string>();
 
-    // Hook 1: session.hook("prompt") - inject MIND_BARRA, MIND_ROUTE, MIND_LOOP
-    const promptRegistration = await ctx.session.hook("prompt", async (event: PromptEvent) => {
-      // Detect loop (consecutive rejections) - simple heuristic
-      const loopDetected = event.prompt.text.toLowerCase().includes("non va") || 
-                           event.prompt.text.toLowerCase().includes("ancora") ||
-                           event.prompt.text.toLowerCase().includes("rifiuto");
-      
+    function recordFor(sessionID: string): SessionRecord {
+      let record = sessions.get(sessionID);
+      if (!record) {
+        const route = decideFromText("", {} as Context);
+        record = {
+          route,
+          promptText: "",
+          skillsUsed: new Set(),
+          toolsUsed: new Set(),
+          gatesRun: [],
+          injectedChars: 0,
+          startedAt: new Date().toISOString(),
+        };
+        sessions.set(sessionID, record);
+      }
+      return record;
+    }
+
+    // 1. Route every prompt.
+    const promptRegistration = await ctx.session.hook("prompt", async (event: PromptEventLike) => {
+      const text = event.prompt?.text || "";
+      const route = decideFromText(text, {} as Context);
+      const record = recordFor(event.sessionID);
+      record.route = route;
+      record.promptText = text;
+      record.startedAt = new Date().toISOString();
+
+      for (const skill of event.prompt?.skills ?? []) {
+        if (skill?.id) record.skillsUsed.add(String(skill.id));
+      }
+
       event.metadata = {
-        ...event.metadata,
-        MIND_BARRA: {
-          global: barraGlobal,
-          project: barraProject,
-        },
-        MIND_ROUTE: null, // Will be filled by router
-        MIND_LOOP: loopDetected,
+        ...(event.metadata ?? {}),
+        MIND_ROUTE: summarizeRoute(route),
+        MIND_LOOP: detectLoop(text),
       };
-      
-      return event;
     });
 
-    // Hook 2: tool.hook("execute.before") - enforce secrets, model-fit, gate
-    const toolRegistration = await ctx.tool.hook("execute.before", async (event: ToolExecuteBeforeEvent) => {
-      const { tool, sessionID, callID } = event.input;
-      const args = event.output?.args || {};
+    // 2. Inject the route model-visibly (metadata is not sent to the model).
+    const contextRegistration = await ctx.session.hook("context", async (event: ContextEventLike) => {
+      const record = recordFor(event.sessionID);
+      const globalBarra = barraCache.load(barraGlobalPath);
+      const projectBarra = barraCache.load(barraProjectPath);
+      const barra = distillBarra(globalBarra, projectBarra, record.promptText, {
+        maxChars: Math.max(600, Math.floor(contextBudgetChars / 2)),
+        maxGlobal: localModel ? 2 : 4,
+        maxProject: 2,
+        maxRifiuti: 1,
+      });
 
-      // 1. Secret Detection - check all string arguments for secrets
-      for (const [key, value] of Object.entries(args)) {
+      const built = buildInjectedContext(record.route, barra, {
+        localModel,
+        maxChars: localModel ? 700 : 1200,
+      });
+      record.injectedChars = built.chars;
+
+      const parts: SystemPartLike[] = event.system ?? [];
+      parts.unshift({ type: "text", text: built.stablePrefix, cache: { type: "persistent" } });
+      parts.splice(1, 0, { type: "text", text: built.variable });
+      event.system = parts;
+    });
+
+    // 3. Enforce secrets, model-fit and completion evidence before a tool runs.
+    const toolBeforeRegistration = await ctx.tool.hook("execute.before", async (event: ToolBeforeEventLike) => {
+      const { tool, sessionID } = event;
+      const input = event.input;
+      const record = recordFor(sessionID);
+      record.toolsUsed.add(tool);
+
+      // Secrets: walk strings, including object values.
+      const checkValue = (value: unknown): void => {
         if (typeof value === "string") {
           try {
             secretDetector.checkAndThrow(value);
-          } catch (e) {
-            if (e instanceof SecretInChatError) {
-              console.warn(`[mind-v4] Secret detected in tool ${tool} arg ${key}: ${e.secretType} at position ${e.position}`);
-              throw new Error(`Secret detected in ${tool} arguments: ${e.secretType}. Secrets are not allowed in tool calls.`);
+          } catch (error) {
+            if (error instanceof SecretInChatError) {
+              throw new Error(
+                `Secret detected in ${tool} input: ${error.secretType}. Secrets are not allowed in tool calls.`
+              );
             }
-            throw e;
+            throw error;
           }
-        } else if (typeof value === "object" && value !== null) {
-          const checkObject = (obj: Record<string, unknown>, prefix = "") => {
-            for (const [k, v] of Object.entries(obj)) {
-              const fullKey = prefix ? `${prefix}.${k}` : k;
-              if (typeof v === "string") {
-                try {
-                  secretDetector.checkAndThrow(v);
-                } catch (e) {
-                  if (e instanceof SecretInChatError) {
-                    console.warn(`[mind-v4] Secret detected in tool ${tool} arg ${fullKey}: ${e.secretType} at position ${e.position}`);
-                    throw new Error(`Secret detected in ${tool} arguments (${fullKey}): ${e.secretType}. Secrets are not allowed in tool calls.`);
-                  }
-                  throw e;
-                }
-              } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
-                checkObject(v as Record<string, unknown>, fullKey);
-              }
-            }
-          };
-          checkObject(value as Record<string, unknown>, key);
+        } else if (Array.isArray(value)) {
+          for (const entry of value) checkValue(entry);
+        } else if (value && typeof value === "object") {
+          for (const entry of Object.values(value as Record<string, unknown>)) checkValue(entry);
         }
-      }
+      };
+      checkValue(input);
 
-      // 2. Model-Fit Enforcement - check if tool is a ComfyUI model loader
-      const modelLoaderTools = [
-        "comfyui_load_model",
-        "comfyui_load_checkpoint",
-        "comfyui_load_unet",
-        "comfyui_load_vae",
-        "comfyui_load_clip",
-        "comfyui_load_lora",
-        "unet_loader",
-        "checkpoint_loader",
-        "vae_loader",
-        "clip_loader",
-        "lora_loader"
-      ];
-
-      if (modelLoaderTools.includes(tool)) {
+      // Model-fit for local ComfyUI loaders.
+      if (MODEL_LOADER_TOOLS.has(tool)) {
         try {
-          await modelFitEnforcer.checkFromToolArgs(args as Record<string, unknown>);
-        } catch (e) {
-          if (e instanceof ModelFitError) {
-            console.warn(`[mind-v4] Model-fit check failed for ${tool}: ${e.requestedModel} not in ${e.loader} enum`);
+          await modelFitEnforcer.checkFromToolArgs((input ?? {}) as Record<string, unknown>);
+        } catch (error) {
+          if (error instanceof ModelFitError) {
             throw new Error(
-              `Model "${e.requestedModel}" not available in local ComfyUI (${e.loader}). ` +
-              `Available models: ${e.availableModels.slice(0, 5).join(", ")}${e.availableModels.length > 5 ? "..." : ""}. ` +
-              `Download the model first, then retry.`
+              `Model "${error.requestedModel}" not available in local ComfyUI (${error.loader}). ` +
+                `Available: ${error.availableModels.slice(0, 5).join(", ")}. Download it first.`
             );
           }
-          throw e;
+          throw error;
         }
       }
 
-      // 3. Gate Check (stub - logs for now)
-      if (tool === "write" || tool === "edit") {
-        console.debug(`[mind-v4] Gate check for ${tool} - stub`);
+      // A stage cannot be written as DONE without gate evidence.
+      try {
+        assertToolCompletionAllowed(tool, input);
+      } catch (error) {
+        if (error instanceof UngatedCompletionError) {
+          throw new Error(`[mind-v4] ${error.message}: gate evidence required before DONE`);
+        }
+        throw error;
+      }
+
+      if (tool === "skill" && input && typeof input === "object") {
+        const id = (input as Record<string, unknown>).id;
+        if (typeof id === "string") record.skillsUsed.add(id);
       }
     });
 
-    // Hook 3: session.hook("experimental.idle") - persist skills-used and barra
-    let sessionEnded = false;
-    const idleRegistration = await ctx.session.hook("experimental.idle", async () => {
-      if (sessionEnded) return;
-      sessionEnded = true;
+    // 4. Record tool outcomes and concrete gate results.
+    const toolAfterRegistration = await ctx.tool.hook("execute.after", async (event: ToolAfterEventLike) => {
+      const record = recordFor(event.sessionID);
+      record.toolsUsed.add(event.tool);
+      const payload = event.status === "completed" ? event.result : event.error;
 
+      const text = extractText(payload) + " " + extractText(event.input);
+      const isGateRun =
+        event.tool === "run_playable_gate" || /playable-gate|run-playable-gate/.test(text);
+
+      if (isGateRun) {
+        const status = gateStatusFrom(payload) ?? (event.status === "error" ? "FAIL" : "UNKNOWN");
+        const gate = /godot/i.test(text) ? "playable-godot" : "playable-three";
+        record.gatesRun.push({
+          stage: record.route.stages[0]?.name ?? "unknown",
+          gate,
+          status,
+          at: new Date().toISOString(),
+        });
+      }
+    });
+
+    // 5. Persist real data at session end.
+    const idleRegistration = await ctx.session.hook("experimental.idle", async (event: IdleEventLike) => {
+      if (endedSessions.has(event.sessionID)) return;
+      endedSessions.add(event.sessionID);
+
+      const record = recordFor(event.sessionID);
       try {
-        // Persist skills-used to storage (as array, per test expectation)
-        const skillsUsed = [{
-          timestamp: new Date().toISOString(),
-          sessionID: ctx.session?.id || "unknown",
-          skills: [], // Would be populated from actual usage
-          barra: {
-            global: barraGlobalPath,
-            project: barraProjectPath,
+        const skillsUsed = [
+          {
+            timestamp: new Date().toISOString(),
+            sessionID: event.sessionID,
+            intent: record.route.intent,
+            stage: record.route.stages[0]?.name ?? null,
+            gate: record.route.gate,
+            skills: Array.from(record.skillsUsed),
+            tools: Array.from(record.toolsUsed),
+            gates: record.gatesRun,
+            injectedChars: record.injectedChars,
+            barra: { global: barraGlobalPath, project: barraProjectPath },
           },
-        }];
-        
+        ];
         await ctx.storage.set("mind:skills-used", skillsUsed);
-        
-        // Persist barra (with string paths, per test expectation)
         await ctx.storage.set("mind:barra", {
           global: barraGlobalPath,
           project: barraProjectPath,
+          globalChars: barraCache.load(barraGlobalPath).length,
+          projectChars: barraCache.load(barraProjectPath).length,
         });
-        
-        console.info(`[mind-v4] Persisted skills-used and barra to storage`);
-      } catch (e) {
-        console.error(`[mind-v4] Failed to persist on session end:`, e);
+        await ctx.storage.set("mind:last-route", summarizeRoute(record.route));
+      } catch (error) {
+        console.error(`[mind-v4] failed to persist session state:`, error);
       }
     });
 
-    // Cleanup on plugin unload
     return () => {
-      promptRegistration.unregister();
-      toolRegistration.unregister();
-      idleRegistration.unregister();
+      promptRegistration?.unregister?.();
+      contextRegistration?.unregister?.();
+      toolBeforeRegistration?.unregister?.();
+      toolAfterRegistration?.unregister?.();
+      idleRegistration?.unregister?.();
     };
   },
 };
 
-// Export for Opencode (uses Plugin.define) and for testing (direct object)
-export default Plugin.define ? Plugin.define(pluginDefinition) : pluginDefinition;
+export default Plugin.define ? Plugin.define(pluginDefinition as any) : pluginDefinition;

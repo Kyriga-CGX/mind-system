@@ -1,188 +1,249 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import type { Plugin, Context } from "@opencode/plugin"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, writeFileSync, utimesSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 // Mock the @opencode/plugin module
 vi.mock("@opencode/plugin", () => ({
   Plugin: {
-    define: (plugin: Plugin) => plugin,
+    define: (plugin: unknown) => plugin,
   },
-}))
+}));
+
+type Hook = (event: any) => Promise<void> | void;
 
 describe("opencode-plugin-mind-v4", () => {
-  let plugin: Plugin
-  let mockContext: Partial<Context>
-  let mockSessionHook: ReturnType<typeof vi.fn>
-  let mockToolHook: ReturnType<typeof vi.fn>
-  let mockStorageSet: ReturnType<typeof vi.fn>
-  let mockStorageGet: ReturnType<typeof vi.fn>
-  let mockAppLog: ReturnType<typeof vi.fn>
+  let plugin: any;
+  let sessionHooks: Map<string, Hook>;
+  let toolHooks: Map<string, Hook>;
+  let storageSet: ReturnType<typeof vi.fn>;
+  let tempDir: string;
+
+  function makeContext(options: Record<string, unknown> = {}) {
+    return {
+      session: {
+        hook: vi.fn(async (name: string, callback: Hook) => {
+          sessionHooks.set(name, callback);
+          return { unregister: vi.fn() };
+        }),
+      },
+      tool: {
+        hook: vi.fn(async (name: string, callback: Hook) => {
+          toolHooks.set(name, callback);
+          return { unregister: vi.fn() };
+        }),
+      },
+      storage: {
+        set: storageSet,
+        get: vi.fn().mockResolvedValue(undefined),
+      },
+      app: { log: vi.fn() },
+      location: { directory: tempDir, project: { id: "domande" } },
+      options,
+    };
+  }
+
+  async function setup(options: Record<string, unknown> = {}) {
+    await plugin.setup(makeContext(options));
+  }
+
+  function prompt(text: string, sessionID = "s1"): any {
+    return { sessionID, prompt: { text, skills: [] }, metadata: {} };
+  }
+
+  function contextEvent(sessionID = "s1"): any {
+    return { sessionID, system: [] };
+  }
 
   beforeEach(async () => {
-    mockSessionHook = vi.fn().mockResolvedValue({ unregister: vi.fn() })
-    mockToolHook = vi.fn().mockResolvedValue({ unregister: vi.fn() })
-    mockStorageSet = vi.fn().mockResolvedValue(undefined)
-    mockStorageGet = vi.fn().mockResolvedValue(undefined)
-    mockAppLog = vi.fn().mockResolvedValue(undefined)
+    sessionHooks = new Map();
+    toolHooks = new Map();
+    storageSet = vi.fn().mockResolvedValue(undefined);
+    tempDir = mkdtempSync(join(tmpdir(), "mind-plugin-"));
+    vi.resetModules();
+    const module = await import("./opencode-plugin-mind-v4.ts");
+    plugin = module.default;
+  });
 
-    mockContext = {
-      session: {
-        hook: mockSessionHook,
-      } as any,
-      tool: {
-        hook: mockToolHook,
-      } as any,
-      storage: {
-        set: mockStorageSet,
-        get: mockStorageGet,
-      } as any,
-      app: {
-        log: mockAppLog,
-      } as any,
-      location: {
-        directory: "F:\\OpenCode Project\\Domande",
-        project: { id: "domande" },
-      } as any,
-      options: {} as any,
-    }
+  afterEach(() => {
+    try { rmSync(tempDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  });
 
-    // Import the plugin after mocks are set up
-    const module = await import("./opencode-plugin-mind-v4.ts")
-    plugin = module.default
-  })
+  it("exports a plugin definition", () => {
+    expect(plugin).toBeDefined();
+    expect(plugin.id).toBe("mind-v4");
+    expect(plugin.name).toBe("Mind V4 Plugin");
+    expect(plugin.version).toBe("4.1.0");
+    expect(typeof plugin.setup).toBe("function");
+  });
 
-  it("exports a plugin definition with id, name, version, and setup", () => {
-    expect(plugin).toBeDefined()
-    expect(plugin.id).toBe("mind-v4")
-    expect(plugin.name).toBe("Mind V4 Plugin")
-    expect(plugin.version).toBe("4.0.0")
-    expect(typeof plugin.setup).toBe("function")
-  })
+  it("registers prompt, context, idle, execute.before and execute.after", async () => {
+    await setup();
+    expect([...sessionHooks.keys()].sort()).toEqual([
+      "context",
+      "experimental.idle",
+      "prompt",
+    ]);
+    expect([...toolHooks.keys()].sort()).toEqual(["execute.after", "execute.before"]);
+  });
 
-  it("registers 3 hooks in setup: prompt, tool.execute.before, session idle", async () => {
-    await plugin.setup(mockContext as Context)
+  it("computes a non-null game route on a short prompt", async () => {
+    await setup();
+    const event = prompt(
+      "Crea un mini gioco 3D in cui un cubo si muove su un piano con WASD e la camera lo segue"
+    );
+    await sessionHooks.get("prompt")!(event);
 
-    // Verify prompt hook registered
-    expect(mockSessionHook).toHaveBeenCalledWith("prompt", expect.any(Function))
+    expect(event.metadata.MIND_ROUTE).toBeTruthy();
+    expect(event.metadata.MIND_ROUTE.intent).toBe("gioco");
+    expect(event.metadata.MIND_ROUTE.gate).toBe("playable");
+    expect(event.metadata.MIND_ROUTE.skills).toContain("game-movement");
+    expect(event.metadata.MIND_ROUTE.game.engine).toBe("three");
+  });
 
-    // Verify tool.execute.before hook registered
-    expect(mockToolHook).toHaveBeenCalledWith("execute.before", expect.any(Function))
+  it("injects route and gate into the model-visible context", async () => {
+    await setup();
+    const p = prompt("Crea un mini gioco 3D con WASD");
+    await sessionHooks.get("prompt")!(p);
 
-    // Verify session idle hook registered (session end equivalent)
-    expect(mockSessionHook).toHaveBeenCalledWith("experimental.idle", expect.any(Function))
+    const context = contextEvent();
+    await sessionHooks.get("context")!(context);
 
-    // Total 3 hooks
-    expect(mockSessionHook).toHaveBeenCalledTimes(2)
-    expect(mockToolHook).toHaveBeenCalledTimes(1)
-  })
+    expect(context.system).toHaveLength(2);
+    expect(context.system[0].text).toContain("MIND v4");
+    expect(context.system[0].cache?.type).toBe("persistent");
+    expect(context.system[1].text).toContain("INTENT: gioco");
+    expect(context.system[1].text).toContain("GATE: playable");
+    expect(context.system[1].text).toContain("SKILLS:");
+  });
 
-  it("prompt hook injects MIND_BARRA, MIND_ROUTE, MIND_LOOP into prompt metadata", async () => {
-    await plugin.setup(mockContext as Context)
+  it("reads a barra change without restarting the plugin", async () => {
+    const globalBarra = join(tempDir, "barra-global.md");
+    const projectBarra = join(tempDir, "barra.md");
+    writeFileSync(
+      globalBarra,
+      "## Barra\n- **Metodo**: ogni giudizio dichiara la fonte\n"
+    );
+    writeFileSync(
+      projectBarra,
+      "## Barra\n- **WASD iniziale**: il cubo si muove con WASD\n"
+    );
 
-    // Get the prompt hook callback
-    const promptHookCall = mockSessionHook.mock.calls.find(
-      (call) => call[0] === "prompt"
-    )
-    expect(promptHookCall).toBeDefined()
+    await setup({ barraGlobalPath: globalBarra, barraProjectPath: projectBarra });
 
-    const promptCallback = promptHookCall[1]
-    const mockEvent = {
-      prompt: {
-        text: "test prompt",
-        files: [],
-        agents: [],
-        skills: [],
-      },
-      metadata: {},
-      delivery: "steer",
-    }
+    const p = prompt("Crea un gioco 3D con WASD");
+    await sessionHooks.get("prompt")!(p);
 
-    await promptCallback(mockEvent)
+    const first = contextEvent();
+    await sessionHooks.get("context")!(first);
+    expect(first.system[1].text).toContain("WASD iniziale");
 
-    // Check that metadata contains the three required keys
-    expect(mockEvent.metadata).toHaveProperty("MIND_BARRA")
-    expect(mockEvent.metadata).toHaveProperty("MIND_ROUTE")
-    expect(mockEvent.metadata).toHaveProperty("MIND_LOOP")
-  })
+    writeFileSync(
+      projectBarra,
+      "## Barra\n- **WASD aggiornato**: il cubo si muove con WASD e camera\n"
+    );
+    const future = new Date(Date.now() + 5_000);
+    utimesSync(projectBarra, future, future);
 
-  it("tool.execute.before hook enforces secrets, model-fit, gate (stub)", async () => {
-    await plugin.setup(mockContext as Context)
+    const second = contextEvent();
+    await sessionHooks.get("context")!(second);
+    expect(second.system[1].text).toContain("WASD aggiornato");
+  });
 
-    const toolHookCall = mockToolHook.mock.calls.find(
-      (call) => call[0] === "execute.before"
-    )
-    expect(toolHookCall).toBeDefined()
+  it("does not inject another project's barra", async () => {
+    const globalBarra = join(tempDir, "barra-global.md");
+    const projectBarra = join(tempDir, "barra.md");
+    writeFileSync(globalBarra, "## Barra\n- **Metodo**: fonte citata\n");
+    writeFileSync(
+      projectBarra,
+      "## Barra\n- **Identificazione a 15 m**: la carrozzeria della GR86\n"
+    );
 
-    const toolCallback = toolHookCall[1]
+    await setup({ barraGlobalPath: globalBarra, barraProjectPath: projectBarra });
+    const p = prompt("Crea un gioco 3D con WASD e un cubo");
+    await sessionHooks.get("prompt")!(p);
 
-    // Test secret enforcement - should block tools with secret-like input
-    const secretEvent = {
-      tool: "write",
-      input: { content: "API_KEY=sk-12345" },
-      sessionID: "test-session",
-      agent: "test-agent",
-      messageID: "test-message",
-      id: "test-call",
-      codemode: false,
-      info: undefined,
-    }
+    const context = contextEvent();
+    await sessionHooks.get("context")!(context);
+    expect(context.system[1].text).not.toContain("GR86");
+    expect(context.system[1].text).toContain("Metodo");
+  });
 
-    // The hook should run without throwing (stub implementation)
-    await toolCallback(secretEvent)
+  it("blocks DONE without gate evidence", async () => {
+    await setup();
+    await sessionHooks.get("prompt")!(prompt("crea un gioco"));
+    const before = toolHooks.get("execute.before")!;
 
-    // Test model-fit check stub
-    const modelEvent = {
-      tool: "model-fit",
-      input: { model: "some-model" },
-      sessionID: "test-session",
-      agent: "test-agent",
-      messageID: "test-message",
-      id: "test-call",
-      codemode: false,
-      info: undefined,
-    }
-    await toolCallback(modelEvent)
-
-    // Test gate check stub
-    const gateEvent = {
-      tool: "gate-check",
-      input: { gate: "verification" },
-      sessionID: "test-session",
-      agent: "test-agent",
-      messageID: "test-message",
-      id: "test-call",
-      codemode: false,
-      info: undefined,
-    }
-    await toolCallback(gateEvent)
-  })
-
-  it("session idle hook persists skills-used and barra to storage", async () => {
-    await plugin.setup(mockContext as Context)
-
-    const idleHookCall = mockSessionHook.mock.calls.find(
-      (call) => call[0] === "experimental.idle"
-    )
-    expect(idleHookCall).toBeDefined()
-
-    const idleCallback = idleHookCall[1]
-    const mockIdleEvent = {
-      sessionID: "test-session",
-      background: [],
-    }
-
-    await idleCallback(mockIdleEvent)
-
-    // Verify storage.set was called with skills-used and barra data
-    expect(mockStorageSet).toHaveBeenCalledWith(
-      "mind:skills-used",
-      expect.any(Array)
-    )
-    expect(mockStorageSet).toHaveBeenCalledWith(
-      "mind:barra",
-      expect.objectContaining({
-        global: expect.any(String),
-        project: expect.any(String),
+    await expect(
+      before({
+        tool: "write",
+        sessionID: "s1",
+        input: {
+          filePath: join(tempDir, ".mind", "state.json"),
+          content: JSON.stringify({
+            stage: "game-boot",
+            status: "DONE",
+            gatesPassed: [],
+            stageEvidence: {},
+          }),
+        },
       })
-    )
-  })
-})
+    ).rejects.toThrow(/gate evidence required/);
+
+    await expect(
+      before({
+        tool: "write",
+        sessionID: "s1",
+        input: {
+          filePath: join(tempDir, ".mind", "state.json"),
+          content: JSON.stringify({
+            stage: "game-boot",
+            status: "DONE",
+            stageEvidence: [{ gate: "playable", artifact: { frames: 10 } }],
+          }),
+        },
+      })
+    ).resolves.toBeUndefined();
+  });
+
+  it("blocks secrets in tool input", async () => {
+    await setup();
+    const before = toolHooks.get("execute.before")!;
+    await expect(
+      before({
+        tool: "write",
+        sessionID: "s1",
+        input: { filePath: "a.txt", content: "API_KEY=sk-1234567890abcdefghijkl" },
+      })
+    ).rejects.toThrow(/Secret detected/);
+  });
+
+  it("persists real skills, tools and gates on idle", async () => {
+    await setup();
+    await sessionHooks.get("prompt")!(prompt("crea un gioco 3D"));
+
+    await toolHooks.get("execute.before")!({
+      tool: "skill",
+      sessionID: "s1",
+      input: { id: "three-3d" },
+    });
+
+    await toolHooks.get("execute.after")!({
+      tool: "run_playable_gate",
+      sessionID: "s1",
+      input: { engine: "three" },
+      status: "completed",
+      result: { status: "PASS" },
+    });
+
+    await sessionHooks.get("experimental.idle")!({ sessionID: "s1" });
+
+    const skillsCall = storageSet.mock.calls.find((call) => call[0] === "mind:skills-used");
+    expect(skillsCall).toBeDefined();
+    const record = (skillsCall![1] as any[])[0];
+    expect(record.intent).toBe("gioco");
+    expect(record.skills).toContain("three-3d");
+    expect(record.tools).toContain("run_playable_gate");
+    expect(record.gates[0].status).toBe("PASS");
+  });
+});

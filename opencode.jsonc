@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Repo-scoped wiring for the mind orchestration. The global config still
+  // declares its own plugins; this file adds the mind plugin for this project.
+  "plugins": ["./.mind/plugin/opencode-plugin-mind-v4.ts"],
+
+  // Keep the global skill root and add the in-repo game skill pack.
+  "skills": [
+    "~/.config/opencode/mind/skills",
+    "./.mind/skills/mind-game-skills/skills"
+  ]
+}
