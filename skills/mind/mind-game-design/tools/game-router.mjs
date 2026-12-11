@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectVendorIntegrity } from './vendor-integrity.mjs';
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const designRoot = path.resolve(toolsDir, '..');
@@ -76,9 +77,35 @@ export function detectEngine(root, explicit = '', task = '') {
   return { status: 'ok', engine, version, evidence };
 }
 
+function clauseStartBefore(text, index) {
+  const boundaries = /[,;.\n!?]|\b(?:ma|però|pero|but|however|tuttavia)\b/giu;
+  let start = 0;
+  for (const match of text.slice(0, index).matchAll(boundaries)) start = match.index + match[0].length;
+  return start;
+}
+
+function isNegatedOccurrence(text, index) {
+  const clause = text.slice(clauseStartBefore(text, index), index);
+  const negations = [...clause.matchAll(/\b(?:senza|without|no|non|nessun(?:o|a|i|e)?|exclude|excluding|avoid|skip)\b/giu)];
+  if (!negations.length) return false;
+  const last = negations.at(-1);
+  const fromCue = clause.slice(last.index);
+  if (/^(?:non\s+solo|not\s+only)\b/iu.test(fromCue)) return false;
+  const afterCue = fromCue.slice(last[0].length);
+  return !/\b(?:aggiungi|aggiungere|implementa|implementare|crea|create|add|con|with)\b/iu.test(afterCue);
+}
+
 function scoreModule(module, task) {
   const haystack = task.toLowerCase();
-  const matched = module.keywords.filter((keyword) => haystack.includes(keyword.toLowerCase()));
+  const matched = module.keywords.filter((keyword) => {
+    const needle = keyword.toLowerCase();
+    let index = haystack.indexOf(needle);
+    while (index !== -1) {
+      if (!isNegatedOccurrence(haystack, index)) return true;
+      index = haystack.indexOf(needle, index + needle.length);
+    }
+    return false;
+  });
   return { module, score: matched.length, matched };
 }
 
@@ -126,7 +153,11 @@ export function routeTask({ root, task, engine = '' }) {
     .filter((entry) => entry.module.kind === 'discipline' && entry.score > 0)
     .sort(byScoreThenPriority);
   const required = [engineChoice, ...genres, ...disciplines];
-  const selected = required.length <= registry.max_playbooks ? required : [];
+  const violations = [];
+  if (genres.length > 1) violations.push(`generi multipli: ${genres.map((entry) => entry.module.id).join(', ')}`);
+  if (disciplines.length > 1) violations.push(`discipline multiple: ${disciplines.map((entry) => entry.module.id).join(', ')}`);
+  if (required.length > registry.max_playbooks) violations.push(`${required.length} playbook totali`);
+  const selected = violations.length === 0 ? required : [];
   const output = {
     schema: 1,
     status: selected.length ? 'routed' : 'split-required',
@@ -141,7 +172,7 @@ export function routeTask({ root, task, engine = '' }) {
     catalog_global: false,
   };
   if (!selected.length) {
-    output.message = `La richiesta attraversa ${required.length} capability: dividila in task da al massimo ${registry.max_playbooks}; nessun playbook e stato scelto automaticamente.`;
+    output.message = `La richiesta supera il contratto 1 engine + 0..1 genere + 0..1 disciplina (massimo ${registry.max_playbooks}): ${violations.join('; ')}. Dividila in task; nessun playbook e stato scelto automaticamente.`;
   }
   return output;
 }
@@ -163,6 +194,8 @@ export function checkRegistry() {
     }
   }
   const vendorRoot = path.join(designRoot, 'references', 'vendor', 'awesome-gamedev-agent-skills');
+  const integrity = inspectVendorIntegrity(vendorRoot);
+  errors.push(...integrity.errors);
   const stack = [vendorRoot];
   while (stack.length) {
     const current = stack.pop();
@@ -173,7 +206,7 @@ export function checkRegistry() {
     }
   }
   if (errors.length) throw new Error(errors.join('\n'));
-  return { modules: registry.modules.length, max_playbooks: registry.max_playbooks };
+  return { modules: registry.modules.length, max_playbooks: registry.max_playbooks, vendor_files: integrity.files };
 }
 
 function usage() {
@@ -189,7 +222,7 @@ function main() {
   }
   if (args.check) {
     const result = checkRegistry();
-    console.log(`REGISTRY OK: ${result.modules} moduli, max ${result.max_playbooks} playbook, zero SKILL.md nel vendor`);
+    console.log(`REGISTRY OK: ${result.modules} moduli, max ${result.max_playbooks} playbook, zero SKILL.md nel vendor, ${result.vendor_files}/${result.vendor_files} hash`);
     return 0;
   }
   const result = routeTask(args);

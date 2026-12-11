@@ -28,7 +28,7 @@ Sono incluse inoltre:
 
 - Ogni `SKILL.md` upstream è stato spostato senza cambiarne il contenuto in `upstream-docs/<nome>.md`. In questo modo resta consultabile ma non viene auto-caricato come skill.
 - Non sono stati modificati gli altri file upstream in questo vendoring. I wrapper e le regole mind vivono fuori dal subset.
-- `SHA256SUMS.txt` fotografa i file acquisiti; va rigenerato a ogni sync deliberato del subset.
+- `SHA256SUMS.txt` fotografa i file acquisiti; va rigenerato a ogni sync deliberato del subset. Per i file testuali gli hash normalizzano CRLF in LF, così il controllo resta identico su Windows e Unix; i binari usano i byte originali.
 
 ## Esclusioni deliberate
 
