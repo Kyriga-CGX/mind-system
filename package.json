@@ -8,9 +8,11 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:node": "node --test scripts/discord-announce.test.mjs scripts/git-hook-pre-push.test.mjs .opencode/plugins/discord-pending.test.mjs",
+    "test:node": "node --test scripts/discord-announce.test.mjs scripts/git-hook-pre-push.test.mjs scripts/install-mind-plugin.test.mjs .opencode/plugins/discord-pending.test.mjs",
     "typecheck": "tsc -p tsconfig.typecheck.json",
-    "playable-gate": "tsx scripts/run-playable-gate.ts"
+    "playable-gate": "tsx scripts/run-playable-gate.ts",
+    "gate:template": "tsx scripts/run-playable-gate.ts --engine three --project .mind/templates/three-3d --evidence-dir .mind/evidence/playable-gate/verify",
+    "verify": "npm run typecheck && npm test && npm run test:node && npm run gate:template"
   },
   "keywords": [
     "orchestration",

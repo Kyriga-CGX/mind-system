@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 302/302
+`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 307/307
 
 ---
 
@@ -70,9 +70,10 @@ Quattro strati, ciascuno con una responsabilità sola.
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Il plugin nativo (`opencode-plugin-mind-v4.ts`) aggancia il sistema a tre punti: inietta la barra e
-la rotta nel prompt, controlla segreti e model-fit prima di ogni tool, e persiste lo stato a fine
-sessione. Non è decorazione: è dove l'orchestrazione tocca davvero il runtime.
+Il plugin nativo (`opencode-plugin-mind-v4.ts`) aggancia il sistema a cinque punti: calcola la rotta
+a ogni prompt, la inietta nel hook `context` come `SystemPart` **visibile al modello** (i metadata
+non vengono inviati), applica segreti/model-fit/completion guard prima di ogni tool, registra l'esito
+dopo, e persiste skill/tool/gate a fine sessione. Non è decorazione: è dove l'orchestrazione tocca davvero il runtime.
 
 ---
 
@@ -194,14 +195,14 @@ Lo stato attuale è onesto: **router + validatore + template + 7 skill di base**
 testati (`godot-core`, `godot-2d`, `godot-3d`, `unity-core`, `genre-platformer`,
 `discipline-physics`, `three-3d`); il catalogo completo è il lavoro successivo, con lo stesso
 contratto di authoring (descrizione-trigger, `## Gotchas` sintomo→causa→fix, note di versione
-datate, `python scripts/validate-skills.py`).
+datate, `python .mind/skills/mind-game-skills/scripts/validate-skills.py`).
 
 Il router sceglie al massimo due-tre skill per richiesta — engine + genere + disciplina — invece di
 caricare tutto:
 
 ```bash
-python scripts/validate-skills.py            # contratto di authoring
-python scripts/run-trigger-evals.py          # il router carica le skill giuste?
+python .mind/skills/mind-game-skills/scripts/validate-skills.py     # contratto di authoring
+python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py   # copertura (SKIP se la skill non esiste)
 ```
 
 ---
@@ -263,11 +264,13 @@ contiene credenziali: vedi `.gitignore`.
 | `npm test` | suite vitest (`*.test.ts`) |
 | `npm run test:node` | suite `node:test` (`*.test.mjs`) |
 | `npm run typecheck` | `tsc --noEmit` sul codice sorgente |
+| `npm run verify` | typecheck + vitest + node:test + Playable Gate sul template |
 | `node scripts/verify-skills.mjs` | conteggio verificabile delle skill (globali + Game Pack) |
+| `node scripts/install-mind-plugin.mjs --check` | dice se il plugin è nella config globale (`--apply` per aggiungerlo) |
 | `npx tsx scripts/run-playable-gate.ts --engine three --project <dir>` | Playable Gate: PASS/FAIL/BLOCKED con PNG e JSON |
 | `npx tsx scripts/route-preview.ts "<prompt>"` | stampa intent, gate, stage e spec game della rotta |
 | `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
-| `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | report di copertura; esce 1 finché il catalogo generi non è completo |
+| `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura: PASS/SKIP; `--strict` tratta gli SKIP come errore |
 | `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
 | `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
 | `npx tsx scripts/migrate-v3-to-v4.ts` | migrazione una-tantum V3 → V4 |
@@ -312,10 +315,10 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **302/302** (`npm test`) + **32/32** (`npm run test:node`).
+- Test: **307/307** (`npm test`) + **39/39** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
-- Validator del Game Pack: **OK** (7 skill). Trigger eval: **2/10** con il catalogo attuale; i
-  fallimenti sono skill di genere/disciplina non ancora scritte, non bug del router.
+- Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
+  attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.
 - Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **BLOCKED** su Godot
   (binario assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
 - Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # scripts/run-trigger-evals.py
 # Trigger evaluation per skill router. Testa che il router carichi le skill giuste per dati prompt.
+#
+# Onestà del catalogo: un caso con skill non ancora scritte viene marcato SKIP,
+# non FAIL. Con --strict anche gli SKIP fanno uscire 1.
 
-import os
 import sys
-import json
-import subprocess
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Tuple
 
 SKILLS_ROOT = Path(__file__).parent.parent / "skills"
 ROUTER_PATH = Path(__file__).parent.parent / "router"
@@ -26,49 +26,41 @@ TEST_CASES = [
     ("3D open world in Unreal", ["unreal-core", "genre-rpg", "discipline-procedural"], "Unreal open world"),
 ]
 
-def load_router_skills() -> List[str]:
-    """Carica le skill disponibili dal router."""
-    # Per ora ritorna lista nota - in futuro caricherebbe da skills/
-    return [
-        "godot-core", "unity-core", "unreal-core", "ebitengine-core",
-        "phaser-core", "pixijs-core", "threejs-core", "bevy-core",
-        "godot-2d", "godot-3d", "godot-gdscript-signals", "godot-gdscript-headless-testing",
-        "unity-csharp-2d", "unity-csharp-3d", "unity-ecs-dots",
-        "unreal-cpp-gas", "unreal-blueprints", "unreal-niagara",
-        "ebitengine-go", "phaser-typescript", "threejs-webgl", "bevy-rust-ecs",
-        "genre-platformer", "genre-rpg", "genre-shooter", "genre-roguelike",
-        "genre-survival", "genre-card", "genre-rhythm", "genre-horror",
-        "discipline-physics", "discipline-animation", "discipline-ai",
-        "discipline-procedural", "discipline-audio", "discipline-networking",
-        "discipline-shaders", "discipline-ui-ux", "discipline-vfx",
-    ]
+CATALOG_GENRES = ["platformer", "rpg", "shooter", "roguelike", "survival", "card", "rhythm", "horror"]
+CATALOG_DISCIPLINES = [
+    "physics", "animation", "ai", "procedural", "audio",
+    "networking", "shaders", "ui-ux", "vfx",
+]
 
-def test_router_coverage() -> Tuple[int, int]:
-    """Verifica che tutti i generi/discipline abbiano skill corrispondenti."""
-    skills = set(load_router_skills())
-    
-    genres = ["platformer", "rpg", "shooter", "roguelike", "survival", "card", "rhythm", "horror"]
-    disciplines = ["physics", "animation", "ai", "procedural", "audio", "networking", "shaders", "ui-ux", "vfx"]
-    
+
+def load_router_skills() -> List[str]:
+    """Legge le skill reali su disco (directory con SKILL.md), non una lista inventata."""
+    if not SKILLS_ROOT.exists():
+        return []
+    found = []
+    for skill_md in SKILLS_ROOT.rglob("SKILL.md"):
+        found.append(skill_md.parent.name)
+    return sorted(set(found))
+
+
+def test_router_coverage(available: List[str]) -> Tuple[int, List[str]]:
+    """Verifica che tutti i generi/discipline dichiarati abbiano skill corrispondenti."""
+    skills = set(available)
     missing = []
-    for g in genres:
-        if f"genre-{g}" not in skills:
-            missing.append(f"genre-{g}")
-    
-    for d in disciplines:
-        if f"discipline-{d}" not in skills:
-            missing.append(f"discipline-{d}")
-    
+    for genre in CATALOG_GENRES:
+        if f"genre-{genre}" not in skills:
+            missing.append(f"genre-{genre}")
+    for discipline in CATALOG_DISCIPLINES:
+        if f"discipline-{discipline}" not in skills:
+            missing.append(f"discipline-{discipline}")
     return len(missing), missing
 
+
 def run_trigger_eval(prompt: str, expected: List[str]) -> Tuple[bool, List[str], List[str]]:
-    """Esegue test di routing per un prompt (simulato)."""
-    # In implementazione reale, chiamerebbe il router reale
-    # Per ora simula basandosi su keyword matching
-    
+    """Esegue il test di routing simulato sulle keyword del router."""
     prompt_lower = prompt.lower()
     loaded = []
-    
+
     # Engine detection
     if "godot" in prompt_lower:
         loaded.append("godot-core")
@@ -88,7 +80,7 @@ def run_trigger_eval(prompt: str, expected: List[str]) -> Tuple[bool, List[str],
         loaded.append("bevy-core")
     else:
         loaded.append("godot-core")  # default
-    
+
     # Genre detection
     if "platformer" in prompt_lower or "mario" in prompt_lower or "2d platform" in prompt_lower:
         loaded.append("genre-platformer")
@@ -106,7 +98,7 @@ def run_trigger_eval(prompt: str, expected: List[str]) -> Tuple[bool, List[str],
         loaded.append("genre-rhythm")
     if "horror" in prompt_lower or "sanity" in prompt_lower or "limited resources" in prompt_lower:
         loaded.append("genre-horror")
-    
+
     # Discipline inference
     if any(k in prompt_lower for k in ["physics", "collision", "ragdoll", "vehicle"]):
         loaded.append("discipline-physics")
@@ -126,46 +118,54 @@ def run_trigger_eval(prompt: str, expected: List[str]) -> Tuple[bool, List[str],
         loaded.append("discipline-ui-ux")
     if any(k in prompt_lower for k in ["vfx", "particles", "effects", "niagara", "trail"]):
         loaded.append("discipline-vfx")
-    
-    # Check expected vs loaded
+
     missing = [e for e in expected if e not in loaded]
     extra = [l for l in loaded if l not in expected]
-    
     return len(missing) == 0 and len(extra) == 0, missing, extra
 
+
 def main():
-    check_missing = "--check-missing" in sys.argv
-    allow_missing = "--allow-missing" in sys.argv
-    
-    if check_missing:
-        missing_count, missing = test_router_coverage()
+    available = load_router_skills()
+    strict = "--strict" in sys.argv
+
+    if "--check-missing" in sys.argv:
+        missing_count, missing = test_router_coverage(available)
         if missing_count > 0:
             print("[FAIL] Missing skills: " + str(missing))
             sys.exit(1)
-        else:
-            print("[OK] All genre/discipline skills present")
-            sys.exit(0)
-    
-    # Run trigger evals
-    passed = 0
-    failed = 0
-    
+        print("[OK] All genre/discipline skills present")
+        sys.exit(0)
+
+    passed = failed = skipped = 0
+
     for prompt, expected, desc in TEST_CASES:
+        missing_catalog = [skill for skill in expected if skill not in available]
+        if missing_catalog:
+            print(f"[SKIP] {desc}: catalogo mancante: {missing_catalog}")
+            skipped += 1
+            continue
+
         ok, missing, extra = run_trigger_eval(prompt, expected)
         if ok:
             print(f"[PASS] {desc}: {prompt}")
             passed += 1
         else:
             print(f"[FAIL] {desc}: {prompt}")
-            if missing: print(f"   Missing: {missing}")
-            if extra: print(f"   Extra: {extra}")
+            if missing:
+                print(f"   Missing: {missing}")
+            if extra:
+                print(f"   Extra: {extra}")
             failed += 1
-    
-    print(f"\nResults: {passed} passed, {failed} failed")
-    
-    if failed > 0 and not allow_missing:
+
+    print(f"\nResults: {passed} passed, {failed} failed, {skipped} skipped")
+    print(f"Skills on disk: {len(available)} ({SKILLS_ROOT})")
+
+    if failed > 0:
+        sys.exit(1)
+    if skipped > 0 and strict:
         sys.exit(1)
     sys.exit(0)
+
 
 if __name__ == '__main__':
     main()

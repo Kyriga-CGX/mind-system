@@ -31,7 +31,11 @@
 - Nuovo `playable-gate.ts` con adapter `web-three` (Edge headless via CDP) e `godot` (BLOCKED se
   assente). Misura spostamento, camera, frame, errori console; salva PNG e JSON.
 - Fixture: scena corretta (PASS) e cubo fermo (FAIL).
+- Adapter Godot: parser `PLAYABLE_PROBE` (movimento misurabile quando esiste un harness in-engine;
+  altrimenti BLOCKED, mai PASS).
 - `visual-gate.ts` usa screenshot reali e confronto pixel/SSIM con `pngjs`; niente placeholder.
+- Test end-to-end `tests/integration/playable-flow.test.ts`: prompt → rotta `gioco` → brief builder →
+  FAIL sul cubo fermo → PASS sul template con PNG e telemetria.
 
 **Game pack**
 - Skill `three-3d`, template `.mind/templates/three-3d` (verificato dal gate) e `godot-3d`
@@ -41,7 +45,12 @@
 **Riproducibilità**
 - `vitest.config.ts` esclude le suite `node:test` (`npm run test:node` le esegue).
 - `npm run typecheck` (`tsc --noEmit`) esce 0.
+- `npm run verify` incatena typecheck + vitest + node:test + Playable Gate sul template.
 - `scripts/verify-skills.mjs` rende verificabile il conteggio: 60 skill globali + 7 nel Game Pack.
+- `scripts/install-mind-plugin.mjs` verifica/installa il plugin nella config globale con backup;
+  `--check` non scrive.
+- Trigger eval: i casi con skill non ancora scritte sono `SKIP`, non `FAIL`; `--strict` li tratta
+  come errore.
 - `docs/audit-runtime-wiring.md` documenta cosa è collegato e cosa no.
 
 ## [4.0.0] - 2026-12-11

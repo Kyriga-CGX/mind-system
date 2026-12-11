@@ -4,6 +4,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runPlayableGate } from "./playable-gate.js";
+import { parseProbe } from "./playable-adapters/godot.js";
 
 const FIXTURES = fileURLToPath(new URL("./playable-fixtures", import.meta.url));
 
@@ -90,6 +91,30 @@ describe("Playable Gate — Three.js fixtures", () => {
     },
     90_000
   );
+});
+
+describe("Godot probe parser", () => {
+  it("parses a valid PLAYABLE_PROBE line", () => {
+    const probe = parseProbe(
+      'Godot Engine v4.3\nPLAYABLE_PROBE {"ready":true,"frames":90,"elapsedMs":1500,"player":{"x":0,"y":0.5,"z":0},"playerEnd":{"x":0,"y":0.5,"z":3.5},"displacement":3.5,"errors":[]}'
+    );
+    expect(probe).not.toBeNull();
+    expect(probe?.frames).toBe(90);
+    expect(probe?.displacement).toBe(3.5);
+    expect(probe?.playerEnd?.z).toBe(3.5);
+  });
+
+  it("falls back to computing displacement when omitted", () => {
+    const probe = parseProbe(
+      'PLAYABLE_PROBE {"ready":true,"frames":10,"elapsedMs":200,"player":{"x":0,"z":0},"playerEnd":{"x":0,"z":2}}'
+    );
+    expect(probe?.displacement).toBe(2);
+  });
+
+  it("returns null without a probe line or with broken JSON", () => {
+    expect(parseProbe("no probe here")).toBeNull();
+    expect(parseProbe("PLAYABLE_PROBE {not json}")).toBeNull();
+  });
 });
 
 describe("Playable Gate — BLOCKED is never success", () => {

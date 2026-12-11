@@ -1,0 +1,111 @@
+{
+  "gate": "playable-gate",
+  "engine": "three",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "scene-boot",
+      "status": "PASS",
+      "expected": "__PLAYABLE__().ready === true",
+      "actual": true
+    },
+    {
+      "name": "runtime-no-errors",
+      "status": "PASS",
+      "expected": "no console or page errors",
+      "actual": []
+    },
+    {
+      "name": "render-frames",
+      "status": "PASS",
+      "expected": "frames > 0 and fps >= 15",
+      "actual": {
+        "frames": 205,
+        "fps": 106
+      }
+    },
+    {
+      "name": "player-movement",
+      "status": "PASS",
+      "expected": "displacement >= 0.25",
+      "actual": 5.148,
+      "details": "start=(0,0) end=(0,-5.1484000000953625)"
+    },
+    {
+      "name": "camera-update",
+      "status": "PASS",
+      "expected": "camera moves with the player",
+      "actual": 5.148
+    },
+    {
+      "name": "screenshots",
+      "status": "PASS",
+      "expected": "three valid PNG files",
+      "actual": {
+        "before": 12162,
+        "during": 12131,
+        "after": 12000
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "screenshots": {
+    "before": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\verify\\before.png",
+    "during": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\verify\\during.png",
+    "after": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\verify\\after.png"
+  },
+  "telemetry": {
+    "start": {
+      "ready": true,
+      "errors": [],
+      "frames": 2,
+      "elapsedMs": 20.599999964237213,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 7
+      }
+    },
+    "during": {
+      "ready": true,
+      "errors": [],
+      "frames": 74,
+      "elapsedMs": 846.6000000238419,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": -2.441600000143051
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 4.558399999856949
+      }
+    },
+    "end": {
+      "ready": true,
+      "errors": [],
+      "frames": 205,
+      "elapsedMs": 1933.1000000238419,
+      "player": {
+        "x": 0,
+        "y": 0.5,
+        "z": -5.1484000000953625
+      },
+      "camera": {
+        "x": 0,
+        "y": 4.5,
+        "z": 1.8515999999046375
+      }
+    },
+    "displacement": 5.1484000000953625,
+    "fps": 106.04728156715723
+  },
+  "runDir": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\verify",
+  "timestamp": "2026-12-11T23:40:24.164Z"
+}

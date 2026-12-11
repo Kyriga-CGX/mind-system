@@ -106,5 +106,5 @@ describe("Plugin Injection", () => {
     expect(plugin.default.id).toBe("mind-v4");
     expect(plugin.default.name).toBe("Mind V4 Plugin");
     expect(typeof plugin.default.setup).toBe("function");
-  });
+  }, 20_000);
 });

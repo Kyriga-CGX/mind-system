@@ -134,6 +134,11 @@ Stato dopo le correzioni di questa sessione; i test citati sono in `npm test`.
 | preflight a booleani | risolto | deriva file disgiunti e brief completi; test |
 | lock non atomico / stale | risolto | `openSync("wx")` + stale recovery; test |
 | JSON illeggibile → null | risolto | `ArtifactReadError` + log; test |
+| Godot senza misura | migliorato | parser `PLAYABLE_PROBE`; senza harness resta BLOCKED |
+| trigger eval rumoroso | risolto | casi con skill assenti → SKIP; `--strict` per il gate |
+| plugin solo repo-scoped | strumento pronto | `scripts/install-mind-plugin.mjs --check/--apply` con backup |
+| verifica non aggregata | risolto | `npm run verify` (typecheck + vitest + node:test + gate) |
+| scenario finale non testato end-to-end | risolto | `tests/integration/playable-flow.test.ts` |
 
 Non risolto in questa sessione (dichiarato): il caricamento dinamico delle sole skill della rotta
 non è possibile con l'API attuale del plugin; la scheda iniettata elenca le skill necessarie, ma le

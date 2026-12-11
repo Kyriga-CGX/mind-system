@@ -45,9 +45,11 @@ L'Orchestrazione V4 sostituisce l'architettura V3 (plugin V1, routing markdown, 
 ## Componenti Chiave
 
 ### Plugin V2 Native (`opencode-plugin-mind-v4.ts`)
-- Hook `prompt`: inject `MIND_BARRA`, `MIND_ROUTE`, `MIND_LOOP`
-- Hook `toolExecuteBefore`: enforce secrets, model-fit, gate
-- Hook `experimental.idle`: persist skills-used + barra
+- Hook `prompt`: calcola la rotta (INTENT/STAGE/GATE) e registra il testo del prompt
+- Hook `context`: inietta prefisso stabile + scheda rotta + barra distillata (model-visible)
+- Hook `tool.execute.before`: enforce secrets, model-fit e completion guard (niente DONE senza evidenza)
+- Hook `tool.execute.after`: registra tool usati e risultati dei gate
+- Hook `experimental.idle`: persist skills-used, tool, gate e barra
 
 ### Router (`router/`)
 - `types.ts`: Zod schemas per Intent, Stage, Gate, Budget, Route
