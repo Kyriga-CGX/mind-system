@@ -20,22 +20,22 @@
       "status": "PASS",
       "expected": "frames > 0 and fps >= 15",
       "actual": {
-        "frames": 205,
-        "fps": 106
+        "frames": 231,
+        "fps": 120.9
       }
     },
     {
       "name": "player-movement",
       "status": "PASS",
       "expected": "displacement >= 0.25",
-      "actual": 5.148,
-      "details": "start=(0,0) end=(0,-5.1484000000953625)"
+      "actual": 5.133,
+      "details": "start=(0,0) end=(0,-5.132799999952311)"
     },
     {
       "name": "camera-update",
       "status": "PASS",
       "expected": "camera moves with the player",
-      "actual": 5.148
+      "actual": 5.133
     },
     {
       "name": "screenshots",
@@ -43,8 +43,8 @@
       "expected": "three valid PNG files",
       "actual": {
         "before": 12162,
-        "during": 12131,
-        "after": 12000
+        "during": 12104,
+        "after": 11975
       }
     }
   ],
@@ -58,8 +58,8 @@
     "start": {
       "ready": true,
       "errors": [],
-      "frames": 2,
-      "elapsedMs": 20.599999964237213,
+      "frames": 3,
+      "elapsedMs": 16.80000001192093,
       "player": {
         "x": 0,
         "y": 0.5,
@@ -74,38 +74,38 @@
     "during": {
       "ready": true,
       "errors": [],
-      "frames": 74,
-      "elapsedMs": 846.6000000238419,
+      "frames": 96,
+      "elapsedMs": 825.8999999761581,
       "player": {
         "x": 0,
         "y": 0.5,
-        "z": -2.441600000143051
+        "z": -2.4623999998569492
       },
       "camera": {
         "x": 0,
         "y": 4.5,
-        "z": 4.558399999856949
+        "z": 4.537600000143051
       }
     },
     "end": {
       "ready": true,
       "errors": [],
-      "frames": 205,
-      "elapsedMs": 1933.1000000238419,
+      "frames": 231,
+      "elapsedMs": 1910.199999988079,
       "player": {
         "x": 0,
         "y": 0.5,
-        "z": -5.1484000000953625
+        "z": -5.132799999952311
       },
       "camera": {
         "x": 0,
         "y": 4.5,
-        "z": 1.8515999999046375
+        "z": 1.8672000000476894
       }
     },
-    "displacement": 5.1484000000953625,
-    "fps": 106.04728156715723
+    "displacement": 5.132799999952311,
+    "fps": 120.92974557713413
   },
   "runDir": "F:\\OpenCode Project\\Domande\\.mind\\evidence\\playable-gate\\verify",
-  "timestamp": "2026-12-11T23:40:24.164Z"
+  "timestamp": "2026-12-11T23:46:25.842Z"
 }
