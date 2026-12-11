@@ -1,419 +1,285 @@
-# mind Orchestration System — V4.0.0
+# mind
 
-> **Sistema di orchestrazione per agenti AI** — Architettura a 4 strati con skill pack videogiochi integrato.
+**Orchestrazione per agenti di codice.** Decide la rotta, sceglie le skill, impone i gate di
+qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
+modello.
 
-[![Version](https://img.shields.io/badge/version-4.0.0-blue)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-243%2F244%20pass-brightgreen)](CHANGELOG.md#testing)
-[![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-green)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue)](tsconfig.json)
+`v4.0.0` · licenza MIT · 61 skill · 19 pipeline · test 243/244
 
 ---
 
-## 🎯 Overview
+## Cos'è
 
-`mind` è un **sistema di orchestrazione per agenti AI** che struttura il lavoro in layer separati, garantendo routing corretto, enforcement automatico, observability nativa e qualità verificabile.
+`mind` è un livello di orchestrazione che sta sopra un agente di coding (in questo caso OpenCode).
+Non genera contenuto: **instrada**. Prende una richiesta, ne riconosce l'intento, la manda alla
+skill giusta, impone i gate prima di dichiarare "fatto", e lascia traccia su file di ogni decisione
+— così la sessione successiva riparte dal fatto, non dalla memoria della chat.
 
-**Nuovo in V4:** Architettura a 4 strati + Game Skills Pack integrato (79 skill per 12 engine).
+Il repository contiene quattro cose:
+
+1. **l'orchestratore** e il routing (come si sceglie la rotta);
+2. **le skill** (i metodi di lavoro: 61, divise in dominio e pipeline);
+3. **le pipeline** (i flussi multi-fase con stato su file e gate);
+4. il **Game Skills Pack** (skill per lo sviluppo di videogiochi, integrato).
 
 ---
 
-## 🏗️ Architettura V4 — 4 Layer
+## L'idea
+
+Un agente senza struttura è veloce sul primo passo e disastroso sul decimo. `mind` nasce da poche
+scelte che un template non farebbe:
+
+- **La rotta si dichiara prima di agire.** Ogni lavoro parte con `INTENT → STAGE → GATE`, e l'intento
+  cambia la rotta, non il tono della risposta.
+- **I gate sono contratti, non buone intenzioni.** "Fatto" significa che un comando ha girato e
+  l'output è citato. Se manca la prova, lo stato è `BLOCKED`, non "quasi finito".
+- **La barra è scritta, e si falsifica.** Cosa rende buono un lavoro sta in `barra.md`: criteri
+  verificabili più un registro dei rifiuti (date, assunzione smentita, cosa si è osservato). Un
+  rifiuto d'approccio non si perde: diventa una riga che la sessione successiva legge.
+- **Il vendoring è obbligatorio.** Nessuna skill dipende da un URL remoto che domani sparisce: il
+  contenuto utile si copia in locale con licenza, commit e data.
+- **L'anti-slop vale ovunque.** Nomi, documenti, micro-copy: niente "Kairos/Nova/Nexus", niente
+  "Comprehensive Guide", niente "Ops! Qualcosa è andato storto".
+
+Il risultato non è più codice: è **meno lavoro rifatto**, perché la decisione presa e il perché
+restano scritti.
+
+---
+
+## Architettura
+
+Quattro strati, ciascuno con una responsabilità sola.
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│ LAYER 1: ROUTER (Decision Engine)                                   │
-│ • Decision tree tipizzato (Zod) — 10 intenti                        │
-│ • Classifiers: classifyIntent, barraFilter, memoryBoost             │
-│ • Fallback chain: creativo→costruire, anomalia→fixare, ...         │
-└─────────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────────┐
-│ LAYER 2: COORDINATOR (Execution Engine)                             │
-│ • FMA Dispatcher: 25 agenti con rotazione per ruolo                 │
-│ • State Machine: pipeline con state.json + transizioni validate     │
-│ • Blackboard: artifact read/write JSON + file locks                 │
-│ • Budget: max 3 parallel, 10 iter, 3 fail stop                     │
-└─────────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────────┐
-│ LAYER 3: SKILLS (Capability Packages)                               │
-│ • Manifest Zod: name, version, provides[], requires[], health{}    │
-│ • Registry: loadAll, healthCheck, modelFitCheck                    │
-│ • Model-Fit: enum loader locale (ComfyUI /object_info/)            │
-│ • Vendoring: vendor-skill CLI, SPDX license check                  │
-└─────────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────────┐
-│ LAYER 4: GATES + BARRA + METRICS (Quality Contracts)               │
-│ • Gates: Visual, Contract, Security, Performance, Regression       │
-│ • Barra: Schema YAML Zod, merger esplicito, validator automatico   │
-│ • Metrics: 8 metriche built-in, collector + reporter CLI           │
-└─────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────┐
+│ 1 · ROUTER        intento → rotta                              │
+│   decision tree tipizzato (Zod), 10 intenti, filtro barra,     │
+│   memoria delle rotte che hanno funzionato, fallback conservativo
+├───────────────────────────────────────────────────────────────┤
+│ 2 · COORDINATOR   esecuzione e stato                           │
+│   dispatch subagent, state machine su file, blackboard degli    │
+│   artefatti, budget (3 in parallelo, 10 iterazioni, stop a 3)   │
+├───────────────────────────────────────────────────────────────┤
+│ 3 · SKILLS        metodi di lavoro                             │
+│   package con manifest (Zod), health check, model-fit locale,   │
+│   vendoring obbligatorio                                        │
+├───────────────────────────────────────────────────────────────┤
+│ 4 · GATES + BARRA + METRICHE   qualità verificabile            │
+│   gate come funzioni pure con evidenza JSON; barra come schema  │
+│   YAML (globale + progetto); 8 metriche con soglie              │
+└───────────────────────────────────────────────────────────────┘
 ```
 
+Il plugin nativo (`opencode-plugin-mind-v4.ts`) aggancia il sistema a tre punti: inietta la barra e
+la rotta nel prompt, controlla segreti e model-fit prima di ogni tool, e persiste lo stato a fine
+sessione. Non è decorazione: è dove l'orchestrazione tocca davvero il runtime.
+
 ---
 
-## 🎮 Game Skills Pack (Integrato)
+## Le skill
 
-**79 skill per 12 engine** in `.mind/skills/mind-game-skills/`:
+**61 skill**, in due famiglie più l'orchestratore.
 
-| Categoria | Engine/Skill | Count |
-|-----------|--------------|-------|
-| **Engine** | Godot, Unity, Unreal, Ebitengine, Web (Phaser/Pixi/three.js), Bevy, Roblox, Defold, LÖVE, pygame-ce | ~50 |
-| **Discipline** | Physics, AI, Audio, Networking, Shaders, UI/UX, VFX, Procedural, Animation, Collision, Math | 11 |
-| **Generi** | Platformer, RPG, Shooter, Roguelike, Survival, Card, Rhythm, Horror, Metroidvania | 8 |
-| **Workflow** | Prototyping, Game Jam, Shipping, CI/CD | 4 |
+### Orchestrazione e sistema
 
-**Struttura skill:**
+| Skill | Cosa fa |
+|-------|---------|
+| `using-mind` | entry point: dichiara la rotta e sceglie la skill |
+| `mind-setup` | configurazione iniziale del progetto |
+| `mind-recall` · `mind-forge` · `mind-scout` · `mind-eval` | contesto storico · nuove skill · novità esterne · valutazione |
+| `mind-system-sync` · `ecosystem-health-check` | manutenzione e salute dell'ecosistema |
+| `mind-runner` | esecuzione autonoma con coda su file |
+| `mind-git` | versionamento (branch, commit, worktree, PR) |
+
+### Dominio (41)
+
+Raggruppate per mestiere:
+
+| Area | Skill |
+|------|-------|
+| Progettare e costruire | `mind-brainstorming`, `mind-planning`, `mind-implementation`, `mind-refactor`, `mind-architecture`, `mind-api` |
+| Design e marchio | `mind-design-explore`, `mind-mark`, `mind-image` (+ `frontend-design`, `design-system`, `motion`) |
+| Diagnosi e verifica | `mind-debugging`, `mind-testing`, `mind-verification`, `mind-performance`, `mind-explore` |
+| Sicurezza | `mind-security`, `mind-breach`, `mind-auth-gate` |
+| Dati e documenti | `mind-data`, `mind-documents`, `mind-docs`, `mind-copy`, `mind-i18n` |
+| Rilascio e infrastruttura | `mind-release`, `mind-devops`, `mind-incident`, `mind-migration`, `mind-decommission-pipeline` |
+| Conoscenza | `mind-research`, `mind-consult`, `mind-stack-watch` |
+| Artefatti senza sorgente | `mind-reverse` |
+| Con/dispositivi | `mind-hardware` |
+
+### Pipeline (19)
+
+Flussi multi-fase con stato su file, gate e rollback. Si usano **solo** quando un task attraversa
+almeno tre fasi con una consegna unica; altrimenti si usa la rotta singola del dominio.
+
+| Pipeline | Quando |
+|----------|--------|
+| `mind-pipeline` | feature end-to-end (UI + BE + integrazione + sicurezza) |
+| `mind-design-pipeline` | UI/identità visiva con due gate utente (direzione, mockup) |
+| `mind-game-pipeline` | videogioco dal verbo alla build (vedi sotto) |
+| `mind-release-pipeline` | chiusura versione: versioning → changelog → tag → publish |
+| `mind-migration-pipeline` | cambio stack/framework/DB con rollback e cutover |
+| `mind-onboarding-pipeline` | progetto nuovo o agente che entra in un repo |
+| `mind-security-audit-pipeline` | audit di sicurezza completo |
+| `mind-breach-pipeline` | assessment offensivo autorizzato (scope + gate) |
+| `mind-performance-pipeline` | diagnosi e ottimizzazione con baseline → profilo → rimisura |
+| `mind-research-pipeline` | ricerca tecnica con fonti verificate |
+| `mind-reverse-pipeline` | reverse engineering multi-sessione di un artefatto |
+| altri | `mobile`, `ml`, `data`, `infra`, `observability`, `incident`, `feature-rollout`, `decommission` |
+
+---
+
+## Il ciclo di una rotta
+
 ```
-.mind/skills/mind-game-skills/
-├── router/                 # Game Router (engine/genre/discipline detection)
-├── skills/
-│   ├── godot/              # 15 skill (core, 2d, 3d, signals, headless-testing, ...)
-│   ├── unity/              # 18 skill (core, 2d, 3d, ecs-dots, addressables, ...)
-│   ├── unreal/             # 12 skill (core, cpp-gas, blueprints, niagara, ...)
-│   ├── disciplines/        # 11 skill cross-engine
-│   ├── genres/             # 8 skill per genere
-│   └── workflows/          # 4 skill (prototyping, game-jam, shipping, ci-cd)
-├── templates/              # SKILL.template.md
-├── scripts/                # validate-skills.py, run-trigger-evals.py, migrate-v1-to-v2.mjs
-└── references/             # 20+ file (engine-adapters, VERSION-SUPPORT, blender, asset-provenienza, ...)
+richiesta
+   └─ INTENT   riconosciuto (costruire, fixare, design-ui, decidere, esplorare,
+               rilasciare, scrivere, manutenere, security, onboarding)
+      └─ STAGE  la sequenza della skill (es. brainstorming → planning → implementation)
+         └─ GATE  mente-verification: comando eseguito + output citato
+            └─ EVIDENZA  .mind/evidence/… oppure .mind/visual/…  →  DONE / BLOCKED
 ```
 
----
-
-## 🔧 Plugin V2 Native
-
-`opencode-plugin-mind-v4.ts` — 3 hook:
-
-| Hook | Funzione |
-|------|----------|
-| `prompt` | Inject `MIND_BARRA` (global+project), `MIND_ROUTE`, `MIND_LOOP` |
-| `tool.execute.before` | Secret detection (regex), Model-fit (ComfyUI enum), Gate stub |
-| `experimental.idle` | Persist skills-used + barra su session end |
+Un esempio reale: *"aggiungi il login OAuth"* → `costruire` → brainstorming (spec) → planning
+(piano) → implementation (TDD, subagent su file disgiunti) → verification (test verdi citati). Se
+il diff tocca il frontend, il gate visivo lascia uno screenshot in `.mind/visual/` letto, con la
+tabella `atteso → visto`. Senza, il task non si chiude.
 
 ---
 
-## 🎯 8 Intent Principali
+## Game Skills Pack
 
-| Intent | Descrizione | Pipeline? |
-|--------|-------------|-----------|
-| `costruire` | Feature UI+BE+integrazione | ✅ |
-| `design-ui` | UI/UX, redesign, icona/marchio | ✅ (Design Track) |
-| `fixare` | Bug, comportamento inatteso | ❌ (singola) |
-| `esplorare` | Capire codice, onboarding | ❌ (read-only) |
-| `decidere` | Architettura, libreria, strategia | ❌ (consult → ADR) |
-| `rilasciare` | Release, deploy, incidente | ❌ (singola) |
-| `scrivere` | Docs, copy, i18n, dati | ❌ (singola) |
-| `manutenere` | Sistema mind (sync, forge, eval) | ❌ (singola) |
-| `security` | Auth, dati sensibili, pagamenti | ✅ |
-| `onboarding` | Setup progetto nuovo | ✅ |
+Skill per lo sviluppo di videogiochi, **integrato** nell'orchestrazione (non un repo a parte):
+`.mind/skills/mind-game-skills/`. È pensato per essere **engine-agnostico** — non solo Godot, ma
+Godot, Unity, Unreal, Ebitengine, web (Phaser/Pixi/three.js), Bevy, Roblox, Defold, LÖVE e altri —
+e per coprire l'intera produzione: codice, **Blender** (terreni, personaggi, oggetti, armi), audio,
+procedurale, UI/UX, test, build.
 
----
+L'architettura è pronta per **79 skill su 12 engine**, organizzate in quattro gruppi:
 
-## 🚀 Quick Start
+| Gruppo | Contenuto |
+|--------|-----------|
+| **Engine** | skill per singolo engine (core, 2D, 3D, pipeline di build, tool MCP dell'editor) |
+| **Discipline** | trasversali: fisica, AI, audio, networking, shader, UI/UX, VFX, procedurale, animazione |
+| **Generi** | meccaniche per genere: platformer, RPG, shooter, roguelike, survival, card, rhythm, horror |
+| **Workflow** | prototipo, game jam, shipping, CI/CD |
 
-### Prerequisiti
-- Node.js ≥ 18.0.0
-- npm ≥ 9.0.0
-- Git ≥ 2.30
+Lo stato attuale è onesto: **router + validatore + template + 6 skill di base** già presenti e
+testati (`godot-core`, `godot-2d`, `godot-3d`, `unity-core`, `genre-platformer`,
+`discipline-physics`); il catalogo completo è il lavoro successivo, con lo stesso contratto di
+authoring (descrizione-trigger, `## Gotchas` sintomo→causa→fix, note di versione datate,
+`python scripts/validate-skills.py`).
 
-### Installazione
+Il router sceglie al massimo due-tre skill per richiesta — engine + genere + disciplina — invece di
+caricare tutto:
+
 ```bash
-# Clone repo
+python scripts/validate-skills.py            # contratto di authoring
+python scripts/run-trigger-evals.py          # il router carica le skill giuste?
+```
+
+---
+
+## Regole di prodotto
+
+Queste non sono opzioni, sono invarianti:
+
+- **Pipeline solo se serve**: consegna unica **e** ≥ 3 stage **e** stato su file. Altrimenti rotta
+  singola. La pipeline non è un vanto, è un costo che si paga solo se ripaga.
+- **Un giudizio dichiara il metodo**: fonte (docs/schema/codice reale, non memoria), test eseguito
+  con l'output, e cosa lo falsificherebbe.
+- **Niente segreti in chat**: mai chiedere o ripetere token e chiavi; se compaiono, si consiglia la
+  rotazione e si maschera il valore.
+- **Vendoring prima di ogni adozione**: contenuto esterno copiato in locale con licenza e commit.
+- **Budget espliciti**: max 3 subagent in parallelo (solo su file disgiunti), 10 iterazioni, stop a
+  3 fallimenti consecutivi.
+
+---
+
+## Installazione
+
+Requisiti: Node ≥ 18, npm ≥ 9, Git ≥ 2.30. Opzionali: Python (validator del Game Pack), Blender e
+ComfyUI (solo per asset e modelli locali).
+
+```bash
 git clone https://github.com/Kyriga-CGX/mind-system.git
 cd mind-system
-
-# Installa dipendenze
 npm install
-
-# Verifica health check
-npx ecosystem-health-check
-
-# Esegui test suite
 npm test
 ```
 
-### Primo utilizzo
-```bash
-# Metrics dashboard
-npx metrics-report --since 24h
+Il plugin si registra da `package.json`:
 
-# Vendoring skill esterna
-npx vendor-skill https://github.com/user/repo --skill mind-new-skill
-
-# Migrazione V3→V4
-node scripts/migrate-v3-to-v4.mjs
+```json
+{
+  "opencode": { "plugins": [".mind/plugin/opencode-plugin-mind-v4.ts"] }
+}
 ```
 
----
-
-## 📋 Comandi Utili
-
-| Comando | Descrizione |
-|---------|-------------|
-| `npm test` | Test suite completa (243/244 pass) |
-| `npm run lint` | Lint + typecheck |
-| `npx ecosystem-health-check` | Preflight sync + init progetto |
-| `npx metrics-report --since 24h` | Dashboard metriche |
-| `npx vendor-skill <url> --skill <name>` | Vendoring skill esterna |
-| `node scripts/discord-announce.mjs --process-queue` | Processa coda Discord |
-| `node scripts/migrate-v3-to-v4.mjs` | Migrazione V3→V4 one-shot |
+I segreti (webhook, chiavi API) vivono **solo** in `.env`, che è git-ignorato. Il repository non
+contiene credenziali: vedi `.gitignore`.
 
 ---
 
-## 📁 Struttura Progetto
+## Comandi
+
+| Comando | Cosa fa |
+|---------|---------|
+| `npm test` | suite completa (`vitest run`) |
+| `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
+| `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura del router di gioco |
+| `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
+| `node scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
+| `node scripts/migrate-v3-to-v4.mjs` | migrazione una-tantum V3 → V4 |
+| `node scripts/vendor-skill.mjs <url> --skill <nome>` | vendorizza una skill esterna |
+
+---
+
+## Struttura del repository
 
 ```
 .
 ├── .mind/
-│   ├── plugin/opencode-plugin-mind-v4.ts    # Plugin V2 nativo
-│   ├── router/                              # Router tipizzato (Zod)
-│   ├── coordinator/                         # FMA dispatcher, state machine, budget
-│   ├── skills/                              # Skill packages + mind-game-skills/
-│   ├── gates/                               # Visual, Contract, Security, Performance, Regression
-│   ├── barra/                               # Schema YAML Zod, merger, validator
-│   ├── metrics/                             # Collector + reporter CLI
-│   ├── skills/mind-game-skills/             # Game Skills Pack (79 skill)
-│   ├── barra.yaml                           # Config qualità progetto
-│   └── sdd/orchestration-v4/                # Ledger implementazione
-├── scripts/                                 # discord-announce, migrate, vendor-skill, metrics-report
-├── docs/architecture/                       # Architettura V4 docs
-├── announces/                               # Release notes + patchnotes
-├── tests/integration/                       # Integration tests
-├── CHANGELOG.md                             # Storico versioni
-├── VERSION                                  # Versione corrente
-├── package.json
-└── tsconfig.json
+│   ├── plugin/                 plugin V2 (prompt, tool.before, idle)
+│   ├── router/                 decision tree tipizzato
+│   ├── coordinator/            dispatcher, state machine, blackboard, budget
+│   ├── skills/                 package delle skill
+│   │   ├── mind-game-skills/   Game Skills Pack (router, 6 base, validator)
+│   │   ├── vendor/             motore di vendoring
+│   │   └── ecosystem-health-check/
+│   ├── gates/                  visual, contract, security, performance, regression
+│   ├── barra/                  schema YAML, merge globale+progetto, validatore
+│   └── metrics/                collector, reporter, definizioni
+├── scripts/                    announce, metrics, vendor, migrazione
+├── docs/architecture/          architettura V4
+├── announces/                  note di versione
+├── LICENSE · THIRD-PARTY-NOTICES.md · CHANGELOG.md · VERSION
+└── package.json
 ```
+
+Gli asset, i modelli, i binari e il materiale di reverse engineering **non** stanno nel repository:
+`.gitignore` li tiene fuori.
 
 ---
 
-## 📚 Documentazione
+## Stato
 
-| File | Descrizione |
-|------|-------------|
-| [CHANGELOG.md](CHANGELOG.md) | Storico versioni completo |
-| [docs/architecture/v4-layers.md](docs/architecture/v4-layers.md) | Architettura dettagliata V4 |
-| [.mind/barra.md](.mind/barra.md) | Criteri qualità + rifiuti |
-| [.mind/skills/mind-game-skills/router/SKILL.md](.mind/skills/mind-game-skills/router/SKILL.md) | Game Router |
-| [.mind/skills/mind-game-skills/templates/SKILL.template.md](.mind/skills/mind-game-skills/templates/SKILL.template.md) | Template skill |
+- Test: **243/244** (un test dello state-machine ha una logica contraddittoria scritta nel test
+  stesso; il comportamento del codice è quello previsto).
+- Validator del Game Pack: **OK**. Trigger eval: il router copre i casi base; il catalogo generi è in
+  espansione.
+- Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.
 
 ---
 
-## 🎮 Game Development
+## Licenza
 
-### Quick Start: Nuovo Gioco
-```bash
-# 1. Health check
-npx ecosystem-health-check
+Distribuito con licenza **MIT** — vedi [`LICENSE`](LICENSE).
 
-# 2. Onboarding progetto
-# Il router rileva "nuovo progetto" → carica skill onboarding
+## Crediti
 
-# 3. Sviluppo
-# mind-game-pipeline: Brief → Verb/Combat → Feel → Loop → Direction → UI/UX → Slice → Content → Test → Build
-```
-
-### Skill Pack Structure
-```
-.mind/skills/mind-game-skills/
-├── router/                     # Game Router
-├── skills/
-│   ├── godot/ (15 skill)       # core, 2d, 3d, signals, headless-testing, 2d-topdown, ...
-│   ├── unity/ (18 skill)       # core, 2d, 3d, ecs-dots, addressables, input-system, ...
-│   ├── unreal/ (12 skill)      # core, cpp-gas, blueprints, niagara, blueprints, umg, ...
-│   ├── disciplines/ (11)       # physics, ai, audio, networking, shaders, ui-ux, vfx, procedural, animation, collision, math
-│   ├── genres/ (8)             # platformer, rpg, shooter, roguelike, survival, card, rhythm, horror
-│   └── workflows/ (4)          # prototyping, game-jam, shipping, ci-cd
-├── templates/SKILL.template.md
-├── scripts/validate-skills.py
-└── references/ (20+ files)
-```
-
----
-
-## 🔧 Configuration
-
-### Environment Variables (`.env`)
-```bash
-# Discord webhooks (per announce)
-DISCORD_WEBHOOK_ANNOUNCE=https://discord.com/api/webhooks/...
-DISCORD_WEBHOOK_PATCHNOTES=https://discord.com/api/webhooks/...
-
-# Discord role ID per mention
-DISCORD_ROLE_ID=1575272897583386755
-
-# ComfyUI per model-fit
-COMFYUI_BASE_URL=http://127.0.0.1:8188
-
-# Context7 MCP
-CONTEXT7_API_KEY=...
-
-# OpenAI API
-OPENAI_API_KEY=...
-
-# Supermemory
-SUPERMEMORY_API_KEY=...
-```
-
-### Barra Progetto (`.mind/barra.yaml`)
-```yaml
-version: 4
-global:
-  criteria:
-    - id: "unexpected-choice"
-      rule: "output must contain a decision no template would make"
-      verify: "llm-judge"
-    - id: "noise-removal"
-      rule: "remove detail -> if reaction unchanged, was noise"
-      verify: "ablation-test"
-  antiSlop:
-    naming: "stop-slop/references/naming.md"
-    docs: "no 'Comprehensive Guide', no 'In today's digital world'"
-    microcopy: "no 'Ops!', no poetic empty states"
-project:
-  criteria:
-    - id: "15m-identification"
-      rule: "screenshot at 15m, no badge, 3/3 name model"
-      verify: "human-eval"
-  antiSlop: {}
-  rifiuti: []
-```
-
----
-
-## 📊 Metriche & Observability
-
-### 8 Metriche Built-in
-| Metrica | Tipo | Soglia Warning | Soglia Critica |
-|---------|------|----------------|----------------|
-| `routing_accuracy` | gauge | < 90% | < 80% |
-| `skill_usage_rate` | gauge | < 60% | < 40% |
-| `consecutive_no_skill` | counter | ≥ 3 | ≥ 5 |
-| `rejection_rate` | gauge | > 20% | > 35% |
-| `gate_pass_rate` | gauge | < 95% | < 90% |
-| `model_fit_accuracy` | gauge | > 20% error | > 35% error |
-| `pipeline_duration_seconds` | histogram | — | — |
-| `subagent_parallel_count` | gauge | > 3 | > 4 |
-
-### Dashboard CLI
-```bash
-# Dashboard ASCII
-npx metrics-report --since 24h
-
-# JSON export
-npx metrics-report --since 24h --format json
-
-# Alerts only
-npx metrics-report --since 24h --format alerts
-```
-
----
-
-## 🔄 Versioning & Release
-
-### Semantic Versioning
-```
-MAJOR.MINOR.PATCH[-suffix]
-```
-
-### Release Process
-```bash
-# 1. Update VERSION
-echo "4.1.0" > VERSION
-
-# 2. Update CHANGELOG.md
-# (add entry under ## [4.1.0] - YYYY-MM-DD)
-
-# 3. Commit & Tag
-git add VERSION CHANGELOG.md
-git commit -m "chore: release 4.1.0"
-git tag V4.1.0
-git push origin master --tags
-
-# 4. GitHub Release
-gh release create V4.1.0 --title "V4.1.0" --notes-file CHANGELOG.md
-
-# 5. Discord Announce
-node scripts/discord-announce.mjs --version 4.1.0 --project mind-system --post
-
-# 6. Processa coda Discord
-node scripts/discord-announce.mjs --process-queue
-```
-
----
-
-## 🧪 Testing
-
-```bash
-# Test suite completa
-npm test
-
-# Solo validazione skill
-cd .mind/skills/mind-game-skills && python scripts/validate-skills.py
-
-# Trigger evals
-cd .mind/skills/mind-game-skills && python scripts/run-trigger-evals.py --check-missing
-
-# Solo integration tests
-npm test -- tests/integration/
-```
-
-### Coverage
-- **243/244 test pass** (1 flaky noto in state-machine)
-- **Validator**: OK
-- **Trigger evals**: Router coverage OK
-
----
-
-## 🤝 Contributing
-
-### Skill Development
-```bash
-# 1. Usa template
-cp .mind/skills/mind-game-skills/templates/SKILL.template.md \
-   .mind/skills/mind-game-skills/skills/<category>/<skill-name>/SKILL.md
-
-# 2. Sviluppa skill
-# - Frontmatter: name, description
-# - ## When to Use table
-# - ## Workflow steps
-# - ## Gotchas (symptom/cause/fix)
-# - ## Version Notes
-# - ## Checklist
-
-# 3. Valida
-python scripts/validate-skills.py --strict
-
-# 4. Trigger evals
-python scripts/run-trigger-evals.py --check-missing
-```
-
-### PR Guidelines
-- Conventional commits: `feat(core): ...`, `fix(router): ...`, `docs: ...`
-- Max 500 righe per SKILL.md
-- `## Gotchas` obbligatorio
-- `## Version notes` datato
-- Test passano (`npm test`)
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-## 🔗 Links
-
-- **Repo**: https://github.com/Kyriga-CGX/mind-system
-- **Release V4.0.0**: https://github.com/Kyriga-CGX/mind-system/releases/tag/V4.0.0
-- **Issues**: https://github.com/Kyriga-CGX/mind-system/issues
-- **Discord**: https://nemvy.cloud-gx.net/support
-- **Docs**: https://github.com/Kyriga-CGX/mind-system/tree/master/docs
-
----
-
-> **mind V4.0.0** — Architettura a strati, enforcement automatico, observability nativa, game skills pack integrato. Pronto per produzione.
+Il Game Skills Pack è stato progettato seguendo il modello di authoring di due progetti open source
+(ne riusa i pattern, non il testo): **awesome-gamedev-agent-skills** di Abhishek Barali
+(Apache-2.0) e **antigravity-awesome-skills / mdskills** di sickn33 (MIT). I principi di authoring
+seguono la guida Anthropic sulle Agent Skills. Le attribuzioni complete, con licenze e fonti
+verificabili, sono in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

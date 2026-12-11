@@ -1,7 +1,7 @@
 {
-  "name": "domande",
-  "version": "1.0.0",
-  "description": "",
+  "name": "mind-system",
+  "version": "4.0.0",
+  "description": "Orchestrazione per agenti di codice: routing, skill, pipeline e gate verificabili.",
   "main": "index.js",
   "directories": {
     "doc": "docs"
@@ -9,9 +9,19 @@
   "scripts": {
     "test": "vitest run"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "orchestration",
+    "agent-skills",
+    "pipeline",
+    "gates",
+    "game-development"
+  ],
+  "author": "Kyriga-CGX",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kyriga-CGX/mind-system.git"
+  },
   "type": "module",
   "opencode": {
     "plugins": [
