@@ -5,7 +5,11 @@ import {
   Memory,
   MemoryBoostResult,
   IntentClassifierInput,
-  Route,
+  Context,
+  GameSpec,
+  Engine,
+  DEFAULT_ROUTES,
+  getBudgetForIntent,
 } from "./types.js";
 
 const INTENT_KEYWORDS: Record<Intent, string[]> = {
@@ -16,11 +20,37 @@ const INTENT_KEYWORDS: Record<Intent, string[]> = {
     "sviluppa",
     "feature",
     "funzionalità",
+    "funzionalita",
     "aggiungi",
     "nuovo",
     "build",
     "make",
     "add",
+  ],
+  gioco: [
+    "gioco",
+    "videogioco",
+    "game",
+    "gameplay",
+    "3d",
+    "2d",
+    "three",
+    "three.js",
+    "webgl",
+    "canvas",
+    "godot",
+    "unity",
+    "unreal",
+    "player",
+    "camera",
+    "wasd",
+    "cubo",
+    "scena",
+    "sprite",
+    "shader",
+    "fps",
+    "level",
+    "prototipo giocabile",
   ],
   "design-ui": [
     "design",
@@ -109,13 +139,74 @@ const INTENT_KEYWORDS: Record<Intent, string[]> = {
     "upgrade",
     "migrazione",
   ],
+  security: [
+    "sicurezza",
+    "security",
+    "vulnerabilità",
+    "vulnerabilita",
+    "exploit",
+    "xss",
+    "csrf",
+    "sqli",
+    "owasp",
+    "penetration test",
+    "pentest",
+    "red team",
+    "threat model",
+    "hardening",
+    "cve",
+    "injection",
+  ],
+  onboarding: [
+    "onboarding",
+    "nuovo progetto",
+    "nuovo repository",
+    "nuovo repo",
+    "setup progetto",
+    "primo giorno",
+    "primi passi",
+    "configura il progetto",
+    "prendi confidenza",
+  ],
 };
+
+const PRIORITY: Intent[] = [
+  "fixare",
+  "security",
+  "rilasciare",
+  "gioco",
+  "decidere",
+  "onboarding",
+  "costruire",
+  "design-ui",
+  "scrivere",
+  "manutenere",
+  "esplorare",
+];
+
+function emptyScores(): Record<Intent, number> {
+  return {
+    costruire: 0,
+    gioco: 0,
+    "design-ui": 0,
+    fixare: 0,
+    esplorare: 0,
+    decidere: 0,
+    rilasciare: 0,
+    scrivere: 0,
+    manutenere: 0,
+    security: 0,
+    onboarding: 0,
+  };
+}
 
 export function classifyIntent(input: IntentClassifierInput): Intent {
   const text = (input.text || "").toLowerCase();
   const context = input.context;
 
   if (context.hasError) return "fixare";
+  if (context.isGame) return "gioco";
+  if (context.isOnboarding) return "onboarding";
   if (context.isRelease) return "rilasciare";
   if (context.isDecision) return "decidere";
   if (context.isWriting) return "scrivere";
@@ -124,16 +215,7 @@ export function classifyIntent(input: IntentClassifierInput): Intent {
   if (context.hasCode && !context.isQuestion) return "costruire";
   if (context.isQuestion) return "esplorare";
 
-  let scores: Record<Intent, number> = {
-    costruire: 0,
-    "design-ui": 0,
-    fixare: 0,
-    esplorare: 0,
-    decidere: 0,
-    rilasciare: 0,
-    scrivere: 0,
-    manutenere: 0,
-  };
+  const scores = emptyScores();
 
   for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
     for (const keyword of keywords) {
@@ -150,18 +232,7 @@ export function classifyIntent(input: IntentClassifierInput): Intent {
     .filter(([, score]) => score === maxScore)
     .map(([intent]) => intent as Intent);
 
-  const priority: Intent[] = [
-    "fixare",
-    "rilasciare",
-    "decidere",
-    "costruire",
-    "design-ui",
-    "scrivere",
-    "manutenere",
-    "esplorare",
-  ];
-
-  for (const intent of priority) {
+  for (const intent of PRIORITY) {
     if (topIntents.includes(intent)) return intent;
   }
 
@@ -232,8 +303,76 @@ export function memoryBoost(
     current.score > best.score ? current : best
   );
 
+  const base = DEFAULT_ROUTES[intent];
+  const preferredRoute = base
+    ? {
+        ...base,
+        budget: getBudgetForIntent(intent),
+        fallback: false,
+      }
+    : null;
+
   return {
-    preferredRoute: null,
+    preferredRoute,
     confidence: bestRoute.score,
+  };
+}
+
+const ENGINE_HINTS: Array<{ engine: Engine; pattern: RegExp }> = [
+  { engine: "godot", pattern: /\bgodot\b/i },
+  { engine: "unity", pattern: /\bunity\b/i },
+  { engine: "three", pattern: /\b(three(?:\.js)?|threejs|webgl|canvas|browser|web)\b/i },
+];
+
+const GENRE_HINTS: Array<{ genre: string; pattern: RegExp }> = [
+  { genre: "platformer", pattern: /\bplatformer|sidescroller|salto|jump\b/i },
+  { genre: "shooter", pattern: /\bshooter|sparatutto|fps\b/i },
+  { genre: "rpg", pattern: /\brpg|gdr\b/i },
+  { genre: "racing", pattern: /\bracing|corse|gara\b/i },
+  { genre: "puzzle", pattern: /\bpuzzle|rompicapo\b/i },
+  { genre: "roguelike", pattern: /\broguelike\b/i },
+  { genre: "survival", pattern: /\bsurvival|sopravvivenza\b/i },
+];
+
+/**
+ * Resolve engine/dimension/genre for a game task.
+ *
+ * When the user does not name an engine, we declare the simplest testable path
+ * (Three.js in the browser) instead of opening ten possibilities.
+ */
+export function resolveGameSpec(text: string, context: Context = {}): GameSpec {
+  const lower = text || "";
+
+  let engine: Engine | undefined = context.engine;
+  if (!engine) {
+    for (const hint of ENGINE_HINTS) {
+      if (hint.pattern.test(lower)) {
+        engine = hint.engine;
+        break;
+      }
+    }
+  }
+
+  const declared = engine === undefined;
+  const resolvedEngine: Engine = engine ?? "three";
+
+  const dimension: "2d" | "3d" =
+    context.dimension ?? (/\b2d\b/i.test(lower) ? "2d" : "3d");
+
+  let genre = context.genre;
+  if (!genre) {
+    for (const hint of GENRE_HINTS) {
+      if (hint.pattern.test(lower)) {
+        genre = hint.genre;
+        break;
+      }
+    }
+  }
+
+  return {
+    engine: resolvedEngine,
+    dimension,
+    genre: genre ?? "movement-sandbox",
+    declared,
   };
 }

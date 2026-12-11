@@ -12,6 +12,7 @@ import { Intent, Route } from "./types.js";
 describe("DEFAULT_ROUTES", () => {
   const expectedIntents: Intent[] = [
     "costruire",
+    "gioco",
     "design-ui",
     "fixare",
     "esplorare",
@@ -23,9 +24,14 @@ describe("DEFAULT_ROUTES", () => {
     "onboarding",
   ];
 
-  it("has all 10 intents defined (8 + security + onboarding)", () => {
+  it("has all 11 intents defined (8 + security + onboarding + gioco)", () => {
     const definedIntents = Object.keys(DEFAULT_ROUTES) as Intent[];
     expect(definedIntents.sort()).toEqual(expectedIntents.sort());
+  });
+
+  it("keeps a single source of truth with types.ts", async () => {
+    const types = await import("./types.js");
+    expect(DEFAULT_ROUTES).toEqual(types.DEFAULT_ROUTES);
   });
 
   it("each route has correct structure", () => {
@@ -191,6 +197,40 @@ describe("DEFAULT_ROUTES", () => {
     it("is pipeline", () => {
       expect(isPipelineRoute(route)).toBe(true);
     });
+  });
+});
+
+describe("gioco route", () => {
+  const route = DEFAULT_ROUTES.gioco;
+
+  it("uses small sequential stages from boot to polish", () => {
+    expect(route.stages.map((s) => s.name)).toEqual([
+      "game-boot",
+      "game-movement",
+      "game-camera",
+      "game-interaction",
+      "game-loop",
+      "game-polish",
+    ]);
+  });
+
+  it("uses the playable gate on every stage", () => {
+    expect(route.gate).toBe("playable");
+    for (const stage of route.stages) {
+      expect(stage.gate).toBe("playable");
+      expect(stage.required).toBe(true);
+    }
+  });
+
+  it("declares measurable acceptance criteria for every stage", () => {
+    for (const stage of route.stages) {
+      expect(stage.acceptance?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  it("declares the simplest engine when the user does not name one", () => {
+    expect(route.game?.engine).toBe("three");
+    expect(route.game?.dimension).toBe("3d");
   });
 });
 

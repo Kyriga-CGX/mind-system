@@ -1,35 +1,31 @@
 import {
   Intent,
-  Stage,
   Route,
   Budget,
   Gate,
-  Barra,
-  Memory,
-  Context,
   RouterInput,
+  Context,
   SECURITY_ROUTE,
   DEFAULT_BUDGET,
   CONSERVATIVE_ROUTE,
   DEFAULT_ROUTES,
+  GAME_BUDGET,
+  getFallbackIntent,
+  getBudgetForIntent,
 } from "./types.js";
-import { classifyIntent, barraFilter, memoryBoost } from "./classifiers.js";
+import { classifyIntent, barraFilter, memoryBoost, resolveGameSpec } from "./classifiers.js";
 
-function getFallbackIntent(type: "default" | "creativo" | "anomalia" | "domanda"): Intent {
-  switch (type) {
-    case "creativo":
-      return "costruire";
-    case "anomalia":
-      return "fixare";
-    case "domanda":
-      return "esplorare";
-    default:
-      return "esplorare";
-  }
-}
+export {
+  SECURITY_ROUTE,
+  DEFAULT_BUDGET,
+  CONSERVATIVE_ROUTE,
+  classifyIntent,
+  barraFilter,
+  memoryBoost,
+};
 
-function getBudgetForIntent(intent: Intent): Budget {
-  const baseBudget = DEFAULT_BUDGET;
+function adjustedBudgetForIntent(intent: Intent): Budget {
+  const baseBudget = getBudgetForIntent(intent);
   switch (intent) {
     case "costruire":
     case "design-ui":
@@ -44,8 +40,6 @@ function getBudgetForIntent(intent: Intent): Budget {
   }
 }
 
-export { SECURITY_ROUTE, DEFAULT_BUDGET, CONSERVATIVE_ROUTE, classifyIntent, barraFilter, memoryBoost };
-
 export function decide(input: RouterInput): Route {
   if (input.triggersSecurity) {
     return { ...SECURITY_ROUTE };
@@ -56,6 +50,10 @@ export function decide(input: RouterInput): Route {
 
   if (!intent) {
     intent = classifyIntent({ text: input.text, context: input.context });
+  }
+
+  if (intent === "security") {
+    return { ...SECURITY_ROUTE };
   }
 
   if (!Object.keys(DEFAULT_ROUTES).includes(intent)) {
@@ -82,7 +80,7 @@ export function decide(input: RouterInput): Route {
 
   const memoryResult = memoryBoost(intent, input.context, input.memory);
 
-  const budget = getBudgetForIntent(intent);
+  const budget = adjustedBudgetForIntent(intent);
   const adjustedBudget: Budget = {
     ...budget,
     maxCalls: memoryResult.confidence > 0.7 ? budget.maxCalls * 2 : budget.maxCalls,
@@ -95,6 +93,13 @@ export function decide(input: RouterInput): Route {
     budget: adjustedBudget,
     fallback,
   };
+
+  if (intent === "gioco") {
+    route.game = resolveGameSpec(input.text || "", input.context);
+    route.budget = { ...GAME_BUDGET };
+  } else if (baseRoute.game) {
+    route.game = baseRoute.game;
+  }
 
   if (memoryResult.confidence > 0.8 && filteredStages.length < baseRoute.stages.length) {
     route.fallback = true;

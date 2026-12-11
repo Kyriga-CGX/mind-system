@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decide, Route, RouterInput } from "./decision-tree.js";
+import { decide, decideFromText, Route, RouterInput } from "./decision-tree.js";
 import { SECURITY_ROUTE } from "./types.js";
 
 describe("decide - decision tree", () => {
@@ -133,6 +133,27 @@ describe("decide - decision tree", () => {
     const result1 = decide(input);
     const result2 = decide(input);
     expect(result1).toEqual(result2);
+  });
+});
+
+describe("game route decision", () => {
+  it("routes the acceptance prompt to an explicit game route", () => {
+    const route = decideFromText(
+      "Crea un mini gioco 3D in cui un cubo si muove su un piano con WASD e la camera lo segue"
+    );
+    expect(route.intent).toBe("gioco");
+    expect(route.gate).toBe("playable");
+    expect(route.stages.map((s) => s.name)).toEqual([
+      "game-boot",
+      "game-movement",
+      "game-camera",
+      "game-interaction",
+      "game-loop",
+      "game-polish",
+    ]);
+    expect(route.game?.engine).toBe("three");
+    expect(route.game?.dimension).toBe("3d");
+    expect(route.game?.declared).toBe(true);
   });
 });
 

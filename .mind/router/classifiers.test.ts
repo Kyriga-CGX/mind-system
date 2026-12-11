@@ -3,6 +3,7 @@ import {
   classifyIntent,
   barraFilter,
   memoryBoost,
+  resolveGameSpec,
   Intent,
   Stage,
 } from "./classifiers.js";
@@ -138,7 +139,8 @@ describe("memoryBoost", () => {
     };
 
     const result = memoryBoost(intent, context, memory);
-    expect(result.preferredRoute).toBeDefined();
+    expect(result.preferredRoute).not.toBeNull();
+    expect(result.preferredRoute?.intent).toBe("costruire");
     expect(result.confidence).toBeGreaterThan(0.5);
   });
 
@@ -154,5 +156,47 @@ describe("memoryBoost", () => {
     const result = memoryBoost(intent, context, memory);
     expect(result.preferredRoute).toBeNull();
     expect(result.confidence).toBe(0);
+  });
+});
+
+describe("game, security and onboarding recognition", () => {
+  it("classifies a short 3D game prompt as gioco", () => {
+    const result = classifyIntent({
+      text: "Crea un mini gioco 3D in cui un cubo si muove su un piano con WASD e la camera lo segue",
+      context: {},
+    });
+    expect(result).toBe("gioco");
+  });
+
+  it("classifies security work without a context flag", () => {
+    const result = classifyIntent({
+      text: "fai un threat model e cerca vulnerabilità xss",
+      context: {},
+    });
+    expect(result).toBe("security");
+  });
+
+  it("classifies onboarding work without a context flag", () => {
+    const result = classifyIntent({
+      text: "onboarding su un nuovo progetto: setup progetto e primi passi",
+      context: {},
+    });
+    expect(result).toBe("onboarding");
+  });
+
+  it("resolves a declared Three.js 3D movement spec", () => {
+    const spec = resolveGameSpec("un cubo si muove con WASD", {});
+    expect(spec.engine).toBe("three");
+    expect(spec.dimension).toBe("3d");
+    expect(spec.genre).toBe("movement-sandbox");
+    expect(spec.declared).toBe(true);
+  });
+
+  it("honours an explicit Godot engine", () => {
+    const spec = resolveGameSpec("fammi un platformer 2d in Godot", {});
+    expect(spec.engine).toBe("godot");
+    expect(spec.dimension).toBe("2d");
+    expect(spec.genre).toBe("platformer");
+    expect(spec.declared).toBe(false);
   });
 });

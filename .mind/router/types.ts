@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const IntentSchema = z.enum([
   "costruire",
+  "gioco",
   "design-ui",
   "fixare",
   "esplorare",
@@ -20,6 +21,10 @@ export const StageSchema = z.object({
   description: z.string(),
   required: z.boolean().default(true),
   estimatedTimeMs: z.number().optional(),
+  /** Gate name for this stage. Falls back to the route gate when omitted. */
+  gate: z.string().optional(),
+  /** Measurable acceptance criteria. The playable gate maps to these. */
+  acceptance: z.array(z.string()).optional(),
 });
 
 export type Stage = z.infer<typeof StageSchema>;
@@ -32,9 +37,23 @@ export const GateSchema = z.enum([
   "auth",
   "design-approval",
   "deploy-approval",
+  "playable",
 ]);
 
 export type Gate = z.infer<typeof GateSchema>;
+
+export const EngineSchema = z.enum(["three", "godot", "unity", "unknown"]);
+export type Engine = z.infer<typeof EngineSchema>;
+
+export const GameSpecSchema = z.object({
+  engine: EngineSchema.default("three"),
+  dimension: z.enum(["2d", "3d"]).default("3d"),
+  genre: z.string().default("movement-sandbox"),
+  /** True when the engine was not named by the user and the simplest path was declared. */
+  declared: z.boolean().default(false),
+});
+
+export type GameSpec = z.infer<typeof GameSpecSchema>;
 
 export const BudgetSchema = z.object({
   maxCalls: z.number().default(50),
@@ -50,6 +69,7 @@ export const RouteSchema = z.object({
   gate: GateSchema,
   budget: BudgetSchema,
   fallback: z.boolean().default(false),
+  game: GameSpecSchema.optional(),
 });
 
 export type Route = z.infer<typeof RouteSchema>;
@@ -98,6 +118,11 @@ export const ContextSchema = z.object({
   isRelease: z.boolean().optional(),
   isWriting: z.boolean().optional(),
   isMaintenance: z.boolean().optional(),
+  isGame: z.boolean().optional(),
+  isOnboarding: z.boolean().optional(),
+  engine: EngineSchema.optional(),
+  dimension: z.enum(["2d", "3d"]).optional(),
+  genre: z.string().optional(),
 });
 
 export type Context = z.infer<typeof ContextSchema>;
@@ -127,6 +152,44 @@ export const MemoryBoostResultSchema = z.object({
 
 export type MemoryBoostResult = z.infer<typeof MemoryBoostResultSchema>;
 
+// ---------------------------------------------------------------------------
+// Budgets
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_BUDGET: Budget = {
+  maxCalls: 50,
+  maxTimeMs: 300000,
+  maxTokens: 100000,
+};
+
+export const SECURITY_BUDGET: Budget = {
+  maxCalls: 30,
+  maxTimeMs: 600000,
+  maxTokens: 50000,
+};
+
+export const FIXARE_BUDGET: Budget = {
+  maxCalls: 30,
+  maxTimeMs: 180000,
+  maxTokens: 50000,
+};
+
+export const RELEASE_BUDGET: Budget = {
+  maxCalls: 40,
+  maxTimeMs: 300000,
+  maxTokens: 80000,
+};
+
+export const GAME_BUDGET: Budget = {
+  maxCalls: 60,
+  maxTimeMs: 600000,
+  maxTokens: 120000,
+};
+
+// ---------------------------------------------------------------------------
+// Single source of truth for routes
+// ---------------------------------------------------------------------------
+
 export const SECURITY_ROUTE: Route = {
   intent: "security",
   stages: [
@@ -135,14 +198,8 @@ export const SECURITY_ROUTE: Route = {
     { name: "mind-verification", description: "Verifica finale", required: true },
   ],
   gate: "auth",
-  budget: { maxCalls: 30, maxTimeMs: 600000, maxTokens: 50000 },
+  budget: SECURITY_BUDGET,
   fallback: false,
-};
-
-export const DEFAULT_BUDGET: Budget = {
-  maxCalls: 50,
-  maxTimeMs: 300000,
-  maxTokens: 100000,
 };
 
 export const CONSERVATIVE_ROUTE: Route = {
@@ -165,6 +222,55 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
       { name: "mind-verification", description: "Verifica build e test", required: true },
     ],
     gate: "verification",
+  },
+  gioco: {
+    intent: "gioco",
+    stages: [
+      {
+        name: "game-boot",
+        description: "La scena si avvia senza errori runtime bloccanti e renderizza frame reali",
+        required: true,
+        gate: "playable",
+        acceptance: ["nessuna eccezione non gestita", "canvas/render presente", "frame > 0"],
+      },
+      {
+        name: "game-movement",
+        description: "Un input di movimento sposta il player oltre la soglia",
+        required: true,
+        gate: "playable",
+        acceptance: ["W/ArrowUp simulato", "delta posizione > soglia", "screenshot before/during/after"],
+      },
+      {
+        name: "game-camera",
+        description: "La camera segue il player in modo coerente",
+        required: true,
+        gate: "playable",
+        acceptance: ["camera delta coerente con player", "nessun jitter oltre tolleranza"],
+      },
+      {
+        name: "game-interaction",
+        description: "Almeno un'interazione base verificabile (raccolta, trigger, collisione)",
+        required: true,
+        gate: "playable",
+        acceptance: ["azione simulata", "stato osservabile cambiato"],
+      },
+      {
+        name: "game-loop",
+        description: "Loop minimo con obiettivo raggiungibile e condizione di fine",
+        required: true,
+        gate: "playable",
+        acceptance: ["obiettivo definito", "condizione di vittoria verificata"],
+      },
+      {
+        name: "game-polish",
+        description: "Feedback, frame time e log puliti",
+        required: true,
+        gate: "playable",
+        acceptance: ["FPS/frame time sopra soglia", "zero errori console", "controlli documentati"],
+      },
+    ],
+    gate: "playable",
+    game: { engine: "three", dimension: "3d", genre: "movement-sandbox", declared: true },
   },
   "design-ui": {
     intent: "design-ui",
@@ -205,6 +311,8 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
     intent: "rilasciare",
     stages: [
       { name: "mind-release", description: "Gestione release", required: true },
+      { name: "mind-devops", description: "Deploy e infrastruttura", required: false },
+      { name: "mind-incident", description: "Incident response se serve", required: false },
       { name: "mind-verification", description: "Build e test finali", required: true },
     ],
     gate: "mind-verification",
@@ -215,6 +323,7 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
       { name: "mind-docs", description: "Documentazione tecnica", required: false },
       { name: "mind-copy", description: "Copy e contenuti", required: false },
       { name: "mind-i18n", description: "Internazionalizzazione se serve", required: false },
+      { name: "mind-data", description: "Dati e report se serve", required: false },
       { name: "mind-verification", description: "Review contenuti", required: true },
     ],
     gate: "mind-verification",
@@ -223,6 +332,7 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
     intent: "manutenere",
     stages: [
       { name: "mind-system-sync", description: "Sincronizza sistema mind", required: true },
+      { name: "ecosystem-health-check", description: "Verifica salute ecosistema", required: false },
       { name: "mind-verification", description: "Verifica integrità", required: true },
     ],
     gate: "mind-verification",
@@ -236,4 +346,49 @@ export const DEFAULT_ROUTES: Record<Intent, Omit<Route, "budget" | "fallback">> 
     ],
     gate: "auth",
   },
+  onboarding: {
+    intent: "onboarding",
+    stages: [
+      { name: "setup", description: "Setup guidato progetto", required: true },
+      { name: "digest", description: "Digest codice e convenzioni", required: true },
+      { name: "architecture", description: "Analisi architettura", required: false },
+      { name: "baseline-tests", description: "Baseline test", required: true },
+      { name: "first-task", description: "Primo task di verifica", required: true },
+    ],
+    gate: "verification",
+  },
 };
+
+export const FALLBACK_CHAIN: Record<string, Intent> = {
+  creativo: "costruire",
+  anomalia: "fixare",
+  domanda: "decidere",
+  default: "esplorare",
+};
+
+export function getFallbackIntent(ambiguousType: "creativo" | "anomalia" | "domanda" | "default"): Intent {
+  return FALLBACK_CHAIN[ambiguousType] || FALLBACK_CHAIN.default;
+}
+
+export function isPipelineRoute(route: Omit<Route, "budget" | "fallback">): boolean {
+  return route.stages.length >= 3;
+}
+
+export function getRouteForIntent(intent: Intent): Omit<Route, "budget" | "fallback"> {
+  return DEFAULT_ROUTES[intent] || DEFAULT_ROUTES.esplorare;
+}
+
+export function getBudgetForIntent(intent: Intent): Budget {
+  switch (intent) {
+    case "security":
+      return SECURITY_BUDGET;
+    case "fixare":
+      return FIXARE_BUDGET;
+    case "rilasciare":
+      return RELEASE_BUDGET;
+    case "gioco":
+      return GAME_BUDGET;
+    default:
+      return DEFAULT_BUDGET;
+  }
+}
