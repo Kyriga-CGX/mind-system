@@ -62,6 +62,20 @@ health-report.json
 # === Reverse engineering (APK commerciali, decompilati, dump) — materiale privato/sensibile ===
 .mind/reverse/
 
+# === Asset di gioco / build (prodotto privato, non parte dell'orchestrazione) ===
+/Assets/
+/assets3d/
+/icon-pack/
+/slices-godot/
+*.fbx
+*.glb
+*.gltf
+*.blend
+*.blend1
+*.png.import
+*.ctex
+*.s3tc.ctex
+
 # === Vecchi file di lavoro ===
 .old/
 *.bak

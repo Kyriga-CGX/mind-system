@@ -3,7 +3,7 @@
 **Plan**: `docs/specs/2026-12-11-orchestration-v4-design.md`
 **Method**: TDD (default)
 **Started**: 2026-12-11
-**Status**: IN_PROGRESS
+**Status**: COMPLETED
 
 ## Wave 1: Plugin + Router (Parallel - 4 tasks)
 
@@ -54,8 +54,9 @@
 | 16 | Ecosystem Health Check Skill | Van Hohenheim 🧭 | DONE ✅ | `.mind/skills/ecosystem-health-check/`, test | Created |
 | 17 | Onboarding Pipeline Route | Heymans Breda 🗺️ | DONE ✅ | `.mind/router/default-routes.ts`, test | Added onboarding intent |
 | 18 | Integration Test Full V4 Flow | King Bradley ⚔️ | DONE ✅ | `tests/integration/v4-full-flow.test.ts` | 7 tests pass |
-| 19 | Documentation + Announce | Maes Hughes 📓 | DONE ✅ | `docs/architecture/v4-layers.md`, `announces/orchestration-v4.md`, `announces/orchestration-v4.patchnote.md` | |
-| 20 | Git Tag + Push + Verify | Olivier Mira Armstrong ❄️ | IN_PROGRESS | `announce/orchestration/V4.0.0` | |
+| 19 | Documentation + Announce | Maes Hughes 📓 | DONE ✅ | `docs/architecture/v4-layers.md`, `announces/orchestration-4.0.0.md`, `announces/orchestration-4.0.0.patchnote.md` | |
+| 20 | Git Tag + Push + Verify | Olivier Mira Armstrong ❄️ | DONE ✅ | `announce/orchestration/V4.0.0` | Pushed to GitHub (Kyriga-CGX/opencode-mind) + Discord posted |
+| 21 | Game Skills Pack (integrated) | Sheska 📚 | IN_PROGRESS | `.mind/skills/mind-game-skills/` | Router + Validator + 6 skills + Template |
 
 ## Review Log
 

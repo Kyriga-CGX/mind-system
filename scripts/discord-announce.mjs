@@ -18,6 +18,7 @@ const MAX_PATCHNOTE = 1900;
 const ROLE_FALLBACK = '1575272897583386755';
 const SUPPORT_EMAIL = 'assistenza@cloud-gx.net';
 const SUPPORT_URL = 'https://nemvy.cloud-gx.net/support';
+const DEFAULT_QUEUE_DIR = 'C:/Users/Kyrig/.config/opencode/mind/discord-pending/';
 
 function fail(msg) {
   process.stderr.write('discord-announce: ' + msg + '\n');
@@ -30,7 +31,7 @@ function failHttp(msg) {
 }
 
 function parseArgs(argv) {
-  const o = { version: null, project: 'Domande', dryRun: false, post: false, tone: null, announceFile: null, patchnoteFile: null };
+  const o = { version: null, project: 'Domande', dryRun: false, post: false, tone: null, announceFile: null, patchnoteFile: null, processQueue: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--version') o.version = argv[++i] ?? null;
@@ -40,11 +41,13 @@ function parseArgs(argv) {
     else if (a === '--tone') o.tone = argv[++i] ?? null;
     else if (a === '--announce-file') o.announceFile = argv[++i] ?? null;
     else if (a === '--patchnote-file') o.patchnoteFile = argv[++i] ?? null;
-    else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run|--post [--tone N|nome])');
+    else if (a === '--process-queue') o.processQueue = true;
+    else fail('argomento sconosciuto: ' + a + ' (uso: --version X.Y.Z --project Nome --dry-run|--post|--process-queue [--tone N|nome])');
   }
   if (o.dryRun && o.post) fail('usa --dry-run oppure --post, non entrambi');
-  if (!o.dryRun && !o.post) fail('manca --dry-run o --post');
+  if (!o.dryRun && !o.post && !o.processQueue) fail('manca --dry-run o --post o --process-queue');
   if ((o.announceFile || o.patchnoteFile) && !(o.announceFile && o.patchnoteFile)) fail('servono entrambi --announce-file e --patchnote-file');
+  if (o.processQueue && (o.announceFile || o.patchnoteFile || o.version)) fail('--process-queue non compatibile con altri argomenti');
   return o;
 }
 
@@ -58,6 +61,10 @@ function resolveVersion(flag) {
   const v = fs.readFileSync(p, 'utf8').trim();
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)) fail('VERSION malformata: ' + JSON.stringify(v));
   return v;
+}
+
+function queueDir() {
+  return process.env.DISCORD_QUEUE_DIR || 'C:/Users/Kyrig/.config/opencode/mind/discord-pending/';
 }
 
 function readChangelogBullets(version) {
@@ -253,9 +260,86 @@ function validateAuthorFiles(ar, pr, a, q) {
   if (q.length > MAX_PATCHNOTE) fail('file patch-note: oltre ' + MAX_PATCHNOTE + ' caratteri');
 }
 
+async function processQueue() {
+  loadDotEnv();
+  const qdir = queueDir();
+  const doneDir = path.join(qdir, 'done');
+  fs.mkdirSync(qdir, { recursive: true });
+  fs.mkdirSync(doneDir, { recursive: true });
+
+  const files = fs.readdirSync(qdir).filter(f => f.endsWith('.json') && !f.startsWith('.'));
+  if (files.length === 0) {
+    console.log('Coda vuota, nulla da processare');
+    return;
+  }
+
+  const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
+  const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';
+  if (!announceUrl) fail('manca env DISCORD_WEBHOOK_ANNOUNCE (nessuna rete toccata)');
+  if (!patchUrl) fail('manca env DISCORD_WEBHOOK_PATCHNOTES (nessuna rete toccata)');
+
+  const role = resolveRoleId();
+  const tagPrefix = '<@&' + resolveRoleId() + '> ';
+
+  for (const file of files) {
+    const filePath = path.join(qdir, file);
+    let payload;
+    try {
+      payload = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    } catch (e) {
+      console.error('Errore lettura ' + file + ': ' + e.message);
+      continue;
+    }
+
+    const { tag, flusso, versione, data, repo } = payload;
+    console.log('Processando: ' + tag);
+
+    // Genera annuncio e patch-note dal repo
+    const version = versione;
+    const project = payload.repo || 'Domande';
+    const changelog = readChangelogBullets(version);
+    const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));
+    const seen = new Set(changelog.map((b) => b.text));
+    const ctxObjs = ctx.filter((l) => !seen.has(l)).map((l) => ({ text: l, impatto: null, prova: null }));
+    const entries = [...changelog, ...ctxObjs].slice(0, 20);
+    const tone = resolveTone(null);
+    const tagPrefix = '<@&' + resolveRoleId() + '> ';
+    const announce = buildAnnounce(tone, project, version, changelog[0]?.text ?? gitContext()[0] ?? null);
+    const patchnote = buildPatchnote(project, version, entries);
+
+    const announceRaw = '@orchestrazione\n' + announce;
+    const patchnoteRaw = '@orchestrazione\n' + patchnote;
+    const announceConverted = convertMentions(announceRaw, resolveRoleId(), 'annuncio');
+    const patchnoteConverted = convertMentions(patchnoteRaw, resolveRoleId(), 'patch-note');
+
+    try {
+      await postTo(process.env.DISCORD_WEBHOOK_ANNOUNCE, tagPrefix + announceConverted);
+      await postTo(process.env.DISCORD_WEBHOOK_PATCHNOTES, tagPrefix + patchnoteConverted);
+      console.log('Postato: ' + tag);
+    } catch (e) {
+      console.error('Errore post Discord per ' + tag + ': ' + e.message);
+      continue;
+    }
+
+    // Sposta in done/
+    fs.mkdirSync(path.join(queueDir(), 'done'), { recursive: true });
+    const dest = path.join(queueDir(), 'done', path.basename(filePath));
+    fs.renameSync(filePath, dest);
+    console.log('Spostato in done/: ' + file);
+  }
+
+  console.log('Coda processata completamente');
+}
+
 async function main() {
   loadDotEnv();
   const args = parseArgs(process.argv.slice(2));
+
+  if (args.processQueue) {
+    await processQueue();
+    return;
+  }
+
   if (args.announceFile) {
     const role = resolveRoleId();
 
