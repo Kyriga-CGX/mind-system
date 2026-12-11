@@ -108,7 +108,7 @@ Se il terziario arriva prima del primario, il giocatore non capisce cosa e' succ
 
 ## Checklist tecnica di feel (Developer — Stage 2, clip 30-60s)
 
-In modalita' **Solo/Dev** (Stage 2 / F2), i 3-5 tester a freddo sono opzionali (restano obbligatori allo Stage 6). Il gate G2 richiede la verifica tecnica su una **clip di 30-60 secondi** contro 2 archetipi nemici base:
+In modalita' **Solo/Dev** (Stage 2 / F2), i 3-5 tester a freddo sono opzionali (restano obbligatori allo Stage 6B: 5 persone esterne, un agente non conta). Il gate G2 richiede la verifica tecnica su una **clip di 30-60 secondi** contro 2 archetipi nemici base:
 
 - [ ] **Latenza input→risposta < 100 ms** (≤ 6 frame a 60 fps) misurata su input secco (attacco, schivata, parata).
 - [ ] **Input Buffering attivo:** premere attacco o schivata negli ultimi 120-200 ms del recovery precedente esegue l'azione al frame 1 utile senza perdere il comando.

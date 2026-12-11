@@ -194,7 +194,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S0["0 Brief e divieti"] --> G0{"G0 verbo + 3 divieti + adapter"}
+    S0["0 Brief, divieti, GDD e task routing"] --> G0{"G0 verbo + 3 divieti + adapter + exact-set max 3"}
     G0 -->|no| S0
     G0 -->|si| S1["1 Tre verbi, con test di morte"]
     S1 --> G1{"G1 scelta dell utente"}
@@ -212,14 +212,19 @@ flowchart TD
     G4 -->|si| S5["5 UI/UX: flusso, HUD, stati, input, accessibilita"]
     S5 --> G5{"G5 al massimo 3 input + gamepad + a11y"}
     G5 -->|no| S5
-    G5 -->|si| S6["6 Vertical slice: 5 minuti, inizio-fine"]
-    S6 --> G6{"G6 un estraneo arriva alla fine"}
-    G6 -->|no| S6
-    G6 -->|si| S7["7 Contenuto data-only"]
+    G5 -->|si| S6A["6A Beauty corner giocabile 30-60s"]
+    S6A --> G6A{"G6A target in-engine + 12 criteri + 3 letture"}
+    G6A -->|no| S6A
+    G6A -->|target da cambiare| S4
+    G6A -->|si| S6B["6B Vertical slice + 5 tester esterni"]
+    S6B --> G6B{"G6B almeno 4/5 completano, zero bloccanti"}
+    G6B -->|no| S6B
+    G6B -->|tester o prove assenti| BLOCKED["BLOCKED: non KEEP, non release"]
+    G6B -->|si| S7["7 Contenuto data-only"]
     S7 --> S8["8 Test e performance"]
     S8 --> S9["9 Build e distribuzione"]
     S9 --> S10["10 Verifica e postmortem"]
-    S10 --> G10{"G10 evidenza + verdetto"}
+    S10 --> G10{"G10 final gate checker + G6A/B riletti + evidenza"}
     G10 -->|ITERATE| S6
     G10 -->|KEEP| DONE["build pubblicabile"]
     G10 -->|KILL| KILL
@@ -261,7 +266,7 @@ Una pipeline si usa **solo** se ricorrono tre condizioni: consegna unica, almeno
 |---|---|---|
 | `mind-pipeline` | 10 | feature end-to-end: mockup, contratti, FE, BE, integrazione, sicurezza, test |
 | `mind-design-pipeline` | 12 | design strutturato: direzioni, DESIGN.md, mockup, componenti, motion, copy, QA (2 gate utente) |
-| `mind-game-pipeline` | 11 | videogioco: verbi, feel, loop, direzione, slice, build (gate G0-G10, 5 agenti) |
+| `mind-game-pipeline` | 11 | videogioco: routing max 3, feel, direzione, beauty corner G6A, playtest G6B, build (5 agenti) |
 | `mind-infra-pipeline` | 10 | infrastruttura cloud: IaC, rete, secrets, orchestrazione, DNS, scaling, costi |
 | `mind-mobile-pipeline` | 10 | app mobile: stack, design, contratti, FE/BE, device, test, firma, store |
 | `mind-ml-pipeline` | 9 | ciclo ML: dati, feature, modello, training, eval, deploy, drift |

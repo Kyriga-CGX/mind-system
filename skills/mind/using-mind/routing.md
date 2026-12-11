@@ -98,20 +98,21 @@ DESIGN-TRACK:
 
 ```
 GAME-TRACK (mind-game-pipeline, stato in .mind/games/<slug>/):
-  0. brief e scope     → game-director: 1P/1 arma/1 micro-area, 3 divieti, adapter, BACKLOG-POST-SLICE
-  1. core loop / spec  → game-director (+ feel-engineer): Hook-First (3 carte) o Combat-First (Triangolo + Combat Spec) → GATE utente
-  2. prova di feel 60s → feel-engineer + critic: grigio, parametri in .tres/.json, clip 30-60s (tester opzionali) → GATE G2
+  0. brief/routing/docs → game-director: scope + adapter + exact-set max 3 + GDD/FEATURES
+  1. core loop / spec  → game-director (+ feel-engineer): Hook-First o Combat-First → GATE utente
+  2. prova di feel 60s → feel-engineer + critic: grigio, dati, clip 30-60s → GATE G2
   3. loop e numeri     → game-director + feel-engineer: dati con range e motivo
-  4. direzione         → game-art-director: Keyframe + GAME.md + ASSETS.md → GATE utente (approvazione)
-  5. UI/UX             → game-ui-designer + art: flusso, HUD, schermate, stati, input, a11y → GATE utente (wireframe)
-  6. vertical slice    → feel-engineer + art + critic: 5 min, inizio-fine → GATE estraneo
+  4. direzione         → game-art-director: Keyframe + GAME.md + ASSETS.md → GATE utente
+  5. UI/UX             → game-ui-designer + art: flusso, stati, input, a11y → GATE wireframe
+  6A. beauty corner    → art + feel: target in-engine, 12 criteri, 3 letture → GATE produzione
+  6B. vertical slice   → feel + critic: 5 tester esterni, almeno 4/5 completano; altrimenti BLOCKED
   7. contenuto/tooling → feel-engineer: data-only, localizzazione, a11y
   8. test/performance  → mind-testing + critic: suite, playthrough, budget, regressione
   9. build/distribuzione → mind-devops + mind-release: riproducibile, disclosure, rollback
-  10. verifica/postmortem → mind-verification: evidenza, KEEP/ITERATE/KILL, memoria
+  10. verifica/postmortem → mind-verification: rilegge G6A/B + docs checker + KEEP/ITERATE/KILL
 ```
 
-Intervento puntuale (concept, feel, loop, direzione, playtest, review anti-slop) → `mind-game-design`, senza pipeline.
+Intervento puntuale (concept, feel, loop, direzione, playtest, review anti-slop) → `mind-game-design`, senza pipeline. Prototipo usa-e-getta da una domanda → `mind-game-design` F2b (`prototype-fast.md`); una slice publisher non può usare questa scorciatoia. Prima del motore, ogni task usa `mind-game-design/references/task-routing.md`: exact-set max 3, niente catalogo globale aggiuntivo.
 
 ## Handoff principali (solo 9, il resto vive nelle skill)
 
@@ -162,7 +163,7 @@ SE VUOTA/CORROTTA: procedi con default + segnala, mai bloccare.
 - **Segno vs file vs UI**: il *disegno* di un segno (app icon, marchio, set di icone, adaptive) → `mind-mark`, che parte da 16px; i *file* di un segno gia deciso e ogni raster (`.ico`, `.icns`, favicon set, export store, screenshot, ritaglio, upscale, colore) → `mind-image`. Favicon: è un file del sito → `mind-image`; se il segno non esiste, `mind-image` lo fa disegnare a `mind-mark`. La UI resta `frontend-design`/`design-system`. Identità visiva completa → `mind-design-pipeline`. Immagine dentro un documento → il documento a `mind-documents`, l'immagine a `mind-image`.
 - **Icona che esiste già**: prima di disegnare un glifo di interfaccia, `mind-mark/references/base/INDEX.md` — 181 SVG in 6 collezioni su due vocabolari (`prodotto-24`: home, file, lock...; `console-16`: bug, debug, env, log, queue, server, ticket, trace...), catalogo in `catalogo.json`. Si copia il file nel progetto, non si referenzia la base; taglia minima e difetti misurati (`piastra` contrasto, `bagliore` alone a 16 px) sono scritti nell'INDEX.
 - **Mesh e asset 3D**: CC0 prima (`mind-game-design/tools/polyhaven/ph.mjs`), poi script parametrici (`tools/blender/gen_*.py`), poi image→3D locale (`trellis.cpp`, Vulkan, `D:\trellis-studio`) **solo per oggetti unici non descrivibili a parole** → `mind-game-design/references/generative-3d.md`. Ogni asset generato passa da `qa_check.py` e scrive la riga di provenienza.
-- **Gioco vs web/app**: un videogioco end-to-end (verbo → feel → slice → build) → `mind-game-pipeline` (stato in `.mind/games/<slug>/`); intervento su concept/feel/loop/direzione/playtest → `mind-game-design`; UI web/app → `mind-pipeline`/`mind-mobile-pipeline`; asset raster o segno → `mind-image`/`mind-mark`; bug di codice → `mind-debugging`. La pipeline è engine-agnostic: il motore è un adapter registrato (Unity o Godot).
+- **Gioco vs web/app**: un videogioco end-to-end (verbo → feel → produzione G6A → slice/playtest G6B → build) → `mind-game-pipeline` (stato in `.mind/games/<slug>/`); intervento su concept/feel/loop/direzione/playtest → `mind-game-design`; UI web/app → `mind-pipeline`/`mind-mobile-pipeline`; asset raster o segno → `mind-image`/`mind-mark`; bug di codice → `mind-debugging`. La pipeline è engine-agnostic: il motore è un adapter registrato (Unity o Godot).
 - **Barra (`barra.md`)**: lettura garantita dal plugin a ogni richiesta (`MIND_BARRA`), scrittura a carico della rotta. Criteri di "fatto bene" + rifiuti d'approccio. Senza barra un rifiuto non lascia traccia e la sessione successiva riparte dall'assunzione sbagliata.
 - **Modifica orchestrazione** (skill/routing del sistema): SOLO repo source mind-system (mai copia installata), branch+PR (main protetto), announce obbligatorio (file+patchnote+tag+post+done) → mind-system-sync FASE 7 → GATE=verification.
 

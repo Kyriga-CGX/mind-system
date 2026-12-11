@@ -29,6 +29,7 @@ Un gioco non e' un tema, un genere o una lista di feature. E' **un verbo che il 
 | 7 | **Ogni asset ha un passaporto.** | Provenienza, licenza, modifica, AI si/no. Nessun file senza riga nel ledger. |
 | 8 | **Kill e' un esito legittimo.** | Il processo puo' chiudersi con "non diverte" + postmortem. E' un successo del metodo, non un fallimento. |
 | 9 | **La UI non e' un layer: e' la grammatica del gioco.** | Flusso, HUD, stati, input e accessibilita' si progettano prima della slice, non dopo. |
+| 10 | **Prima il playbook del task, poi il motore.** | `references/task-routing.md`: engine/versione + genere + disciplina, exact-set massimo 3 e prova separata per ogni livello. |
 
 ## Quando si attiva
 
@@ -36,6 +37,7 @@ Un gioco non e' un tema, un genere o una lista di feature. E' **un verbo che il 
 |---|---|
 | Concept, verbo, twist, "che gioco ci faccio con questa idea" | `mind-game-design` (F0-F1) |
 | "Il salto e' moscio", "non si sente il colpo", tuning del feel | `mind-game-design` (F2) + `feel-engineer` |
+| Prototipo usa-e-getta da una domanda, senza arte/contenuto finale | `mind-game-design` (F2b, `references/prototype-fast.md`) |
 | Loop, economia, difficolta', numeri, bilanciamento | `mind-game-design` (F3) |
 | Direzione visiva/audio, palette, silhouette, UI di gioco | `mind-game-design` (F4) + `game-art-director` |
 | Flusso, HUD, menu, pausa, morte, impostazioni, input, accessibilita' | `mind-game-design` (F4b) + `game-ui-designer` |
@@ -50,13 +52,17 @@ Un gioco non e' un tema, un genere o una lista di feature. E' **un verbo che il 
 
 ### F0 — Contesto e vincoli (senza vincoli non c'e' invenzione)
 
-- [ ] Piattaforma, durata sessione, target (chi gioca e in che contesto), scope bloccato per la slice (**1P locale**, 1 archetipo/arma, 1 micro-area; multiplayer/classi/fazioni/economia avanzata in `BACKLOG-POST-SLICE.md`, vietato fino a G6).
+- [ ] Piattaforma, durata sessione, target (chi gioca e in che contesto), scope bloccato per la slice (**1P locale**, 1 archetipo/arma, 1 micro-area; multiplayer/classi/fazioni/economia avanzata in `BACKLOG-POST-SLICE.md`, vietato fino a G6B).
 - [ ] Motore e adapter scelti e registrati (→ `references/engine-adapters.md`).
+- [ ] Task routing eseguito e salvato prima del motore: `node tools/game-router.mjs --root <progetto> --task "<task>" --out <routing.json>`; leggi solo i `selected` (→ `references/task-routing.md`).
 - [ ] **Divieti**: 3 cose che questo gioco non fara' (niente crafting, niente open world, niente dialoghi).
 - [ ] Criterio di successo osservabile (es. "3 tester su 5 rifanno il livello senza chiederglielo").
+- [ ] `GDD.md` di una pagina e `FEATURES.md` con link/stato secondo `references/game-docs.md`; ogni fase aggiorna l'indice solo dopo la prova.
 - [ ] Niente Keyframe visivo ne' palette in F0: si spostano all'inizio di F4 per non bloccare il greybox.
 
 Senza un divieto il modello produce la mediana del training set. Il divieto e' il generatore.
+
+Ogni fase che tocca motore o asset riesegue `references/task-routing.md` sul proprio task. Un routing precedente non copre una disciplina nuova; oltre 3 capability la richiesta si divide, non si tagliano playbook a caso. Il file di fase cita i playbook letti e la decisione applicata.
 
 ### F1 — Core Loop: `Hook-First` (Carte-Verbo) o `Combat-First` (Triangolo Tattico + Combat Spec)
 
@@ -90,9 +96,13 @@ Test di morte:    skin <passa/fallisce> | mediana <passa/fallisce> | swap <passa
 - [ ] Taratura con numeri espliciti (→ `references/feel.md`), una variabile per volta.
 - [ ] Misura input→risposta a frame (target percepito < 100 ms).
 - [ ] Registra una clip di 30-60 secondi come evidenza.
-- [ ] Playtest a freddo con 3-5 persone (opzionale in F2/Stage 2; **obbligatorio** alla vertical slice in F5/Stage 6) (→ `references/playtest.md`).
+- [ ] Playtest a freddo con 3-5 persone (opzionale in F2/Stage 2; **5 esterni obbligatori** alla vertical slice in F5/Stage 6B) (→ `references/playtest.md`).
 
 Gate: in **Solo/Dev** vale la checklist tecnica di feel verificata dal developer sulla clip 30-60s (input→risposta < 100ms, input buffering, hitstop, risposta postura/stagger) contro 2 archetipi nemici base; **con tester esterni**, almeno 3 su 5 rifanno l'azione senza che venga chiesto. Massimo 3 prove con una sola ipotesi di correzione per volta.
+
+### F2b — Prototype fast (alternativa breve, non vertical slice)
+
+Per una singola domanda usa-e-getta applica `references/prototype-fast.md`: `QUESTION / KEEP IF / KILL IF / TIMEBOX`, una scena grigia, debug HUD minimo, 3-5 parametri nei dati e clip. Esiti **KEEP / RETUNE / KILL**, oppure `BLOCKED` se manca la prova. Niente menu, arte finale, save o contenuto. Se serve una slice per publisher si passa a `mind-game-pipeline`; il nome "prototipo" non cancella i gate.
 
 ### F3 — Loop e numeri
 
@@ -135,13 +145,20 @@ La UI non e' la pelle del gioco: e' il modo in cui il giocatore capisce cosa puo
 
 Gate: nessuna schermata senza wireframe e stati; nessun flusso senza via d'uscita; il gioco si raggiunge in ≤3 input (salvo motivo dichiarato); accessibilita' minima presente; percorso gamepad completo; nessun controllo con la pelle di default del motore.
 
+### F4c — Prova di produzione (dentro la pipeline)
+
+- [ ] Prima della vertical slice, costruisci una beauty corner giocabile di 30-60 secondi con camera, asset, UI, VFX e audio di produzione.
+- [ ] Applica `references/presentation-gate.md`: stessa inquadratura del target, tre aspect ratio, grayscale, clip e rubrica a 12 criteri.
+- [ ] L'implementer legge le prove, il `playtest-critic` le rivede in contesto fresco, l'orchestratore le apre personalmente. L'art director non si auto-approva.
+- [ ] Qualsiasi evidenza mancante o riga non verificata produce `BLOCKED`; test e build verdi non sbloccano il gate.
+
 ### F5 — Playtest e verdetto
 
-- [ ] 5 tester a freddo, 60 secondi, nessuna spiegazione oltre ai comandi.
+- [ ] 5 tester esterni a freddo, persone reali e non sviluppatori o agenti AI, nessuna spiegazione oltre ai comandi.
 - [ ] Osserva: primo gesto, punto di confusione, morti, retry volontari, momento migliore, abbandono.
 - [ ] Domande non pilotanti: "cosa stavi cercando di fare?", "cosa ti aspettavi?", "lo rifaresti? perche'?".
 - [ ] Registra clip + tabella per tester.
-- [ ] Verdetto esplicito: **KEEP** / **ITERATE** (una sola ipotesi) / **KILL** (con motivo).
+- [ ] Verdetto esplicito: **KEEP** / **ITERATE** (una sola ipotesi) / **KILL** (con motivo). Dentro la pipeline, se i 5 tester non sono disponibili il risultato e' **BLOCKED**, non un KEEP con una nota aperta.
 
 ## Anti-slop: 12 check binari
 

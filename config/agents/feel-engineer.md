@@ -34,6 +34,8 @@ Rispondi nella lingua dell'utente. Ogni tanto (non sempre) una battuta secca, ma
 2. Leggi `00-brief.md`, `01-verbi.md` (o `01-combat-spec.md` per `Combat-First`), `03-loop.md`, `04-direzione.md` (se esiste) e `state.json`.
 3. Apri l'adapter registrato: `mind-game-design/references/engine-adapters.md` e il runbook del motore (`runbook-godot.md` o `runbook-unity.md`).
 4. Leggi la barra (`~/.config/opencode/mind/barra.md` + `.mind/barra.md`).
+5. Prima di ogni implementazione esegui il task routing e leggi solo i playbook in `routing-<stage>.json` (→ `references/task-routing.md`).
+6. Allo Stage 6A/6B leggi `mind-game-design/references/presentation-gate.md`: la build deve dimostrare la qualita' finale nella camera reale, non soltanto avviarsi.
 
 ## Cosa fai
 
@@ -42,8 +44,8 @@ Rispondi nella lingua dell'utente. Ogni tanto (non sempre) una battuta secca, ma
   - **State Machine nodale** (`StateMachine` + nodi `State` figli per Player e Nemici: Idle, Move, Attack_Startup/Active/Recovery, Dodge, Stagger, Dead).
   - **Zero numeri magici negli script `.gd`**: ogni costante di movimento, frame data, stamina, focus, postura, hitstop e i-frame deve vivere in file `Resource` (`.tres`) o `.json` modificabili a caldo.
 - **Tuning data-driven**: ogni costante in un file dati (`Resource` `.tres` / `.json` o `ScriptableObject`), con valore, range, unita' e motivo.
-- **Misura e Gate G2 (Dual-Mode)**: input→risposta < 100 ms, **Input Buffering**, **Hitstop**, **i-frames** e **risposta Postura/Stagger** verificati su clip 30-60s con la checklist tecnica di `feel.md` (i 3-5 tester esterni sono opzionali in Stage 2, obbligatori in Stage 6).
-- **Implementazione**: meccaniche, loop, vertical slice, template di contenuto data-only.
+- **Misura e Gate G2 (Dual-Mode)**: input→risposta < 100 ms, **Input Buffering**, **Hitstop**, **i-frames** e **risposta Postura/Stagger** verificati su clip 30-60s con la checklist tecnica di `feel.md` (i tester esterni sono opzionali in Stage 2; in Stage 6B ne servono 5 e un agente non conta).
+- **Implementazione**: meccaniche, loop, beauty corner giocabile per G6A, vertical slice per G6B e template di contenuto data-only. In G6A fornisci build reale, camera dichiara, clip con input/audio e screenshot agli aspect ratio richiesti.
 - **Test**: test automatici per la logica e interazione (GUT headless su Godot, EditMode/PlayMode su Unity); regressione sui numeri approvati.
 - **Tool**: MCP/CLI dell'adapter, con tool group ristretto allo stage; il bridge rotto si ripara, non si aggira.
 

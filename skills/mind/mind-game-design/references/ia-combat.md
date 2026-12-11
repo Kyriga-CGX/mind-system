@@ -15,7 +15,7 @@ Un nemico ben programmato non e' "reattivo come un aimbot": e' **leggibile, ones
 - I nemici **senza token** restano in `Circle / Strafe` a distanza di sicurezza, fanno taunt o riposizionamento, senza lanciare attacchi in sincronia sullo stesso frame.
 - **Friendly fire / Collisione:** i nemici non devono sovrapporsi nello stesso punto (usa steering / separation force).
 
-## 3. Fasi e Boss (solo dopo G6)
+## 3. Fasi e Boss (solo dopo G6B)
 
 - Ogni cambio fase (es. HP < 50%) deve avere un **reset visibile** (urlo, onda d'urto, cambio pattern) e aggiungere/modificare un *tell*, mai solo moltiplicare HP e danno (Anti-slop #7).
 

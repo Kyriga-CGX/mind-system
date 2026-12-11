@@ -64,6 +64,34 @@ Da evitare: "Ti e' piaciuto?", "E' divertente?", "Secondo te e' chiaro?", "Cosa 
 - **Campione**: amici esperti di videogiochi non rappresentano il pubblico.
 - **Novita'**: la prima volta e' sempre piu' tollerante della seconda.
 
+## Gate G6B (vertical slice)
+
+- 5 persone esterne, non sviluppatori, non familiari del progetto e non agenti AI. Un cold-run automatico puo' affiancare la review ma non occupa una riga della tabella.
+- Slice di 5 minuti con build avviabile senza editor; ogni sessione ha clip e foglio separato.
+- PASS solo se almeno 4/5 completano senza aiuto e nessun bloccante resta aperto. Il criterio va scritto prima delle sessioni.
+- Se le persone, le clip o la build mancano, il risultato e' **BLOCKED**. Non si converte in KEEP scrivendo "playtest esterno non eseguito" fra le note.
+
+`06-playtest.json` rende il gate controllabile. Ogni tester usa un ID pseudonimo, non dati personali:
+
+```json
+{
+  "schema": 1,
+  "testers": [
+    {
+      "id": "T1",
+      "external": true,
+      "developer": false,
+      "agent": false,
+      "clip": "clips/T1.mp4",
+      "completed_unaided": true,
+      "blockers_open": 0
+    }
+  ]
+}
+```
+
+Sono necessari almeno 5 record umani con clip esistenti e zero bloccanti; almeno 4 hanno `completed_unaided=true`. Verifica: `node tools/game-gate-check.mjs --playtest .mind/games/<slug>`. Il checker non può provare l'identità delle persone: reclutamento e consenso restano responsabilità dell'orchestratore.
+
 ## Verdetto
 
 - **KEEP**: il verbo e' chiaro, c'e' replay desire, i difetti sono rifinitura.

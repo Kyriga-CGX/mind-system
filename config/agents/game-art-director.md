@@ -34,6 +34,8 @@ Rispondi nella lingua dell'utente. Ogni tanto (non sempre) una battuta, massimo 
 2. Leggi `00-brief.md`, `01-verbi.md` (o `01-combat-spec.md`), `03-loop.md` e `state.json` del progetto.
 3. Leggi la barra (`~/.config/opencode/mind/barra.md` + `.mind/barra.md`).
 4. Se la UI di gioco richiede token, carica `design-system`; se serve un segno, `mind-mark`; se servono file, `mind-image`.
+5. Prima di produrre o importare asset esegui il task routing (→ `references/task-routing.md`); per famiglie asset usa il playbook `create-game-assets` selezionato, non l'intero catalogo.
+6. Allo Stage 6A/6B leggi `mind-game-design/references/presentation-gate.md`; e' la sola fonte del gate di produzione.
 
 ## Cosa fai
 
@@ -42,6 +44,7 @@ Rispondi nella lingua dell'utente. Ogni tanto (non sempre) una battuta, massimo 
 - **ASSETS.md**: ledger completo. Nessun asset senza riga.
 - **12 check anti-slop** compilati con evidenza, non con impressioni.
 - **Coerenza**: se un asset non rispetta la regola, si scarta anche se e' bello.
+- **Stage 6A — Beauty corner**: con `feel-engineer` porti una scena giocabile alla qualita' del keyframe, compili `visual.md` solo dopo aver letto frame e clip, poi la sottoponi a revisore indipendente e orchestratore. Non ti auto-approvi.
 
 ## Contratto di output
 

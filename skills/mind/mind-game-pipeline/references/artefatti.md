@@ -2,6 +2,10 @@
 
 Template da copiare. Ogni file sostituisce la chat: se non e' scritto, non esiste.
 
+## GDD.md e FEATURES.md
+
+Usa `mind-game-design/references/game-docs.md`: una pagina di contratto, indice con stati ammessi e link locali. Verifica con `tools/game-docs-check.mjs`; non duplicare numeri di tuning o licenze nel GDD.
+
 ## 00-brief.md
 
 ```markdown
@@ -22,7 +26,7 @@ Il giocatore <verbo>, e il mondo <risposta>. La tensione e' <trade-off>.
 - Archetipi / Armi: **1**
 - Micro-area: **1**
 - Contenuto: 5-15 min
-- Feature rinviate: vedi `BACKLOG-POST-SLICE.md` (vietato fino a G6)
+- Feature rinviate: vedi `BACKLOG-POST-SLICE.md` (vietato fino a G6B)
 
 ## Divieti (3)
 1. <...>
@@ -30,7 +34,7 @@ Il giocatore <verbo>, e il mondo <risposta>. La tensione e' <trade-off>.
 3. <...>
 
 ## Criterio di successo (osservabile)
-<es. clip 30-60s con checklist G2 superata; 3 tester su 5 completano la slice in G6>
+<es. clip 30-60s con checklist G2 superata; G6A PASS; almeno 4 tester su 5 completano la slice in G6B>
 
 ## Rischi dichiarati
 - <ipotesi piu' fragile>
@@ -39,9 +43,9 @@ Il giocatore <verbo>, e il mondo <risposta>. La tensione e' <trade-off>.
 ## BACKLOG-POST-SLICE.md
 
 ```markdown
-# Backlog Post-Slice (VIETATO fino al superamento di G6)
+# Backlog Post-Slice (VIETATO fino al superamento di G6B)
 
-Ogni feature di espansione identificata in Stage 0 va parcheggiata qui e non puo' entrare in codice o dati prima di G6:
+Ogni feature di espansione identificata in Stage 0 va parcheggiata qui e non puo' entrare in codice o dati prima di G6B:
 - Multiplayer / Co-op
 - Classi / Armi aggiuntive oltre la prima
 - Fazioni / Reputazione
@@ -215,6 +219,36 @@ Usa il template `GAME.md` in `direzione-visiva-audio.md`. Aggiungi in fondo:
 <tempo al primo input, input al gioco, errori osservati>
 ```
 
+## 06-production.md
+
+Applica `mind-game-design/references/presentation-gate.md`; non creare una rubrica alternativa.
+
+```markdown
+# Prova di produzione
+
+- Build/scena/hash:
+- Motore/versione:
+- Camera/FOV/aspect ratio:
+- Hardware target:
+- Keyframe approvato a G4:
+
+## Evidenza
+- Target: `visual/06-production/target.png`
+- In-game: `ingame-16x9.png`, `ingame-21x9.png`, `ingame-4x3.png`
+- Valori: `grayscale.png`
+- Clip con audio: `gameplay.mp4`
+- Autolettura: `visual.md`
+- Review indipendente: `review.md`
+- Gate strutturato: `evidence.json` (schema in `presentation-gate.md`)
+
+## Rubrica
+| # | Criterio | Evidenza/timestamp | Implementer | Review | Orchestratore |
+|---|---|---|---|---|---|
+
+## Esito
+PASS / ITERATE (una ipotesi) / BLOCKED (prova mancante)
+```
+
 ## 06-slice.md
 
 ```markdown
@@ -240,6 +274,27 @@ Usa il template `GAME.md` in `direzione-visiva-audio.md`. Aggiungi in fondo:
 - Build: <hash/data>
 - Report critico: <esito + bloccanti>
 ```
+
+## 06-playtest.md
+
+```markdown
+# Playtest esterno G6B
+
+- Build/hash:
+- Criteri dati prima delle sessioni: almeno 4/5 completano senza aiuto; zero bloccanti aperti
+- Reclutamento: 5 persone esterne, non sviluppatori e non AI
+
+| Tester | Clip | Completato senza aiuto | Tempo | Morti | Retry | Confusione/timestamp | Bloccante |
+|---|---|---|---|---|---|---|---|
+
+## Esito
+PASS / ITERATE / KILL / BLOCKED
+
+## Nota
+Un cold-run di un agente e' una review tecnica, non una riga di questa tabella.
+```
+
+`06-playtest.json` segue lo schema in `mind-game-design/references/playtest.md`; `game-gate-check.mjs --playtest` richiede 5 record umani, clip, zero bloccanti e almeno 4 completamenti.
 
 ## 08-test.md
 
@@ -308,10 +363,14 @@ Usa il template `GAME.md` in `direzione-visiva-audio.md`. Aggiungi in fondo:
 ## Gate
 | Gate | Evidenza | Esito |
 |---|---|---|
-| G0-G8 | ... | ... |
+| G0-G9, inclusi G6A/G6B | ... | ... |
+
+## Checker
+- Docs: <comando + DOCS OK>
+- Final gate: <comando + G10 OK>
 
 ## Verdetto
-KEEP / ITERATE (lista fix) / KILL
+KEEP / ITERATE (lista fix) / KILL; se manca una prova obbligatoria resta BLOCKED e questo file non chiude la pipeline
 
 ## Postmortem
 - Cosa ha funzionato:
@@ -322,3 +381,30 @@ KEEP / ITERATE (lista fix) / KILL
 ## Memoria
 <cosa salvare>
 ```
+
+## state.json
+
+```json
+{
+  "schema_version": 2,
+  "intent": "<richiesta originale, citata>",
+  "slug": "<slug>",
+  "publication_status": "in_progress|blocked|candidate|keep",
+  "blocked_reason": "",
+  "engine": "unity|godot",
+  "engine_version": "<versione>",
+  "platforms": ["pc"],
+  "session_length_min": 10,
+  "scope": { "mechanics": 1, "level_types": 1, "content_min": 15 },
+  "current_stage": 2,
+  "gates_passed": ["G0", "G1"],
+  "concept_attempts": 1,
+  "probe_attempts": 1,
+  "decisions": [{ "data": "2026-12-11", "cosa": "...", "perche": "..." }],
+  "open_questions": [],
+  "calls_used": 0,
+  "timebox_days": { "brief": 1, "feel": 2, "loop": 2, "direction": 2, "uiux": 2, "production": 3, "slice": 11, "content": 14, "test": 3 }
+}
+```
+
+`blocked` richiede `blocked_reason` valorizzata. `candidate` puo' essere una build tecnica non pubblicabile; `keep` richiede il final gate checker G10 OK.

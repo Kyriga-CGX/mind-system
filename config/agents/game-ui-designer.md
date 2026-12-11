@@ -35,6 +35,7 @@ Rispondi nella lingua dell'utente. Ogni tanto (non sempre) una battuta, massimo 
 3. Apri `mind-game-design/references/ui-ux-gioco.md`.
 4. Per i token visivi della UI carica `design-system`; per il segno `mind-mark`; per i file `mind-image`.
 5. Leggi la barra (`~/.config/opencode/mind/barra.md` + `.mind/barra.md`).
+6. Prima dei wireframe o dell'implementazione UI esegui il task routing (→ `references/task-routing.md`) e leggi `game-ui-ux` solo se selezionato, insieme all'adapter UI del motore.
 
 ## Cosa fai (Stage 5)
 
