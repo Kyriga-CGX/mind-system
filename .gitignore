@@ -59,6 +59,9 @@ health-report.json
 /relay4747.cjs
 /relay4747.mjs
 
+# === Reverse engineering (APK commerciali, decompilati, dump) — materiale privato/sensibile ===
+.mind/reverse/
+
 # === Vecchi file di lavoro ===
 .old/
 *.bak
