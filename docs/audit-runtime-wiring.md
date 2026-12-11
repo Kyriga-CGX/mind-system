@@ -139,6 +139,7 @@ Stato dopo le correzioni di questa sessione; i test citati sono in `npm test`.
 | plugin solo repo-scoped | strumento pronto | `scripts/install-mind-plugin.mjs --check/--apply` con backup |
 | verifica non aggregata | risolto | `npm run verify` (typecheck + vitest + node:test + gate) |
 | scenario finale non testato end-to-end | risolto | `tests/integration/playable-flow.test.ts` |
+| metriche solo in memoria | risolto | collector scrive JSONL, dashboard legge il file, soglie per direzione |
 
 Non risolto in questa sessione (dichiarato): il caricamento dinamico delle sole skill della rotta
 non è possibile con l'API attuale del plugin; la scheda iniettata elenca le skill necessarie, ma le

@@ -24,6 +24,7 @@ import { decideFromText } from "../router/decision-tree.js";
 import type { Context, Route } from "../router/types.js";
 import { BarraCache, buildInjectedContext, distillBarra } from "./route-card.js";
 import { assertToolCompletionAllowed, UngatedCompletionError } from "./completion-guard.js";
+import { MetricsCollector } from "../metrics/collector.js";
 
 interface PluginOptions {
   comfyUIBaseUrl?: string;
@@ -32,6 +33,8 @@ interface PluginOptions {
   barraProjectPath?: string;
   contextBudgetChars?: number;
   localModel?: boolean;
+  /** Set false to disable metrics persistence for this session. */
+  metrics?: boolean;
 }
 
 interface SystemPartLike {
@@ -165,6 +168,10 @@ const pluginDefinition = {
     const secretDetector = new SecretDetector();
     const modelFitEnforcer = new ModelFitEnforcer(manifest as ModelFitManifest, comfyUIBaseUrl);
     const barraCache = new BarraCache();
+    const metrics =
+      options.metrics === false
+        ? null
+        : new MetricsCollector(resolve(projectDir, ".mind", "metrics.jsonl"));
     const sessions = new Map<string, SessionRecord>();
     const endedSessions = new Set<string>();
 
@@ -342,6 +349,23 @@ const pluginDefinition = {
           projectChars: barraCache.load(barraProjectPath).length,
         });
         await ctx.storage.set("mind:last-route", summarizeRoute(record.route));
+
+        if (metrics) {
+          metrics.recordSkillUsage(record.skillsUsed.size > 0);
+          for (const gate of record.gatesRun) {
+            metrics.recordGateResult(gate.status === "PASS");
+          }
+          const seconds = Math.max(
+            0,
+            (Date.now() - Date.parse(record.startedAt)) / 1000
+          );
+          metrics.recordPipelineDuration(
+            record.route.intent,
+            record.route.stages[0]?.name ?? "unknown",
+            seconds
+          );
+          await metrics.flush();
+        }
       } catch (error) {
         console.error(`[mind-v4] failed to persist session state:`, error);
       }

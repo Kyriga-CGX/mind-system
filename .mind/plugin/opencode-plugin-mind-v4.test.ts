@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, writeFileSync, utimesSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, utimesSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -245,6 +245,9 @@ describe("opencode-plugin-mind-v4", () => {
     expect(record.skills).toContain("three-3d");
     expect(record.tools).toContain("run_playable_gate");
     expect(record.gates[0].status).toBe("PASS");
+
+    // Metrics are persisted as JSONL next to the project.
+    expect(existsSync(join(tempDir, ".mind", "metrics.jsonl"))).toBe(true);
   });
 
   it("injects a smaller context in local-model mode", async () => {

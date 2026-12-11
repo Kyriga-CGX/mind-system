@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 310/310
+`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 314/314
 
 ---
 
@@ -66,7 +66,7 @@ Quattro strati, ciascuno con una responsabilità sola.
 ├───────────────────────────────────────────────────────────────┤
 │ 4 · GATES + BARRA + METRICHE   qualità verificabile            │
 │   gate come funzioni pure con evidenza JSON; barra come schema  │
-│   YAML (globale + progetto); 8 metriche con soglie              │
+│   YAML (globale + progetto); 8 metriche persistite con soglie   │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -272,7 +272,7 @@ contiene credenziali: vedi `.gitignore`.
 | `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
 | `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura: PASS/SKIP; `--strict` tratta gli SKIP come errore |
 | `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
-| `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche |
+| `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche persistite in `.mind/metrics.jsonl` (`--db` per un altro file) |
 | `npx tsx scripts/migrate-v3-to-v4.ts` | migrazione una-tantum V3 → V4 |
 | `npx tsx scripts/vendor-skill.mjs <url> --skill <nome>` | vendorizza una skill esterna |
 
@@ -315,12 +315,14 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **310/310** (`npm test`) + **39/39** (`npm run test:node`).
+- Test: **314/314** (`npm test`) + **39/39** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
 - Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
   attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.
 - Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **BLOCKED** su Godot
   (binario assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
+- Metriche: persistite in `.mind/metrics.jsonl`; il plugin registra skill usage, esito gate e durata
+  della rotta. La dashboard legge il file, non solo la memoria del processo.
 - Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.
 
 ---

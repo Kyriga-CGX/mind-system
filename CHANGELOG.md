@@ -46,6 +46,8 @@
 - `vitest.config.ts` esclude le suite `node:test` (`npm run test:node` le esegue).
 - `npm run typecheck` (`tsc --noEmit`) esce 0.
 - `npm run verify` incatena typecheck + vitest + node:test + Playable Gate sul template.
+- Metriche persistite in `.mind/metrics.jsonl`: il collector scrive JSONL, la dashboard legge il
+  file anche da un altro processo; le soglie rispettano la direzione (`high`/`low`).
 - `scripts/verify-skills.mjs` rende verificabile il conteggio: 60 skill globali + 7 nel Game Pack.
 - `scripts/install-mind-plugin.mjs` verifica/installa il plugin nella config globale con backup;
   `--check` non scrive.

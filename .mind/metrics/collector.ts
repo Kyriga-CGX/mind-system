@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
+import { appendFileSync, existsSync, readFileSync, mkdirSync, statSync } from "node:fs";
 import { MetricEvent, MetricDef, METRIC_DEFINITIONS, getMetricDef } from "./schema.js";
 
 export interface MetricSnapshot {
@@ -15,9 +16,10 @@ export class MetricsCollector {
   private buffer: MetricEvent[] = [];
   private flushInterval: NodeJS.Timeout | null = null;
   private inMemoryStore: MetricEvent[] = [];
+  private persistedCache: { mtimeMs: number; size: number; events: MetricEvent[] } | null = null;
 
   constructor(dbPath?: string) {
-    this.dbPath = dbPath || resolve(process.cwd(), ".mind", "metrics.json");
+    this.dbPath = dbPath || resolve(process.cwd(), ".mind", "metrics.jsonl");
   }
 
   async initialize(): Promise<void> {
@@ -32,11 +34,11 @@ export class MetricsCollector {
   }
 
   recordRouting(intent: string, correct: boolean): void {
-    this.record({ name: "routing_accuracy", value: correct ? 1 : 0, labels: { intent }, timestamp: Date.now() });
+    this.record({ name: "routing_accuracy", value: correct ? 100 : 0, labels: { intent }, timestamp: Date.now() });
   }
 
   recordSkillUsage(used: boolean): void {
-    this.record({ name: "skill_usage_rate", value: used ? 1 : 0, labels: {}, timestamp: Date.now() });
+    this.record({ name: "skill_usage_rate", value: used ? 100 : 0, labels: {}, timestamp: Date.now() });
   }
 
   recordConsecutiveNoSkill(count: number): void {
@@ -44,11 +46,11 @@ export class MetricsCollector {
   }
 
   recordRejection(rejected: boolean): void {
-    this.record({ name: "rejection_rate", value: rejected ? 1 : 0, labels: {}, timestamp: Date.now() });
+    this.record({ name: "rejection_rate", value: rejected ? 100 : 0, labels: {}, timestamp: Date.now() });
   }
 
   recordGateResult(passed: boolean): void {
-    this.record({ name: "gate_pass_rate", value: passed ? 1 : 0, labels: {}, timestamp: Date.now() });
+    this.record({ name: "gate_pass_rate", value: passed ? 100 : 0, labels: {}, timestamp: Date.now() });
   }
 
   recordModelFit(predicted: number, actual: number): void {
@@ -64,16 +66,55 @@ export class MetricsCollector {
     this.record({ name: "subagent_parallel_count", value: count, labels: {}, timestamp: Date.now() });
   }
 
+  /**
+   * Append pending events as JSON lines. The old flush dropped the buffer: a new
+   * process (metrics-report) always saw an empty dashboard.
+   */
   async flush(): Promise<void> {
     if (this.buffer.length === 0) return;
     const events = this.buffer.splice(0, this.buffer.length);
-    // In production, write to file/db. For now, just keep in memory.
+
+    const dir = dirname(this.dbPath);
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const lines = events.map((event) => JSON.stringify(event)).join("\n") + "\n";
+    appendFileSync(this.dbPath, lines, "utf-8");
+    this.persistedCache = null;
+  }
+
+  private readPersisted(): MetricEvent[] {
+    if (!existsSync(this.dbPath)) return [];
+    try {
+      const stats = statSync(this.dbPath);
+      if (
+        this.persistedCache &&
+        this.persistedCache.mtimeMs === stats.mtimeMs &&
+        this.persistedCache.size === stats.size
+      ) {
+        return this.persistedCache.events;
+      }
+      const events: MetricEvent[] = [];
+      for (const line of readFileSync(this.dbPath, "utf-8").split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          events.push(JSON.parse(trimmed) as MetricEvent);
+        } catch {
+          // Ignore one corrupt line; the rest of the log is still useful.
+        }
+      }
+      this.persistedCache = { mtimeMs: stats.mtimeMs, size: stats.size, events };
+      return events;
+    } catch {
+      return [];
+    }
   }
 
   async query(name: string, sinceMs: number = 86400000): Promise<MetricEvent[]> {
     const since = Date.now() - sinceMs;
-    return this.inMemoryStore
-      .filter(e => e.name === name && e.timestamp > since)
+    const persisted = this.readPersisted();
+    const pending = this.buffer;
+    return [...persisted, ...pending]
+      .filter((event) => event.name === name && event.timestamp > since)
       .sort((a, b) => a.timestamp - b.timestamp);
   }
 
@@ -87,8 +128,13 @@ export class MetricsCollector {
     
     let status: "ok" | "warning" | "critical" = "ok";
     if (def?.threshold) {
-      if (avg >= def.threshold.critical) status = "critical";
-      else if (avg >= def.threshold.warning) status = "warning";
+      if (def.betterWhen === "high") {
+        if (avg < def.threshold.critical) status = "critical";
+        else if (avg < def.threshold.warning) status = "warning";
+      } else {
+        if (avg >= def.threshold.critical) status = "critical";
+        else if (avg >= def.threshold.warning) status = "warning";
+      }
     }
     
     return {

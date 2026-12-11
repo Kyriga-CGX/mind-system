@@ -1,16 +1,29 @@
 #!/usr/bin/env node
 // metrics-report.mjs - CLI for metrics dashboard
+//
+//   npx tsx scripts/metrics-report.mjs --since 24h
+//   npx tsx scripts/metrics-report.mjs --since 1h --format json --db .mind/metrics.jsonl
 
 import { MetricsCollector } from "../.mind/metrics/collector.js";
 import { MetricsReporter } from "../.mind/metrics/reporter.js";
 
+function arg(name, args, fallback) {
+  const equals = args.find((entry) => entry.startsWith(`--${name}=`));
+  if (equals) return equals.slice(name.length + 3);
+  const index = args.indexOf(`--${name}`);
+  if (index >= 0) return args[index + 1];
+  return fallback;
+}
+
 async function main() {
   const args = process.argv.slice(2);
-  const sinceHours = parseInt(args.find(a => a.startsWith("--since="))?.split("=")[1] || "24");
-  const format = args.find(a => a.startsWith("--format="))?.split("=")[1] || "dashboard";
-  const sinceMs = sinceHours * 3600 * 1000;
+  const sinceRaw = String(arg("since", args, "24")).replace(/h$/i, "");
+  const sinceHours = Number.parseInt(sinceRaw, 10);
+  const format = arg("format", args, "dashboard");
+  const dbPath = arg("db", args, undefined);
+  const sinceMs = (Number.isFinite(sinceHours) ? sinceHours : 24) * 3600 * 1000;
 
-  const collector = new MetricsCollector();
+  const collector = new MetricsCollector(dbPath);
   await collector.initialize();
   
   const reporter = new MetricsReporter(collector);
@@ -24,7 +37,7 @@ async function main() {
       if (alerts.length > 0) {
         console.log("ALERTS:");
         for (const alert of alerts) console.log(alert);
-        process.exit(1);
+        process.exitCode = 1;
       } else {
         console.log("No alerts");
       }
