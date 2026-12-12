@@ -272,13 +272,16 @@ Il plugin si registra da `opencode.jsonc` (repo-scoped):
 
 ```jsonc
 {
-  "plugins": ["./.mind/plugin/opencode-plugin-mind-v4.ts"],
+  "plugins": ["./.mind/plugin"],
   "skills": [
     "~/.config/opencode/mind/skills",
     "./.mind/skills/mind-game-skills/skills"
   ]
 }
 ```
+
+OpenCode vuole una **directory** con `package.json` ed `exports`, non il file `.ts`: con il file
+risponde `configured plugin path must be a directory` e non carica nulla.
 
 Nella configurazione globale (`~/.config/opencode/opencode.jsonc`) il plugin va aggiunto allo
 stesso array `plugins` se lo si vuole attivo in ogni progetto.

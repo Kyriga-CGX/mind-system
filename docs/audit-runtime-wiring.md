@@ -118,7 +118,7 @@ Stato dopo le correzioni di questa sessione; i test citati sono in `npm test`.
 
 | Problema di baseline | Stato | Evidenza |
 |---|---|---|
-| plugin non caricato | risolto nel repo | `opencode.jsonc` dichiara plugin e skill; le skill del Game Pack compaiono nell'ambiente |
+| plugin non caricato | risolto: path directory | log `configured plugin path must be a directory` → fix `./.mind/plugin`; dopo il reload `loading plugin id="…\\.mind\\plugin" entrypoint=…opencode-plugin-mind-v4.ts` |
 | `MIND_ROUTE: null` | risolto | `opencode-plugin-mind-v4.test.ts` → rotta `gioco`, gate `playable` |
 | rotta nei metadata, non visibile | risolto | hook `context` inietta due `SystemPart`; test dedicato |
 | barra caricata una volta | risolto | `BarraCache` rilegge su `mtime`; test "reads a barra change without restarting" |

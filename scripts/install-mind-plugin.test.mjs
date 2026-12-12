@@ -11,7 +11,7 @@ import {
   install,
 } from "./install-mind-plugin.mjs";
 
-const PLUGIN = "F:/OpenCode Project/Domande/.mind/plugin/opencode-plugin-mind-v4.ts";
+const PLUGIN = "F:/OpenCode Project/Domande/.mind/plugin";
 
 test("stripJsonComments keeps // inside strings and removes comments", () => {
   const input = `{
@@ -37,9 +37,10 @@ test("parseJsonc accepts a UTF-8 BOM", () => {
   assert.deepEqual(parsed, { plugins: [] });
 });
 
-test("pluginPath is absolute and uses forward slashes", () => {
+test("pluginPath is a directory and uses forward slashes", () => {
   const path = pluginPath("F:/repo");
-  assert.equal(path, "F:/repo/.mind/plugin/opencode-plugin-mind-v4.ts");
+  assert.equal(path, "F:/repo/.mind/plugin");
+  assert.ok(!path.endsWith(".ts"));
   assert.ok(!path.includes("\\"));
 });
 
@@ -86,7 +87,7 @@ test("install backs up and writes the global config", () => {
     assert.equal(applied.changed, true);
     assert.ok(applied.backup && applied.backup.includes(".bak-mind-"));
     const written = readFileSync(file, "utf-8");
-    assert.ok(written.includes("opencode-plugin-mind-v4.ts"));
+    assert.ok(written.includes(".mind/plugin"));
     assert.ok(written.includes("@tarquinen/opencode-dcp@3.2.0"));
 
     const present = install({ configDir: dir, mode: "check" });
@@ -94,7 +95,7 @@ test("install backs up and writes the global config", () => {
 
     const removed = install({ configDir: dir, mode: "remove" });
     assert.equal(removed.changed, true);
-    assert.ok(!readFileSync(file, "utf-8").includes("opencode-plugin-mind-v4.ts"));
+    assert.ok(!readFileSync(file, "utf-8").includes(".mind/plugin"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

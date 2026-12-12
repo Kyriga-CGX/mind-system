@@ -80,7 +80,9 @@ export function parseJsonc(text) {
 }
 
 export function pluginPath(repoRoot = REPO_ROOT) {
-  return resolve(repoRoot, ".mind", "plugin", "opencode-plugin-mind-v4.ts").replace(/\\/g, "/");
+  // OpenCode loads plugins from a directory with package.json/exports; a .ts
+  // file path is rejected with "configured plugin path must be a directory".
+  return resolve(repoRoot, ".mind", "plugin").replace(/\\/g, "/");
 }
 
 export function planConfigChange(text, plugin, mode = "check") {
