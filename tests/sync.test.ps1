@@ -184,7 +184,7 @@ try {
     # locale, non quello del repo, o al giro dopo il confronto fallisce di nuovo
     $eolOut2 = & $sync -ConfigRoot $eolCfg -AgentsSkillsRoot $eolAgents *>&1 | Out-String
     Check ($eolOut2 -notmatch 'hash diverso') 'soli eol: anche il secondo giro non segnala problemi'
-    Check ((Get-Content $eolFile -Raw) -ceq $eolFlip) 'soli eol: il file non viene riscritto nemmeno al secondo giro'
+    Check ((Get-FileHash $eolFile).Hash -eq $eolBefore) 'soli eol: il file non viene riscritto nemmeno al secondo giro'
 
     # --- 6) pruning dei backup ---
     $target = Join-Path $cfg 'plugins\mind.js'
