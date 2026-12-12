@@ -1,6 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
+  // La prima scelta in ogni sessione: l'orchestrazione mind decide da sola
+  // se pianificare, costruire, fixare o solo rispondere. duo resta
+  // selezionabile a mano, ma non e' il default.
+  "default_agent": "mind-orchestrator",
+
   // Plugin npm del sistema. I plugin locali in ~/.config/opencode/plugins/
   // sono auto-caricati.
   "plugins": ["@tarquinen/opencode-dcp@3.2.0", "./plugins/mind-sync-status"],
