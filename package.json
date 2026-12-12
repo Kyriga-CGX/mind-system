@@ -29,9 +29,7 @@
   },
   "type": "module",
   "opencode": {
-    "plugins": [
-      ".mind/plugin/opencode-plugin-mind-v4.ts"
-    ]
+    "plugins": [".mind/plugin"]
   },
   "devDependencies": {
     "@opencode/plugin": "^2.5.1",

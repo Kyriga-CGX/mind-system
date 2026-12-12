@@ -278,6 +278,18 @@ describe("opencode-plugin-mind-v4", () => {
     expect(localChars).toBeLessThan(normalChars);
   });
 
+  it("does not inject the route card twice", async () => {
+    await setup();
+    await sessionHooks.get("prompt")!(prompt("Crea un gioco 3D con WASD"));
+
+    const context = contextEvent();
+    await sessionHooks.get("context")!(context);
+    await sessionHooks.get("context")!(context);
+
+    const cards = context.system.filter((part: any) => part.text.includes("MIND-ROUTE"));
+    expect(cards).toHaveLength(1);
+  });
+
   it("does not register the skill filter by default", async () => {
     await setup();
     expect(skillCallback).toBeNull();

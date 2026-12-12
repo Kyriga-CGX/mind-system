@@ -258,8 +258,13 @@ const pluginDefinition = {
       record.injectedChars = built.chars;
 
       const parts: SystemPartLike[] = event.system ?? [];
-      parts.unshift({ type: "text", text: built.stablePrefix, cache: { type: "persistent" } });
-      parts.splice(1, 0, { type: "text", text: built.variable });
+      const alreadyInjected = parts.some(
+        (part) => part.type === "text" && part.text.includes("MIND-ROUTE")
+      );
+      if (!alreadyInjected) {
+        parts.unshift({ type: "text", text: built.stablePrefix, cache: { type: "persistent" } });
+        parts.splice(1, 0, { type: "text", text: built.variable });
+      }
       event.system = parts;
     });
 

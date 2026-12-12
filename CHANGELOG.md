@@ -8,6 +8,8 @@
 - Riscritto `opencode-plugin-mind-v4.ts` sui hook reali di `@opencode/plugin@2.5.1`.
 - Wiring repo-scoped in `opencode.jsonc`; OpenCode richiede una **directory** (`./.mind/plugin`), non
   il file `.ts` (altrimenti `configured plugin path must be a directory`).
+- Installazione **globale** con `scripts/install-mind-plugin.mjs`; il repo non dichiara più il
+  plugin per evitare il doppio caricamento. Guardia anti-doppia iniezione nel hook `context`.
 - Il router viene chiamato a ogni prompt; `MIND_ROUTE` non è più `null`.
 - La rotta è iniettata come `SystemPart` nel hook `context`: è **visibile al modello**, non solo nei
   metadata (che l'API dichiara non inviati al modello).

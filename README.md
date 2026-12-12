@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 76 skill disponibili (60 mind + 9 agents + 7 Game Pack) · 19 pipeline · test 341/341
+`v4.1.0` · licenza MIT · 76 skill disponibili (60 mind + 9 agents + 7 Game Pack) · 19 pipeline · test 342/342
 
 ---
 
@@ -268,11 +268,21 @@ npm test
 npm run typecheck
 ```
 
-Il plugin si registra da `opencode.jsonc` (repo-scoped):
+Il plugin si installa **globalmente** con l'installer (una sola fonte, niente doppio caricamento):
+
+```bash
+node scripts/install-mind-plugin.mjs --check   # dice se è già presente
+node scripts/install-mind-plugin.mjs --apply   # aggiunge la directory, con backup
+```
+
+OpenCode vuole una **directory** con `package.json` ed `exports`, non il file `.ts`: con il file
+risponde `configured plugin path must be a directory` e non carica nulla. L'installer scrive il path
+assoluto della directory; il backup della config è accanto al file (`*.bak-mind-*`).
+
+Il `opencode.jsonc` del repo aggiunge solo il Game Pack locale:
 
 ```jsonc
 {
-  "plugins": ["./.mind/plugin"],
   "skills": [
     "~/.config/opencode/mind/skills",
     "./.mind/skills/mind-game-skills/skills"
@@ -280,11 +290,8 @@ Il plugin si registra da `opencode.jsonc` (repo-scoped):
 }
 ```
 
-OpenCode vuole una **directory** con `package.json` ed `exports`, non il file `.ts`: con il file
-risponde `configured plugin path must be a directory` e non carica nulla.
-
-Nella configurazione globale (`~/.config/opencode/opencode.jsonc`) il plugin va aggiunto allo
-stesso array `plugins` se lo si vuole attivo in ogni progetto.
+Tenere il plugin **solo** nella config globale evita che lo stesso plugin venga caricato due volte
+(globale + progetto) e registri hook duplicati.
 
 I segreti (webhook, chiavi API) vivono **solo** in `.env`, che è git-ignorato. Il repository non
 contiene credenziali: vedi `.gitignore`.
@@ -350,7 +357,7 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **341/341** (`npm test`) + **39/39** (`npm run test:node`).
+- Test: **342/342** (`npm test`) + **39/39** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
 - Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
   attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.
