@@ -55,6 +55,13 @@
   (strutturale, BLOCKED senza Godot).
 - Runner `scripts/run-playable-gate.ts` con exit code 0/2/3 per PASS/FAIL/BLOCKED.
 
+**Announce Discord**
+- Formato unico "In breve / Cosa cambia / Come provarlo"; niente fallback generico.
+- Il titolo usa il flusso (`orchestrazione`, `game-pipeline`), non il repo; un solo mention.
+- La coda usa i file `announces/<flusso>-<versione>.{announce,patchnote}.md` se presenti; senza
+  changelog e senza file autore non posta nulla.
+- Footer segnalazioni con `https://www.cloud-gx.net/supporto` e `https://nemvy.cloud-gx.net/support`.
+
 **Riproducibilità**
 - `vitest.config.ts` esclude le suite `node:test` (`npm run test:node` le esegue).
 - `npm run typecheck` (`tsc --noEmit`) esce 0.

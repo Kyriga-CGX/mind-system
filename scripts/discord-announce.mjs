@@ -17,7 +17,11 @@ const TONES = [
 const MAX_PATCHNOTE = 1900;
 const ROLE_FALLBACK = '1575272897583386755';
 const SUPPORT_EMAIL = 'assistenza@cloud-gx.net';
-const SUPPORT_URL = 'https://nemvy.cloud-gx.net/support';
+const SUPPORT_URLS = 'https://www.cloud-gx.net/supporto o https://nemvy.cloud-gx.net/support';
+const SUPPORT_FOOTER =
+  'Per segnalazioni: scrivi a ' + SUPPORT_EMAIL +
+  ' oppure usa il form di supporto su ' + SUPPORT_URLS +
+  ' (necessita di registrazione).';
 const DEFAULT_QUEUE_DIR = 'C:/Users/Kyrig/.config/opencode/mind/discord-pending/';
 
 function fail(msg) {
@@ -65,6 +69,15 @@ function resolveVersion(flag) {
 
 function queueDir() {
   return process.env.DISCORD_QUEUE_DIR || 'C:/Users/Kyrig/.config/opencode/mind/discord-pending/';
+}
+
+function findAuthorFiles(flusso, versione) {
+  const base = path.join(ROOT, 'announces', flusso + '-' + versione);
+  const announce = base + '.announce.md';
+  const patchnote = base + '.patchnote.md';
+  return fs.existsSync(announce) && fs.existsSync(patchnote)
+    ? { announce, patchnote }
+    : null;
 }
 
 function readChangelogBullets(version) {
@@ -205,31 +218,61 @@ function capabilityLine(bullet) {
   return '- Provalo: ' + b.charAt(0).toLowerCase() + b.slice(1);
 }
 
-function buildPatchnote(project, version, bullets) {
+function withSupportFooter(text) {
+  const clean = String(text).replace(/^\uFEFF/, '').replace(/\s+$/, '');
+  if (/Per segnalazioni:/.test(clean)) {
+    return clean.replace(/Per segnalazioni:[\s\S]*$/, SUPPORT_FOOTER);
+  }
+  return clean + '\n' + SUPPORT_FOOTER;
+}
+
+function buildPatchnote(project, version, bullets, summary) {
   const v = 'V' + version;
-  const changed = bullets.length > 0 ? bullets : [{ text: 'Nessuna voce registrata: vedi i commit recenti.', impatto: null, prova: null }];
+  const changed = bullets.length > 0 ? bullets : [];
+  const first = stripDot(summary || changed[0]?.text || 'aggiornamento disponibile');
   const lines = [];
   lines.push('**' + project + ' ' + v + ' - note di versione**');
   lines.push('');
-  lines.push('Cosa e cambiato');
-  for (const b of changed) lines.push('- ' + stripDot(b.text));
+  lines.push('In breve');
+  lines.push(first);
   lines.push('');
-  lines.push('Cosa puoi farci');
-  for (const b of changed) lines.push(b.impatto ? '- ' + cap(stripDot(b.impatto)) : capabilityLine(b.text));
+  lines.push('Cosa cambia');
+  for (const b of changed) {
+    const impatto = b.impatto ? ' ' + cap(stripDot(b.impatto)) : '';
+    lines.push('- **' + stripDot(b.text) + '**' + impatto);
+    if (b.prova) lines.push('  Prova: ' + stripDot(b.prova));
+  }
   lines.push('');
   lines.push('Come provarlo');
   const prove = changed.filter((b) => b.prova);
   if (prove.length > 0) {
-    for (const b of prove) lines.push('- ' + cap(stripDot(b.prova)));
+    for (const b of prove.slice(0, 3)) lines.push('- ' + cap(stripDot(b.prova)));
   } else {
-    lines.push('Aggiorna alla ' + v + ', apri ' + project + ' e percorri le voci sopra una per una.');
+    lines.push('- Esegui i test del repo e apri una nuova sessione.');
   }
-  lines.push('Per segnalazioni: scrivi a ' + SUPPORT_EMAIL + ' oppure usa il form di supporto su ' + SUPPORT_URL + ' (necessita di registrazione).');
+  lines.push('');
+  lines.push(SUPPORT_FOOTER);
   let text = lines.join('\n');
   if (text.length > MAX_PATCHNOTE) {
-    const extra = changed.length - 1;
-    text = lines.slice(0, 4).join('\n') + '\n- ... (altre ' + extra + ' voci nel changelog)';
-    text += '\n\nCosa puoi farci\nVedi il changelog completo.\n\nCome provarlo\nAggiorna alla ' + v + '.';
+    const head = lines.slice(0, 4);
+    const body = [];
+    let used = head.join('\n').length + 220;
+    let count = 0;
+    for (const b of changed) {
+      const line = '- **' + stripDot(b.text) + '**';
+      if (used + line.length > MAX_PATCHNOTE - 320) break;
+      body.push(line);
+      used += line.length + 1;
+      count++;
+    }
+    const out = [...head, '', 'Cosa cambia', ...body];
+    if (changed.length > count) out.push('- ... (altre ' + (changed.length - count) + ' voci nel changelog)');
+    out.push('', 'Come provarlo');
+    const prove = changed.filter((b) => b.prova).slice(0, 2);
+    if (prove.length > 0) for (const b of prove) out.push('- ' + cap(stripDot(b.prova)));
+    else out.push('- Esegui i test del repo e apri una nuova sessione.');
+    out.push('', SUPPORT_FOOTER);
+    text = out.join('\n');
   }
   return text;
 }
@@ -254,8 +297,8 @@ function validateAuthorFiles(ar, pr, a, q) {
   for (const s of ['In breve', 'Cosa cambia', 'Come provarlo']) {
     if (!pr.includes(s)) fail('file patch-note: manca la sezione ' + s);
   }
-  if (!pr.includes('Per segnalazioni:') || !pr.includes('nemvy.cloud-gx.net/support'))
-    fail('file patch-note: manca il footer segnalazioni');
+  if (!pr.includes('Per segnalazioni:') || !pr.includes('cloud-gx.net/supporto') || !pr.includes('nemvy.cloud-gx.net/support'))
+    fail('file patch-note: manca il footer segnalazioni (cloud-gx.net/supporto + nemvy.cloud-gx.net/support)');
   if (a.length > MAX_PATCHNOTE) fail('file annuncio: oltre ' + MAX_PATCHNOTE + ' caratteri');
   if (q.length > MAX_PATCHNOTE) fail('file patch-note: oltre ' + MAX_PATCHNOTE + ' caratteri');
 }
@@ -279,7 +322,6 @@ async function processQueue() {
   if (!patchUrl) fail('manca env DISCORD_WEBHOOK_PATCHNOTES (nessuna rete toccata)');
 
   const role = resolveRoleId();
-  const tagPrefix = '<@&' + resolveRoleId() + '> ';
 
   for (const file of files) {
     const filePath = path.join(qdir, file);
@@ -294,27 +336,35 @@ async function processQueue() {
     const { tag, flusso, versione, data, repo } = payload;
     console.log('Processando: ' + tag);
 
-    // Genera annuncio e patch-note dal repo
+    const project = flusso || repo || 'Domande';
     const version = versione;
-    const project = payload.repo || 'Domande';
-    const changelog = readChangelogBullets(version);
-    const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));
-    const seen = new Set(changelog.map((b) => b.text));
-    const ctxObjs = ctx.filter((l) => !seen.has(l)).map((l) => ({ text: l, impatto: null, prova: null }));
-    const entries = [...changelog, ...ctxObjs].slice(0, 20);
-    const tone = resolveTone(null);
-    const tagPrefix = '<@&' + resolveRoleId() + '> ';
-    const announce = buildAnnounce(tone, project, version, changelog[0]?.text ?? gitContext()[0] ?? null);
-    const patchnote = buildPatchnote(project, version, entries);
+    const authored = findAuthorFiles(flusso, versione);
+    let announceRaw;
+    let patchnoteRaw;
 
-    const announceRaw = '@orchestrazione\n' + announce;
-    const patchnoteRaw = '@orchestrazione\n' + patchnote;
-    const announceConverted = convertMentions(announceRaw, resolveRoleId(), 'annuncio');
-    const patchnoteConverted = convertMentions(patchnoteRaw, resolveRoleId(), 'patch-note');
+    if (authored) {
+      announceRaw = readTextFile(authored.announce, 'annuncio');
+      patchnoteRaw = withSupportFooter(readTextFile(authored.patchnote, 'patch-note'));
+    } else {
+      const changelog = readChangelogBullets(version);
+      if (changelog.length === 0) {
+        console.error('Nessun changelog per ' + project + ' ' + version + ' e nessun file in announces/: non posto un annuncio generico.');
+        continue;
+      }
+      const tone = resolveTone(null);
+      const announce = buildAnnounce(tone, project, version, changelog[0]?.text ?? null);
+      const patchnote = buildPatchnote(project, version, changelog);
+      announceRaw = '@orchestrazione\n' + announce;
+      patchnoteRaw = '@orchestrazione\n' + patchnote;
+    }
+
+    const announceConverted = convertMentions(announceRaw, role, 'annuncio');
+    const patchnoteConverted = convertMentions(patchnoteRaw, role, 'patch-note');
+    validateAuthorFiles(announceRaw, patchnoteRaw, announceConverted, patchnoteConverted);
 
     try {
-      await postTo(process.env.DISCORD_WEBHOOK_ANNOUNCE, tagPrefix + announceConverted);
-      await postTo(process.env.DISCORD_WEBHOOK_PATCHNOTES, tagPrefix + patchnoteConverted);
+      await postTo(process.env.DISCORD_WEBHOOK_ANNOUNCE, announceConverted);
+      await postTo(process.env.DISCORD_WEBHOOK_PATCHNOTES, patchnoteConverted);
       console.log('Postato: ' + tag);
     } catch (e) {
       console.error('Errore post Discord per ' + tag + ': ' + e.message);
@@ -344,7 +394,7 @@ async function main() {
     const role = resolveRoleId();
 
     const announceRaw = readTextFile(args.announceFile, 'annuncio');
-    const patchnoteRaw = readTextFile(args.patchnoteFile, 'patch-note');
+    const patchnoteRaw = withSupportFooter(readTextFile(args.patchnoteFile, 'patch-note'));
     const announce = convertMentions(announceRaw, role, 'annuncio');
     const patchnote = convertMentions(patchnoteRaw, role, 'patch-note');
     validateAuthorFiles(announceRaw, patchnoteRaw, announce, patchnote);
@@ -363,14 +413,13 @@ async function main() {
   }
   const version = resolveVersion(args.version);
   const changelog = readChangelogBullets(version);
-  const ctx = gitContext().map((l) => l.replace(/^[0-9a-f]{4,40}\s+/, ''));
-  const seen = new Set(changelog.map((b) => b.text));
-  const ctxObjs = ctx.filter((l) => !seen.has(l)).map((l) => ({ text: l, impatto: null, prova: null }));
-  const entries = [...changelog, ...ctxObjs].slice(0, 20);
+  if (changelog.length === 0) {
+    fail('nessun changelog per ' + version + ' e nessun file in announces/: non genero un annuncio generico');
+  }
   const tone = resolveTone(args.tone);
   const tag = '<@&' + resolveRoleId() + '> ';
-  const announce = buildAnnounce(tone, args.project, version, changelog[0]?.text ?? ctx[0] ?? null);
-  const patchnote = buildPatchnote(args.project, version, entries);
+  const announce = buildAnnounce(tone, args.project, version, changelog[0]?.text ?? null);
+  const patchnote = buildPatchnote(args.project, version, changelog);
   if (args.post) {
     const announceUrl = process.env.DISCORD_WEBHOOK_ANNOUNCE || '';
     const patchUrl = process.env.DISCORD_WEBHOOK_PATCHNOTES || '';

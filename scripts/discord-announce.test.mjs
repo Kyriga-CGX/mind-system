@@ -56,10 +56,12 @@ test('T1: patch-note con 3 sezioni + voce changelog, max 1900 char', () => {
   const r = run(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir);
   assert.equal(r.exit, 0, r.out);
   const payload = JSON.parse(r.out);
-  for (const s of ['Cosa e cambiato', 'Cosa puoi farci', 'Come provarlo']) {
+  for (const s of ['In breve', 'Cosa cambia', 'Come provarlo']) {
     assert.ok(payload.patchnote.content.includes(s), 'manca sezione: ' + s);
   }
   assert.match(payload.patchnote.content, /PDF/);
+  assert.match(payload.patchnote.content, /cloud-gx\.net\/supporto/);
+  assert.match(payload.patchnote.content, /nemvy\.cloud-gx\.net\/support/);
   assert.ok(payload.patchnote.content.length <= 1900, 'patch-note troppo lunga');
 });
 
@@ -270,16 +272,16 @@ test('T6: voci con Impatto e Prova finiscono nelle sezioni giuste', async () => 
   const pn = payload.patchnote.content;
   assert.match(pn, /Puoi progettare missioni furtive/);
   assert.match(pn, /Monta un livello di prova e aggira due guardie/);
-  assert.match(pn, /Controlla che non ricapiti: bilanciamento boss finale/);
+  assert.match(pn, /Corretto bilanciamento boss finale/);
   assert.ok(!pn.includes('percorri le voci sopra una per una'), 'fallback generico non deve comparire');
 });
 
-test('T6: changelog vecchio formato, fallback invariato', async () => {
+test('T6: changelog senza Impatto/Prova usa il default verificabile', async () => {
   const dir = fixture();
   const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
   assert.equal(r.exit, 0, r.out);
   const pn = JSON.parse(r.out).patchnote.content;
-  assert.match(pn, /percorri le voci sopra una per una/);
+  assert.match(pn, /Esegui i test del repo e apri una nuova sessione/);
 });
 
 test('T7: --post da file converte @orchestrazione nel tag, exit 0', async () => {
@@ -322,14 +324,11 @@ test('T7: altro @ nel testo -> exit 2 e zero rete', async () => {
   }
 });
 
-test('T8: fallback Come provarlo indica email e form supporto', async () => {
+test('T8: senza changelog e senza file autore non genera un annuncio generico', async () => {
   const dir = fixture({ version: '1.2.3', changelog: false });
   const r = await runAsync(['--version', '1.2.3', '--project', 'Domande', '--dry-run'], dir, { DISCORD_ROLE_ID: '123' });
-  assert.equal(r.exit, 0, r.out);
-  const pn = JSON.parse(r.out).patchnote.content;
-  assert.match(pn, /assistenza@cloud-gx.net/);
-  assert.match(pn, /https:\/\/nemvy\.cloud-gx\.net\/support/);
-  assert.match(pn, /registrazione/);
+  assert.equal(r.exit, 2, r.out);
+  assert.match(r.out, /nessun changelog/);
 });
 
 test('T8: file con email di supporto passa, altro @ no', async () => {
@@ -362,7 +361,57 @@ test('T9: file senza @orchestrazione iniziale -> exit 2, zero rete', async () =>
   } finally { server.closeAllConnections(); server.close(); }
 });
 
-test('T9: patch-note senza sezione e senza footer -> exit 2, zero rete', async () => {
+test('T10: --process-queue usa i file autore, un solo mention e sposta in done', async () => {
+  const { server, received, port } = await startMock();
+  try {
+    const dir = fixture({ version: null, changelog: false });
+    const announces = path.join(dir, 'announces');
+    const queue = path.join(dir, 'queue');
+    fs.mkdirSync(announces, { recursive: true });
+    fs.mkdirSync(queue, { recursive: true });
+    fs.writeFileSync(
+      path.join(announces, 'orchestrazione-0.2.0.announce.md'),
+      '@orchestrazione\n**orchestrazione V0.2.0 - mind-orchestrator è la prima scelta.**'
+    );
+    fs.writeFileSync(
+      path.join(announces, 'orchestrazione-0.2.0.patchnote.md'),
+      '@orchestrazione\n**orchestrazione V0.2.0 - note di versione**\n\n' +
+        'In breve\nSintesi vera.\n\n' +
+        'Cosa cambia\n- **mind-orchestrator come prima scelta.** Dettaglio.\n\n' +
+        'Come provarlo\n- `powershell -File tests/sync.test.ps1`.'
+    );
+    fs.writeFileSync(
+      path.join(queue, 'orchestrazione-0.2.0.json'),
+      JSON.stringify({
+        tag: 'announce/orchestrazione/V0.2.0',
+        flusso: 'orchestrazione',
+        versione: '0.2.0',
+        repo: 'mind-system',
+      })
+    );
+    const r = await runAsync(['--process-queue'], dir, {
+      ...mockEnv(port),
+      DISCORD_QUEUE_DIR: queue,
+      DISCORD_ROLE_ID: '123',
+    });
+    assert.equal(r.exit, 0, r.out);
+    assert.equal(received.length, 2);
+    for (const rec of received) {
+      const content = JSON.parse(rec.body).content;
+      assert.equal((content.match(/<@&123>/g) || []).length, 1, 'mention duplicato');
+      assert.ok(!content.includes('@orchestrazione'), 'mention letterale rimasto');
+    }
+    const patchnote = JSON.parse(received[1].body).content;
+    assert.match(patchnote, /cloud-gx\.net\/supporto/);
+    assert.match(patchnote, /nemvy\.cloud-gx\.net\/support/);
+    assert.equal(fs.existsSync(path.join(queue, 'done', 'orchestrazione-0.2.0.json')), true);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test('T9: patch-note senza sezioni -> exit 2, zero rete', async () => {
   const { server, received, port } = await startMock();
   try {
     const dir = fixture({ version: null, changelog: false });

@@ -313,7 +313,7 @@ contiene credenziali: vedi `.gitignore`.
 | `npx tsx scripts/route-preview.ts "<prompt>"` | stampa intent, gate, stage e spec game della rotta |
 | `python .mind/skills/mind-game-skills/scripts/validate-skills.py` | contratto skill di gioco |
 | `python .mind/skills/mind-game-skills/scripts/run-trigger-evals.py` | copertura: PASS/SKIP; `--strict` tratta gli SKIP come errore |
-| `node scripts/discord-announce.mjs --process-queue` | consuma la coda degli annunci |
+| `node scripts/discord-announce.mjs --process-queue` | consuma la coda; usa `announces/<flusso>-<versione>.{announce,patchnote}.md` se presenti, altrimenti richiede il changelog |
 | `npx tsx scripts/metrics-report.mjs --since 24h` | dashboard delle 8 metriche persistite in `.mind/metrics.jsonl` (`--db` per un altro file) |
 | `npx tsx scripts/migrate-v3-to-v4.ts` | migrazione una-tantum V3 → V4 |
 | `npx tsx scripts/vendor-skill.mjs <url> --skill <nome>` | vendorizza una skill esterna |
