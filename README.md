@@ -287,7 +287,7 @@ Una pipeline si usa **solo** se ricorrono tre condizioni: consegna unica, almeno
 ## Skill, agenti, copertura
 
 - **60 skill** in `skills/mind` (41 di dominio + 19 pipeline) e **8 skill esterne** in `skills/` (design-system, frontend-design, motion, stop-slop, context7-mcp, design-md, execution-hygiene, ecosystem-health-check).
-- **11 agenti** in `config/agents`: `sage` (consulenza), `lust` (review visiva), `forge` (sistema), `game-director`, `game-art-director`, `game-ui-designer`, `feel-engineer`, `playtest-critic`, `scout-orchestrazione`, `scout-strumenti`, `scout-design` (scoperta di novità esterne).
+- **12 agenti** in `config/agents`: `mind-orchestrator` (prima scelta in ogni sessione: dichiara la rotta, pianifica e dispaccia), `sage` (consulenza), `lust` (review visiva), `forge` (sistema), `game-director`, `game-art-director`, `game-ui-designer`, `feel-engineer`, `playtest-critic`, `scout-orchestrazione`, `scout-strumenti`, `scout-design` (scoperta di novità esterne). La coppia `duo`/`cloudgx-coder` vive accanto: modelli locali, si seleziona a mano.
 - **Copertura** dichiarata in `docs/coverage.md`: 13 domini per 4 momenti (capire, progettare, fare, verificare), con i **gap espliciti** dove non esiste un metodo.
 
 ## Corpus di design e snapshot trimestrali

@@ -7,3 +7,4 @@
 # Un nome qui dentro vince su qualunque pruning.
 duo.md
 cloudgx-coder.md
+mind-orchestrator.md
