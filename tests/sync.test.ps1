@@ -158,6 +158,34 @@ try {
     Check (Test-Path "$legacyFile.new") 'manifest vecchio: nuova versione proposta in .new'
     Check ((Get-Content $lmp -Raw | ConvertFrom-Json).version -eq 2) 'manifest riscritto in version 2'
 
+    # --- 5e) config con soli ritorni a capo diversi: nessun falso problema ---
+    # Il repo distribuisce LF, un editor su Windows riscrive CRLF: testo identico,
+    # hash diverso. Il ramo config la trattava come modifica e propose .new, che
+    # il giro "proposte applicate" cancellava; la verifica finale non trovando ne'
+    # il file ne' il .new segnalava "hash diverso" e usciva 1 a sync sano (12-12-2026).
+    $eolCfg = Join-Path $root 'cfg-eol'
+    $eolAgents = Join-Path $root 'agents-eol'
+    & $sync -ConfigRoot $eolCfg -AgentsSkillsRoot $eolAgents | Out-Null
+    $eolFile = Join-Path $eolCfg 'AGENTS.md'
+    # inverte i fine riga RISPETTO al file del repo: cosi' il test vale sia con
+    # checkout CRLF sia con checkout LF (core.autocrlf non deve cambiare l'esito)
+    $eolRaw = [System.IO.File]::ReadAllText((Join-Path $repo 'config\AGENTS.md'))
+    $eolTxt = ($eolRaw -replace "`r`n", "`n") -replace "`r", "`n"
+    $eolFlip = if ($eolRaw -match "`r`n") { $eolTxt } else { $eolTxt -replace "`n", "`r`n" }
+    [System.IO.File]::WriteAllText($eolFile, $eolFlip)
+    $eolBefore = (Get-FileHash $eolFile).Hash
+    $eolOut = & $sync -ConfigRoot $eolCfg -AgentsSkillsRoot $eolAgents *>&1 | Out-String
+    Check ($eolOut -notmatch 'hash diverso') 'soli eol di differenza: nessun falso hash diverso'
+    Check ($eolOut -notmatch 'PROBLEMI') 'soli eol di differenza: nessuna lista problemi'
+    Check ($LASTEXITCODE -eq 0) 'soli eol di differenza: exit code 0'
+    Check (-not (Test-Path "$eolFile.new")) 'soli eol di differenza: nessuna proposta creata'
+    Check ((Get-FileHash $eolFile).Hash -eq $eolBefore) 'soli eol di differenza: il file locale non viene riscritto'
+    # secondo giro: la stabilita' richiede che il manifest registri l'hash del file
+    # locale, non quello del repo, o al giro dopo il confronto fallisce di nuovo
+    $eolOut2 = & $sync -ConfigRoot $eolCfg -AgentsSkillsRoot $eolAgents *>&1 | Out-String
+    Check ($eolOut2 -notmatch 'hash diverso') 'soli eol: anche il secondo giro non segnala problemi'
+    Check ((Get-FileHash $eolFile).Hash -eq $eolBefore) 'soli eol: il file non viene riscritto nemmeno al secondo giro'
+
     # --- 6) pruning dei backup ---
     $target = Join-Path $cfg 'plugins\mind.js'
     1..10 | ForEach-Object { Copy-Item $target "$target.2026010$_-000000.bak" -Force }

@@ -398,6 +398,17 @@ foreach ($item in $plan) {
             Write-Warning "prima esecuzione: config locale conservata, nuova versione in $($item.Dest).new"
             Write-Host ("  confronta: git diff --no-index -- `"{0}`" `"{0}.new`"" -f $item.Dest)
         }
+        elseif (Test-SameText $item.Source $item.Dest) {
+            # Stesso testo, cambiano solo i ritorni a capo: niente da distribuire e
+            # niente da proporre. Prima la proposta veniva creata, poi cancellata
+            # dal giro "proposte applicate", e la verifica finale - non trovando ne'
+            # l'hash distribuito ne' il .new - segnalava un falso "hash diverso"
+            # (vibeguard.config.json e dcp.jsonc, 12-12-2026). Nel manifest va
+            # l'hash del file locale: cosi' al giro dopo il confronto e' diretto e
+            # la config non viene ne' riscritta ne' riclassificata come modificata.
+            $expected = $destHash
+            $counts.same++
+        }
         elseif ($shipped -and $shipped -eq $destHash -and $manifestVersion -ge 2) {
             Backup-File $item.Dest
             Copy-Item -LiteralPath $item.Source -Destination $item.Dest -Force
