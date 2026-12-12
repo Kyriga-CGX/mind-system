@@ -45,6 +45,34 @@ export type Gate = z.infer<typeof GateSchema>;
 export const EngineSchema = z.enum(["three", "godot", "unity", "unknown"]);
 export type Engine = z.infer<typeof EngineSchema>;
 
+export const SystemIdSchema = z.enum([
+  "implementazione",
+  "design",
+  "debug",
+  "security",
+  "release",
+  "migration-data",
+  "game",
+  "research",
+  "reverse",
+]);
+
+export type SystemId = z.infer<typeof SystemIdSchema>;
+
+export const SecurityModeSchema = z.enum(["audit", "bug-hunting", "red-team"]);
+export type SecurityMode = z.infer<typeof SecurityModeSchema>;
+
+export const SystemSpecSchema = z.object({
+  id: SystemIdSchema,
+  /** Skills to load for this system, including using-mind. */
+  skills: z.array(z.string()),
+  gate: z.string(),
+  mode: SecurityModeSchema.optional(),
+  reason: z.string(),
+});
+
+export type SystemSpec = z.infer<typeof SystemSpecSchema>;
+
 export const GameSpecSchema = z.object({
   engine: EngineSchema.default("three"),
   dimension: z.enum(["2d", "3d"]).default("3d"),
@@ -70,6 +98,7 @@ export const RouteSchema = z.object({
   budget: BudgetSchema,
   fallback: z.boolean().default(false),
   game: GameSpecSchema.optional(),
+  system: SystemSpecSchema.optional(),
 });
 
 export type Route = z.infer<typeof RouteSchema>;

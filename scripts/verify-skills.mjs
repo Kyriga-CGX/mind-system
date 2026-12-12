@@ -2,8 +2,9 @@
 /**
  * Verifiable skill manifest.
  *
- * The README claims "61 skill installate"; this script is the way to check that
- * number and the repo's Game Pack instead of trusting prose.
+ * The README claims a number of skills; this script is the way to check it
+ * instead of trusting prose. It reports the three roots OpenCode loads:
+ * mind, ~/.agents and the in-repo Game Pack, plus the deduplicated total.
  *
  * Usage:
  *   node scripts/verify-skills.mjs [--json]
@@ -28,25 +29,43 @@ function collectSkills(root) {
   return found.sort();
 }
 
-const globalRoot = resolve(
+function dedupe(lists) {
+  const seen = new Map();
+  for (const list of lists) {
+    for (const name of list) {
+      if (!seen.has(name)) seen.set(name, true);
+    }
+  }
+  return [...seen.keys()].sort();
+}
+
+const mindRoot = resolve(
   process.env.MIND_SKILLS_DIR || join(homedir(), ".config", "opencode", "mind", "skills")
+);
+const agentsRoot = resolve(
+  process.env.AGENTS_SKILLS_DIR || join(homedir(), ".agents", "skills")
 );
 const gamePackRoot = resolve(process.cwd(), ".mind", "skills", "mind-game-skills", "skills");
 
-const globalSkills = collectSkills(globalRoot);
-const gamePackSkills = collectSkills(gamePackRoot);
+const mind = collectSkills(mindRoot);
+const agents = collectSkills(agentsRoot);
+const gamePack = collectSkills(gamePackRoot);
+const total = dedupe([mind, agents, gamePack]);
 
 const report = {
-  global: { root: globalRoot, count: globalSkills.length, skills: globalSkills },
-  gamePack: { root: gamePackRoot, count: gamePackSkills.length, skills: gamePackSkills },
-  total: globalSkills.length + gamePackSkills.length,
+  mind: { root: mindRoot, count: mind.length, skills: mind },
+  agents: { root: agentsRoot, count: agents.length, skills: agents },
+  gamePack: { root: gamePackRoot, count: gamePack.length, skills: gamePack },
+  total: total.length,
+  skills: total,
 };
 
 if (process.argv.includes("--json")) {
   console.log(JSON.stringify(report, null, 2));
 } else {
-  console.log(`global:    ${report.global.count} skills (${globalRoot})`);
+  console.log(`mind:      ${report.mind.count} skills (${mindRoot})`);
+  console.log(`agents:    ${report.agents.count} skills (${agentsRoot})`);
   console.log(`game pack: ${report.gamePack.count} skills (${gamePackRoot})`);
-  console.log(`total:     ${report.total}`);
-  console.log(`game pack: ${gamePackSkills.join(", ")}`);
+  console.log(`total:     ${report.total} (deduplicated)`);
+  console.log(`game pack: ${gamePack.join(", ")}`);
 }

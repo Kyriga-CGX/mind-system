@@ -133,18 +133,26 @@ export interface BuiltContext {
 
 export function buildRouteCard(route: Route, options: RouteCardOptions = {}): string {
   const maxChars = options.maxChars ?? (options.localModel ? 700 : 1200);
-  const skills = options.skills ?? Array.from(new Set(route.stages.map((stage) => stage.name)));
+  const skills =
+    options.skills ??
+    route.system?.skills ??
+    Array.from(new Set(route.stages.map((stage) => stage.name)));
   const index = Math.min(Math.max(options.stageIndex ?? 0, 0), route.stages.length - 1);
   const current = route.stages[index];
+  const pipeline = skills.find((skill) => skill.endsWith("-pipeline"));
 
   const lines: string[] = [];
   lines.push("MIND-ROUTE");
   lines.push(`INTENT: ${route.intent}`);
+  if (route.system) {
+    lines.push(`SYSTEM: ${route.system.id}${route.system.mode ? ` (${route.system.mode})` : ""}`);
+  }
   lines.push(
     `STAGE: ${current ? current.name : "complete"}${current ? ` (${index + 1}/${route.stages.length})` : ""}`
   );
-  lines.push(`GATE: ${current?.gate ?? route.gate}`);
+  lines.push(`GATE: ${route.system?.gate ?? current?.gate ?? route.gate}`);
   lines.push(`SKILLS: ${skills.join(", ") || "(nessuna)"}`);
+  if (pipeline) lines.push(`PIPELINE: ${pipeline}`);
   if (route.fallback) lines.push("FALLBACK: rotta conservativa");
 
   if (route.game) {

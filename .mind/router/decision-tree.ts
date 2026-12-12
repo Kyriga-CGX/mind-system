@@ -14,6 +14,7 @@ import {
   getBudgetForIntent,
 } from "./types.js";
 import { classifyIntent, barraFilter, memoryBoost, resolveGameSpec } from "./classifiers.js";
+import { resolveSystem } from "./systems.js";
 
 export {
   SECURITY_ROUTE,
@@ -40,9 +41,49 @@ function adjustedBudgetForIntent(intent: Intent): Budget {
   }
 }
 
+/**
+ * Attach the macro-system and let it override the coarse stages where the
+ * system has a different gate (security modes, reverse, migration).
+ */
+function applySystem(route: Route, intent: Intent, text: string, context: Context): Route {
+  const system = resolveSystem(intent, text, context, route.game);
+  if (!system) return route;
+
+  route.system = system;
+  route.gate = system.gate as Gate;
+
+  if (intent === "security" && system.mode === "audit") {
+    route.stages = [
+      { name: "mind-security", description: "Analisi sicurezza e threat modeling", required: true },
+      { name: "mind-security-audit-pipeline", description: "Audit completo con report", required: true },
+      { name: "mind-verification", description: "Verifica finale", required: true },
+    ];
+  } else if (intent === "security") {
+    route.stages = [
+      { name: "mind-auth-gate", description: "Autorizzazione per attività offensive", required: true },
+      { name: "mind-breach", description: "Assessment offensivo autorizzato", required: true },
+      { name: "mind-verification", description: "Verifica finale", required: true },
+    ];
+  } else if (system.id === "reverse") {
+    route.stages = [
+      { name: "mind-auth-gate", description: "Autorizzazione all'analisi dell'artefatto", required: true },
+      { name: "mind-reverse-pipeline", description: "Reverse engineering multi-sessione", required: true },
+      { name: "mind-verification", description: "Verifica", required: true },
+    ];
+  } else if (system.id === "migration-data") {
+    route.stages = [
+      { name: "mind-migration", description: "Analisi del delta e piano incrementale", required: true },
+      { name: "mind-data-pipeline", description: "Movimento dati e verifica", required: true },
+      { name: "mind-verification", description: "Verifica finale", required: true },
+    ];
+  }
+
+  return route;
+}
+
 export function decide(input: RouterInput): Route {
   if (input.triggersSecurity) {
-    return { ...SECURITY_ROUTE };
+    return applySystem({ ...SECURITY_ROUTE }, "security", input.text || "", input.context);
   }
 
   let intent = input.intent;
@@ -50,10 +91,6 @@ export function decide(input: RouterInput): Route {
 
   if (!intent) {
     intent = classifyIntent({ text: input.text, context: input.context });
-  }
-
-  if (intent === "security") {
-    return { ...SECURITY_ROUTE };
   }
 
   if (!Object.keys(DEFAULT_ROUTES).includes(intent)) {
@@ -101,6 +138,8 @@ export function decide(input: RouterInput): Route {
     route.game = baseRoute.game;
   }
 
+  applySystem(route, intent, input.text || "", input.context);
+
   if (memoryResult.confidence > 0.8 && filteredStages.length < baseRoute.stages.length) {
     route.fallback = true;
   }
@@ -112,6 +151,7 @@ export function decideFromText(text: string, context: Context = {}): Route {
   const intent = classifyIntent({ text, context });
   const input: RouterInput = {
     intent,
+    text,
     context,
     barra: { criteria: [], rifiuti: [] },
     memory: { routes: [] },

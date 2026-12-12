@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 60 skill installate + 7 nel Game Pack · 19 pipeline · test 315/315
+`v4.1.0` · licenza MIT · 76 skill disponibili (60 mind + 9 agents + 7 Game Pack) · 19 pipeline · test 341/341
 
 ---
 
@@ -53,7 +53,7 @@ Quattro strati, ciascuno con una responsabilità sola.
 ```
 ┌───────────────────────────────────────────────────────────────┐
 │ 1 · ROUTER        intento → rotta                              │
-│   decision tree tipizzato (Zod), 10 intenti, filtro barra,     │
+│   decision tree tipizzato (Zod), 11 intenti, 9 sistemi, filtro barra,     │
 │   memoria delle rotte che hanno funzionato, fallback conservativo
 ├───────────────────────────────────────────────────────────────┤
 │ 2 · COORDINATOR   esecuzione e stato                           │
@@ -79,13 +79,12 @@ dopo, e persiste skill/tool/gate a fine sessione. Non è decorazione: è dove l'
 
 ## Le skill
 
-Il conteggio è verificabile, non dichiarato: `node scripts/verify-skills.mjs` legge la cartella
-globale (`~/.config/opencode/mind/skills`) e il Game Pack nel repo. Al 2026-12-12 risultano
-**60 skill installate** globalmente e **7 skill di gioco** nel repository (67 totali).
+Il conteggio è verificabile, non dichiarato: `node scripts/verify-skills.mjs` legge le tre radici
+che OpenCode carica. Al 2026-12-12 risultano **60 skill mind**, **9 in `~/.agents`** (frontend-design,
+design-system, motion, stop-slop, …) e **7 nel Game Pack** del repo: **76 totali** deduplicate.
 
-Il repository **non duplica** le 60 skill globali: contiene l'orchestratore e il Game Skills Pack.
-Se una skill globale manca, il validator del Game Pack non la inventa — la sua assenza si vede
-nell'output dello script.
+Il repository **non duplica** le 60 skill mind: contiene l'orchestratore e il Game Skills Pack.
+Se una skill esterna manca, il conteggio lo mostra; il validator del Game Pack non la inventa.
 
 ### Orchestrazione e sistema
 
@@ -140,17 +139,49 @@ almeno tre fasi con una consegna unica; altrimenti si usa la rotta singola del d
 
 ```
 richiesta
-   └─ INTENT   riconosciuto (costruire, fixare, design-ui, decidere, esplorare,
+   └─ INTENT   riconosciuto (costruire, gioco, fixare, design-ui, decidere, esplorare,
                rilasciare, scrivere, manutenere, security, onboarding)
-      └─ STAGE  la sequenza della skill (es. brainstorming → planning → implementation)
-         └─ GATE  mente-verification: comando eseguito + output citato
-            └─ EVIDENZA  .mind/evidence/… oppure .mind/visual/…  →  DONE / BLOCKED
+      └─ SISTEMA  macro-workflow (implementazione, design, debug, security, release,
+                  migration-data, game, research, reverse) con 2–6 skill
+         └─ STAGE  la sequenza della skill (es. brainstorming → planning → implementation)
+            └─ GATE  mente-verification: comando eseguito + output citato
+               └─ EVIDENZA  .mind/evidence/… oppure .mind/visual/…  →  DONE / BLOCKED
 ```
 
-Un esempio reale: *"aggiungi il login OAuth"* → `costruire` → brainstorming (spec) → planning
-(piano) → implementation (TDD, subagent su file disgiunti) → verification (test verdi citati). Se
-il diff tocca il frontend, il gate visivo lascia uno screenshot in `.mind/visual/` letto, con la
-tabella `atteso → visto`. Senza, il task non si chiude.
+Un esempio reale: *"aggiungi il login OAuth"* → `costruire` → sistema `implementazione` → brainstorming
+(spec) → planning (piano) → implementation (TDD, subagent su file disgiunti) → verification (test
+verdi citati). Se il diff tocca il frontend, il gate visivo lascia uno screenshot in `.mind/visual/`
+letto, con la tabella `atteso → visto`. Senza, il task non si chiude.
+
+---
+
+## Sistemi (macro-workflow)
+
+Il router non ha 19 intenti. Ha **11 intenti** e, sopra, **6 sistemi + 3 rotte speciali**. Ogni
+sistema dichiara le 2–6 skill da caricare e il gate; la pipeline resta la fonte di verità dei suoi
+stage.
+
+| Sistema | Skill (oltre `using-mind`) | Gate |
+|---|---|---|
+| `implementazione` | brainstorming, planning, implementation, testing, verification, git | verification |
+| `design` | frontend-design, design-system, design-explore, motion, mark, verification | mind-verification |
+| `debug` | debugging, implementation, testing, verification | mind-verification |
+| `security` | audit: security + audit-pipeline · bug-hunting/red-team: auth-gate + breach + breach-pipeline | verification / auth |
+| `release` | release, release-pipeline, devops, verification | mind-verification |
+| `migration-data` | migration, data, data-pipeline, verification | mind-verification |
+| `game` | game-pipeline + three-3d/godot-3d + physics | playable |
+| `research` | consult, research, research-pipeline | approval |
+| `reverse` (REA) | auth-gate, reverse, reverse-pipeline, verification | auth |
+
+Il filtro del registry è **opt-in** (`skillFilter` o `MIND_SKILL_FILTER=1`): la scheda iniettata
+elenca le skill del sistema, il transform le nasconde dal registry. È disattivato di default perché
+il transform è distruttivo e va validato in una sessione live. Il probe scrive
+`.mind/diag/skill-transform.jsonl` con ciò che ha visto.
+
+Costo misurato con `node scripts/measure-skill-context.mjs` su 76 skill: tutte le descrizioni sono
+**30.905 caratteri (~7.727 token)**; un sistema ne usa **850–3.276** (riduzione ~89–97%). I corpi
+passano da 586 KB a 18–70 KB. Il taglio è reale solo se il filtro è attivo; senza filtro resta un
+guadagno di attenzione, non di token.
 
 ---
 
@@ -265,7 +296,8 @@ contiene credenziali: vedi `.gitignore`.
 | `npm run test:node` | suite `node:test` (`*.test.mjs`) |
 | `npm run typecheck` | `tsc --noEmit` sul codice sorgente |
 | `npm run verify` | typecheck + vitest + node:test + Playable Gate sul template |
-| `node scripts/verify-skills.mjs` | conteggio verificabile delle skill (globali + Game Pack) |
+| `node scripts/verify-skills.mjs` | conteggio verificabile delle skill (mind + agents + Game Pack) |
+| `node scripts/measure-skill-context.mjs` | misura descrizioni/corpi per sistema (riduzione potenziale) |
 | `node scripts/install-mind-plugin.mjs --check` | dice se il plugin è nella config globale (`--apply` per aggiungerlo) |
 | `npx tsx scripts/run-playable-gate.ts --engine three --project <dir>` | Playable Gate: PASS/FAIL/BLOCKED con PNG e JSON |
 | `npx tsx scripts/route-preview.ts "<prompt>"` | stampa intent, gate, stage e spec game della rotta |
@@ -315,7 +347,7 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **315/315** (`npm test`) + **39/39** (`npm run test:node`).
+- Test: **341/341** (`npm test`) + **39/39** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
 - Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
   attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.

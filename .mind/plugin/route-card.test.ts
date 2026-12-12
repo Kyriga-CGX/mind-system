@@ -57,18 +57,29 @@ describe("distillBarra", () => {
 });
 
 describe("buildRouteCard", () => {
-  it("renders intent, stage, gate, skills and builder rule for a game route", () => {
+  it("renders system, stage, gate, skills and builder rule for a game route", () => {
     const route = decideFromText(
       "Crea un mini gioco 3D in cui un cubo si muove con WASD e la camera lo segue"
     );
     const card = buildRouteCard(route);
     expect(card).toContain("INTENT: gioco");
+    expect(card).toContain("SYSTEM: game");
     expect(card).toContain("STAGE: game-boot (1/6)");
     expect(card).toContain("GATE: playable");
-    expect(card).toContain("SKILLS: game-boot, game-movement");
+    expect(card).toContain("SKILLS: using-mind");
+    expect(card).toContain("three-3d");
+    expect(card).toContain("PIPELINE: mind-game-pipeline");
     expect(card).toContain("BUILDER: uno solo");
     expect(card).toContain("ACCEPT:");
     expect(card).toContain("engine=three");
+  });
+
+  it("shows the security mode and its gate", () => {
+    const route = decideFromText("red team su un servizio web");
+    const card = buildRouteCard(route);
+    expect(card).toContain("SYSTEM: security (red-team)");
+    expect(card).toContain("GATE: auth");
+    expect(card).toContain("PIPELINE: mind-breach-pipeline");
   });
 
   it("uses a smaller card in local-model mode", () => {

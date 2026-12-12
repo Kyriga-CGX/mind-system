@@ -22,6 +22,7 @@ console.log(
       gate: route.gate,
       fallback: route.fallback,
       game: route.game ?? null,
+      system: route.system ?? null,
       stages: route.stages.map((stage) => ({
         name: stage.name,
         gate: stage.gate ?? route.gate,

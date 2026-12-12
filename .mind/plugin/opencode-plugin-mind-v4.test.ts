@@ -18,6 +18,7 @@ describe("opencode-plugin-mind-v4", () => {
   let toolHooks: Map<string, Hook>;
   let storageSet: ReturnType<typeof vi.fn>;
   let tempDir: string;
+  let skillCallback: ((editor: any) => void) | null;
 
   function makeContext(options: Record<string, unknown> = {}) {
     return {
@@ -30,6 +31,12 @@ describe("opencode-plugin-mind-v4", () => {
       tool: {
         hook: vi.fn(async (name: string, callback: Hook) => {
           toolHooks.set(name, callback);
+          return { unregister: vi.fn() };
+        }),
+      },
+      skill: {
+        transform: vi.fn(async (callback: (editor: any) => void) => {
+          skillCallback = callback;
           return { unregister: vi.fn() };
         }),
       },
@@ -59,6 +66,7 @@ describe("opencode-plugin-mind-v4", () => {
     sessionHooks = new Map();
     toolHooks = new Map();
     storageSet = vi.fn().mockResolvedValue(undefined);
+    skillCallback = null;
     tempDir = mkdtempSync(join(tmpdir(), "mind-plugin-"));
     vi.resetModules();
     const module = await import("./opencode-plugin-mind-v4.ts");
@@ -113,8 +121,10 @@ describe("opencode-plugin-mind-v4", () => {
     expect(context.system[0].text).toContain("MIND v4");
     expect(context.system[0].cache?.type).toBe("persistent");
     expect(context.system[1].text).toContain("INTENT: gioco");
+    expect(context.system[1].text).toContain("SYSTEM: game");
     expect(context.system[1].text).toContain("GATE: playable");
     expect(context.system[1].text).toContain("SKILLS:");
+    expect(context.system[1].text).toContain("PIPELINE: mind-game-pipeline");
   });
 
   it("reads a barra change without restarting the plugin", async () => {
@@ -266,5 +276,52 @@ describe("opencode-plugin-mind-v4", () => {
     const localChars = local.system.reduce((sum, part) => sum + part.text.length, 0);
 
     expect(localChars).toBeLessThan(normalChars);
+  });
+
+  it("does not register the skill filter by default", async () => {
+    await setup();
+    expect(skillCallback).toBeNull();
+  });
+
+  it("filters the registry when skillFilter is an explicit allowlist", async () => {
+    await setup({ skillFilter: ["mind-brainstorming"] });
+    expect(skillCallback).not.toBeNull();
+
+    const remove = vi.fn();
+    skillCallback!({
+      list: () => [
+        { id: "1", name: "using-mind" },
+        { id: "2", name: "mind-brainstorming" },
+        { id: "3", name: "mind-image" },
+      ],
+      remove,
+    });
+
+    expect(remove).toHaveBeenCalledWith("3");
+    expect(remove).not.toHaveBeenCalledWith("1");
+    expect(remove).not.toHaveBeenCalledWith("2");
+  });
+
+  it("uses the route system skills when skillFilter is true", async () => {
+    await setup({ skillFilter: true });
+    await sessionHooks.get("prompt")!(prompt("Crea un gioco 3D con WASD"));
+
+    const remove = vi.fn();
+    skillCallback!({
+      list: () => [
+        { id: "1", name: "using-mind" },
+        { id: "2", name: "mind-game-pipeline" },
+        { id: "3", name: "three-3d" },
+        { id: "4", name: "mind-image" },
+        { id: "5", name: "mind-breach" },
+      ],
+      remove,
+    });
+
+    expect(remove).toHaveBeenCalledWith("4");
+    expect(remove).toHaveBeenCalledWith("5");
+    expect(remove).not.toHaveBeenCalledWith("1");
+    expect(remove).not.toHaveBeenCalledWith("2");
+    expect(remove).not.toHaveBeenCalledWith("3");
   });
 });

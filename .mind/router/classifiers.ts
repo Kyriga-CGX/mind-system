@@ -138,6 +138,10 @@ const INTENT_KEYWORDS: Record<Intent, string[]> = {
     "orchestrazione",
     "upgrade",
     "migrazione",
+    "migra",
+    "migrare",
+    "etl",
+    "dataset",
   ],
   security: [
     "sicurezza",

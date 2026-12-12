@@ -19,6 +19,15 @@
 - Fonte unica delle rotte in `router/types.ts`; `default-routes.ts` è solo un re-export.
 - Nuova rotta `gioco` con stage piccoli (`game-boot` → `game-polish`) e gate `playable`.
 - Classifier copre `security`, `onboarding`, `gioco`; `memoryBoost` restituisce `preferredRoute`.
+- **Sistemi**: 6 macro-workflow (`implementazione`, `design`, `debug`, `security`, `release`,
+  `migration-data`) + 3 rotte speciali (`game`, `research`, `reverse`). Ogni sistema dichiara 2–6
+  skill e un gate; la scheda iniettata mostra `SYSTEM`, `PIPELINE` e `SKILLS`.
+- `security` ha tre modi: `audit` (gate verification), `bug-hunting` e `red-team` (gate auth).
+- `reverse` (REA) richiede `auth`; `migration-data` sostituisce gli stage di manutenzione.
+- Filtro skill opt-in (`skillFilter` / `MIND_SKILL_FILTER=1`) con probe in
+  `.mind/diag/skill-transform.jsonl`; spento di default perché distruttivo.
+- Misura del costo: `scripts/measure-skill-context.mjs` (76 skill, 30.905 char di descrizioni;
+  un sistema usa 850–3.276 char).
 
 **Coordinator**
 - State machine: evidenza obbligatoria per chiudere uno stage; niente salto di stage obbligatori.
@@ -48,7 +57,7 @@
 - `npm run verify` incatena typecheck + vitest + node:test + Playable Gate sul template.
 - Metriche persistite in `.mind/metrics.jsonl`: il collector scrive JSONL, la dashboard legge il
   file anche da un altro processo; le soglie rispettano la direzione (`high`/`low`).
-- `scripts/verify-skills.mjs` rende verificabile il conteggio: 60 skill globali + 7 nel Game Pack.
+- `scripts/verify-skills.mjs` rende verificabile il conteggio: 60 mind + 9 agents + 7 Game Pack = 76 totali.
 - `scripts/install-mind-plugin.mjs` verifica/installa il plugin nella config globale con backup;
   `--check` non scrive.
 - Trigger eval: i casi con skill non ancora scritte sono `SKIP`, non `FAIL`; `--strict` li tratta

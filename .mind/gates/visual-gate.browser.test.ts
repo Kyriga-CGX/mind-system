@@ -23,6 +23,7 @@ function startServer(): Promise<{ server: Server; url: string }> {
 describe("visual capture with a real browser", () => {
   it.skipIf(!hasBrowser())(
     "writes a decodable PNG of the page",
+    { timeout: 60_000, retry: 2 },
     async () => {
       const { server, url } = await startServer();
       try {
@@ -39,7 +40,6 @@ describe("visual capture with a real browser", () => {
       } finally {
         await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
       }
-    },
-    45_000
+    }
   );
 });

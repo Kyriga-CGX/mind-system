@@ -140,7 +140,11 @@ Stato dopo le correzioni di questa sessione; i test citati sono in `npm test`.
 | verifica non aggregata | risolto | `npm run verify` (typecheck + vitest + node:test + gate) |
 | scenario finale non testato end-to-end | risolto | `tests/integration/playable-flow.test.ts` |
 | metriche solo in memoria | risolto | collector scrive JSONL, dashboard legge il file, soglie per direzione |
+| 19 pipeline non collegate | risolto a sistemi | 6 sistemi + 3 rotte speciali in `router/systems.ts`; test per ogni mapping |
+| skill registry non filtrato | parziale, opt-in | `skills.transform` + probe `.mind/diag/skill-transform.jsonl`; spento di default |
+| costo contesto non misurato | risolto | `scripts/measure-skill-context.mjs`: 30.905 char → 850–3.276 per sistema |
 
-Non risolto in questa sessione (dichiarato): il caricamento dinamico delle sole skill della rotta
-non è possibile con l'API attuale del plugin; la scheda iniettata elenca le skill necessarie, ma le
-descrizioni delle 60 skill globali restano nel system prompt deciso da OpenCode.
+Parzialmente risolto: il filtro delle skill esiste ma è **opt-in** e distruttivo; va validato in una
+sessione live prima di attivarlo. Senza filtro, le descrizioni delle 76 skill restano nel system
+prompt deciso da OpenCode; la scheda iniettata riduce la scelta e le skill da caricare, non i token
+delle descrizioni.

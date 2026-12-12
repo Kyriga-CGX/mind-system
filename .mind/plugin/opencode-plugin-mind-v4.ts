@@ -17,14 +17,15 @@
 import { Plugin } from "@opencode/plugin";
 import { SecretDetector, SecretInChatError } from "./secret-detector.js";
 import { ModelFitEnforcer, ModelFitError, ModelFitManifest } from "./model-fit-enforcer.js";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
 import { decideFromText } from "../router/decision-tree.js";
 import type { Context, Route } from "../router/types.js";
 import { BarraCache, buildInjectedContext, distillBarra } from "./route-card.js";
 import { assertToolCompletionAllowed, UngatedCompletionError } from "./completion-guard.js";
 import { MetricsCollector } from "../metrics/collector.js";
+import { normalizeAllowlist, removeSkills } from "./skill-filter.js";
 
 interface PluginOptions {
   comfyUIBaseUrl?: string;
@@ -35,6 +36,14 @@ interface PluginOptions {
   localModel?: boolean;
   /** Set false to disable metrics persistence for this session. */
   metrics?: boolean;
+  /**
+   * Opt-in skill registry filter. `true` uses the route system's skills;
+   * an array uses an explicit allowlist. Default off: the transform is
+   * destructive and must be validated in a live session first.
+   */
+  skillFilter?: boolean | string[];
+  /** Write a JSONL probe of every transform invocation (default true when filtering). */
+  skillFilterProbe?: boolean;
 }
 
 interface SystemPartLike {
@@ -118,6 +127,14 @@ function summarizeRoute(route: Route): Record<string, unknown> {
     stage: route.stages[0]?.name ?? null,
     gate: route.gate,
     skills: Array.from(new Set(route.stages.map((stage) => stage.name))),
+    system: route.system
+      ? {
+          id: route.system.id,
+          mode: route.system.mode ?? null,
+          skills: route.system.skills,
+          gate: route.system.gate,
+        }
+      : null,
     fallback: route.fallback,
     game: route.game ?? null,
   };
@@ -173,6 +190,14 @@ const pluginDefinition = {
         ? null
         : new MetricsCollector(resolve(projectDir, ".mind", "metrics.jsonl"));
     const sessions = new Map<string, SessionRecord>();
+
+    const filterOption = options.skillFilter ?? (process.env.MIND_SKILL_FILTER === "1");
+    const explicitAllowlist = Array.isArray(filterOption)
+      ? normalizeAllowlist(filterOption)
+      : null;
+    const filterEnabled = filterOption === true || explicitAllowlist !== null;
+    const skillProbePath = resolve(projectDir, ".mind", "diag", "skill-transform.jsonl");
+    let desiredSkills: Set<string> | null = null;
     const endedSessions = new Set<string>();
 
     function recordFor(sessionID: string): SessionRecord {
@@ -201,6 +226,7 @@ const pluginDefinition = {
       record.route = route;
       record.promptText = text;
       record.startedAt = new Date().toISOString();
+      desiredSkills = route.system ? normalizeAllowlist(route.system.skills) : null;
 
       for (const skill of event.prompt?.skills ?? []) {
         if (skill?.id) record.skillsUsed.add(String(skill.id));
@@ -371,12 +397,51 @@ const pluginDefinition = {
       }
     });
 
+    // Opt-in skill filter probe. Disabled by default; when enabled, keep only
+    // the route system's skills plus using-mind. The probe writes what the
+    // transform saw, so the token win can be measured in a live session.
+    let skillTransformRegistration: { unregister?: () => void } | null = null;
+    if (filterEnabled && typeof ctx.skill?.transform === "function") {
+      try {
+        skillTransformRegistration = await ctx.skill.transform((editor: any) => {
+          const entries = editor.list() as Array<{ id: string; name: string }>;
+          const allow = explicitAllowlist ?? desiredSkills;
+
+          if (options.skillFilterProbe !== false) {
+            try {
+              mkdirSync(dirname(skillProbePath), { recursive: true });
+              appendFileSync(
+                skillProbePath,
+                JSON.stringify({
+                  at: new Date().toISOString(),
+                  mode: allow ? "filter" : "probe",
+                  total: entries.length,
+                  keep: allow ? [...allow] : null,
+                  names: entries.map((entry) => entry.name),
+                }) + "\n"
+              );
+            } catch {
+              // Diagnostics must never break the session.
+            }
+          }
+
+          if (!allow) return;
+          for (const entry of removeSkills(entries, allow)) {
+            editor.remove(entry.id);
+          }
+        });
+      } catch (error) {
+        console.error(`[mind-v4] skill transform unavailable:`, error);
+      }
+    }
+
     return () => {
       promptRegistration?.unregister?.();
       contextRegistration?.unregister?.();
       toolBeforeRegistration?.unregister?.();
       toolAfterRegistration?.unregister?.();
       idleRegistration?.unregister?.();
+      skillTransformRegistration?.unregister?.();
     };
   },
 };

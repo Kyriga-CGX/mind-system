@@ -11,10 +11,13 @@ describe("decide - decision tree", () => {
     triggersSecurity: false,
   };
 
-  it("returns SECURITY_ROUTE when triggersSecurity is true", () => {
-    const input = { ...baseInput, triggersSecurity: true };
+  it("routes a security trigger through the security system", () => {
+    const input = { ...baseInput, text: "red team su un servizio", triggersSecurity: true };
     const result = decide(input);
-    expect(result).toEqual(SECURITY_ROUTE);
+    expect(result.intent).toBe("security");
+    expect(result.system?.id).toBe("security");
+    expect(result.system?.mode).toBe("red-team");
+    expect(result.gate).toBe("auth");
   });
 
   it("routes 'costruire' to correct stages", () => {
@@ -154,6 +157,66 @@ describe("game route decision", () => {
     expect(route.game?.engine).toBe("three");
     expect(route.game?.dimension).toBe("3d");
     expect(route.game?.declared).toBe(true);
+  });
+});
+
+describe("system routing on decided routes", () => {
+  it("attaches the implementation system to a build prompt", () => {
+    const route = decideFromText("aggiungi il login OAuth");
+    expect(route.system?.id).toBe("implementazione");
+    expect(route.system?.skills).toContain("mind-planning");
+    expect(route.gate).toBe("verification");
+  });
+
+  it("attaches the game system with the engine skill", () => {
+    const route = decideFromText(
+      "Crea un mini gioco 3D in cui un cubo si muove con WASD e la camera lo segue"
+    );
+    expect(route.system?.id).toBe("game");
+    expect(route.system?.gate).toBe("playable");
+    expect(route.system?.skills).toContain("mind-game-pipeline");
+    expect(route.system?.skills).toContain("three-3d");
+  });
+
+  it("attaches the release system", () => {
+    const route = decideFromText("fai una release 1.2.0 con changelog");
+    expect(route.system?.id).toBe("release");
+    expect(route.system?.skills).toContain("mind-release-pipeline");
+  });
+
+  it("attaches security modes and their gate", () => {
+    const audit = decideFromText("fai un audit di sicurezza");
+    expect(audit.system?.id).toBe("security");
+    expect(audit.system?.mode).toBe("audit");
+    expect(audit.gate).toBe("verification");
+
+    const red = decideFromText("red team su un servizio web");
+    expect(red.system?.id).toBe("security");
+    expect(red.system?.mode).toBe("red-team");
+    expect(red.gate).toBe("auth");
+  });
+
+  it("attaches reverse on explore and requires auth", () => {
+    const route = decideFromText("analizza questo APK senza sorgente");
+    expect(route.intent).toBe("esplorare");
+    expect(route.system?.id).toBe("reverse");
+    expect(route.gate).toBe("auth");
+    expect(route.stages.map((stage) => stage.name)).toContain("mind-reverse-pipeline");
+  });
+
+  it("attaches migration-data and replaces the maintenance stages", () => {
+    const route = decideFromText("migra il database a Postgres");
+    expect(route.system?.id).toBe("migration-data");
+    expect(route.stages.map((stage) => stage.name)).toEqual([
+      "mind-migration",
+      "mind-data-pipeline",
+      "mind-verification",
+    ]);
+  });
+
+  it("leaves light routes without a system", () => {
+    expect(decideFromText("scrivi il README").system).toBeUndefined();
+    expect(decideFromText("nuovo progetto: onboarding").system).toBeUndefined();
   });
 });
 
