@@ -147,7 +147,7 @@ export function decide(input: RouterInput): Route {
   return route;
 }
 
-export function decideFromText(text: string, context: Context = {}): Route {
+export function decideFromText(text: string, context: Context = {}, triggersSecurity = false): Route {
   const intent = classifyIntent({ text, context });
   const input: RouterInput = {
     intent,
@@ -155,7 +155,7 @@ export function decideFromText(text: string, context: Context = {}): Route {
     context,
     barra: { criteria: [], rifiuti: [] },
     memory: { routes: [] },
-    triggersSecurity: false,
+    triggersSecurity,
   };
   return decide(input);
 }

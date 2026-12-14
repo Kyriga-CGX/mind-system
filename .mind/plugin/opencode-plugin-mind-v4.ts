@@ -21,7 +21,8 @@ import { readFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve, dirname } from "node:path";
 import { decideFromText } from "../router/decision-tree.js";
-import type { Context, Route } from "../router/types.js";
+import type { Route } from "../router/types.js";
+import { buildRouterContext, readWorkspaceSignals, type WorkspaceSignals } from "./context-signals.js";
 import { BarraCache, buildInjectedContext, distillBarra } from "./route-card.js";
 import { assertToolCompletionAllowed, UngatedCompletionError } from "./completion-guard.js";
 import { MetricsCollector } from "../metrics/collector.js";
@@ -173,6 +174,7 @@ const pluginDefinition = {
     const localModel = options.localModel ?? process.env.MIND_LOCAL_MODEL === "1";
     const contextBudgetChars = options.contextBudgetChars ?? (localModel ? 1800 : 3000);
     const projectDir: string = ctx.location?.directory || process.cwd();
+    const workspaceSignals: WorkspaceSignals = readWorkspaceSignals(projectDir);
 
     const manifest = options.skillManifestPath
       ? loadSkillManifest(options.skillManifestPath) || {}
@@ -203,7 +205,8 @@ const pluginDefinition = {
     function recordFor(sessionID: string): SessionRecord {
       let record = sessions.get(sessionID);
       if (!record) {
-        const route = decideFromText("", {} as Context);
+        const initial = buildRouterContext(workspaceSignals);
+        const route = decideFromText("", initial.context, initial.triggersSecurity);
         record = {
           route,
           promptText: "",
@@ -221,8 +224,14 @@ const pluginDefinition = {
     // 1. Route every prompt.
     const promptRegistration = await ctx.session.hook("prompt", async (event: PromptEventLike) => {
       const text = event.prompt?.text || "";
-      const route = decideFromText(text, {} as Context);
       const record = recordFor(event.sessionID);
+      const signals = buildRouterContext(workspaceSignals, {
+        skillsUsed: record.skillsUsed,
+        toolsUsed: record.toolsUsed,
+        gatesRun: record.gatesRun,
+        routeIntent: record.route.intent,
+      });
+      const route = decideFromText(text, signals.context, signals.triggersSecurity);
       record.route = route;
       record.promptText = text;
       record.startedAt = new Date().toISOString();

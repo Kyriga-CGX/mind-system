@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, writeFileSync, utimesSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -335,5 +335,74 @@ describe("opencode-plugin-mind-v4", () => {
     expect(remove).not.toHaveBeenCalledWith("1");
     expect(remove).not.toHaveBeenCalledWith("2");
     expect(remove).not.toHaveBeenCalledWith("3");
+  });
+
+  it("feeds workspace hasCode into the router", async () => {
+    // Empty workspace: neutral prompt falls back to esplorare.
+    await setup();
+    const neutral = prompt("ciao");
+    await sessionHooks.get("prompt")!(neutral);
+    expect(neutral.metadata.MIND_ROUTE.intent).toBe("esplorare");
+
+    // Code workspace marker: the same prompt routes to costruire.
+    writeFileSync(join(tempDir, "package.json"), "{}\n");
+    sessionHooks.clear();
+    toolHooks.clear();
+    await setup();
+    const coded = prompt("ciao");
+    await sessionHooks.get("prompt")!(coded);
+    expect(coded.metadata.MIND_ROUTE.intent).toBe("costruire");
+  });
+
+  it("feeds a game workspace marker and engine into the router", async () => {
+    writeFileSync(join(tempDir, "project.godot"), "[application]\n");
+    await setup();
+    const event = prompt("ciao");
+    await sessionHooks.get("prompt")!(event);
+    expect(event.metadata.MIND_ROUTE.intent).toBe("gioco");
+    expect(event.metadata.MIND_ROUTE.gate).toBe("playable");
+    expect(event.metadata.MIND_ROUTE.game.engine).toBe("godot");
+  });
+
+  it("feeds the auth-gate security trigger into the router", async () => {
+    mkdirSync(join(tempDir, ".mind"), { recursive: true });
+    writeFileSync(join(tempDir, ".mind", "auth-gate.md"), "verdetto: VERDE\n");
+    await setup();
+    const event = prompt("ciao");
+    await sessionHooks.get("prompt")!(event);
+    expect(event.metadata.MIND_ROUTE.intent).toBe("security");
+    expect(event.metadata.MIND_ROUTE.system.id).toBe("security");
+    expect(event.metadata.MIND_ROUTE.skills).toContain("mind-security");
+  });
+
+  it("learns isGame from the live session skills", async () => {
+    await setup();
+    const first = prompt("ciao", "s-game");
+    await sessionHooks.get("prompt")!(first);
+    expect(first.metadata.MIND_ROUTE.intent).toBe("esplorare");
+
+    await toolHooks.get("execute.before")!({
+      tool: "skill",
+      sessionID: "s-game",
+      input: { id: "three-3d" },
+    });
+    const second = prompt("fai un passo", "s-game");
+    await sessionHooks.get("prompt")!(second);
+    expect(second.metadata.MIND_ROUTE.intent).toBe("gioco");
+    expect(second.metadata.MIND_ROUTE.game.engine).toBe("three");
+  });
+
+  it("keeps the derived context compact for local models", async () => {
+    writeFileSync(join(tempDir, "project.godot"), "[application]\n");
+    writeFileSync(join(tempDir, "package.json"), "{}\n");
+    await setup({ localModel: true });
+    const event = prompt("Crea un mini gioco 3D con WASD");
+    await sessionHooks.get("prompt")!(event);
+    expect(event.metadata.MIND_ROUTE.intent).toBe("gioco");
+
+    const context = contextEvent();
+    await sessionHooks.get("context")!(context);
+    const total = context.system.reduce((sum: number, part: any) => sum + part.text.length, 0);
+    expect(total).toBeLessThanOrEqual(1800);
   });
 });
