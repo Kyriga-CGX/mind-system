@@ -56,6 +56,21 @@ Gestisce il versionamento in modo disciplinato, coerente con il principio "più 
 - Branch corti e focalizzati (una unità di lavoro per branch).
 - Slice il lavoro in commit piccoli e frequenti (checkpoint): ogni step verde = commit.
 
+### Modello di branch del repo mind-system (dal 2026-12-15)
+
+| Branch | A cosa serve | Vita |
+|--------|--------------|------|
+| `main` | trunk: solo versioni approvate e rilasciate; protetto, default | permanente |
+| `test` | staging di una nuova skill | permanente |
+| `vN` (`v4`, `v5`, …, `v10-0`, `v10-1`, …) | modifica pesante che tocca più skill e flussi | creato da `main`; cancellato quando la versione successiva va in Release |
+| `feature/<slug>`, `fix/<slug>` | unità corta: una skill o un fix | cancellato al merge (auto-delete attivo) |
+
+- **Nuova skill → `test`**: la skill nuova parte lì. Quando passa in locale più volte e l'IA conferma che viene usata (la skill viene caricata davvero), al push successivo si porta su `main` con merge da `test`.
+- **Modifica pesante (più skill e flussi) → branch di versione**: si crea `vN` nuovo da `main` (`v4`, `v5`, …, `v10-0`, `v10-1`, …). Si lavora solo lì, mai su `main`.
+- **Release**: quando la `vN` è ottimale e dà ottimi dati si crea una GitHub Release (tag + release: scaricabile dal box Releases a destra del repo).
+- **Surclassamento**: quando `v(N+1)` va in Release, la branch `vN` viene cancellata.
+- **Niente versioni come branch storici**: prima di cancellare un branch, tag `archive/<nome>-<data>` se contiene commit unici.
+
 ## FASE 3 — Worktree per subagent paralleli (integrazione con mind-implementation)
 
 Quando mind-implementation dispaccia N subagent su unità indipendenti:

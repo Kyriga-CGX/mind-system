@@ -76,7 +76,7 @@ Il sistema mind è un artefatto con un ciclo di vita: esistono fonti esterne (re
 
 ### FASE 7 - RILASCIO CON ANNUNCIO (modifiche al sistema)
 - [ ] Lavora SOLO nel repo source (mind-system/skills/mind/): mai nella copia installata (persa al sync).
-- [ ] Branch feature + PR: main e protetto, niente push diretto. Merge via PR dopo i check.
+- [ ] Branch secondo il modello di mind-git: nuova skill → `test` (passa su `main` al push successivo dopo più usi locali confermati); modifica pesante multi-skill → branch `vN` (`v4`, `v5`, …); feature/fix corta → `feature/` o `fix/`. `main` e protetto: niente push diretto, merge via PR dopo i check.
 - [ ] Announce: announces/<flusso>-<versione>.md + announces/<flusso>-<versione>.patchnote.md in formato autore (@orchestrazione iniziale, sezioni In breve/Cosa cambia/Come provarlo, footer Per segnalazioni: con nemvy.cloud-gx.net/support). I file restano locali (announces/ e git-ignorato).
 - [ ] Tag announce/<flusso>/V<versione> (flusso [a-z0-9-]+, versione X.Y.Z[-suffisso]) e push del tag: hook pre-push valida e accoda il JSON in pending/.
 - [ ] Dry-run dello script announce, poi --post (solo con ok esplicito), poi sposta il JSON da pending/ a done/.
