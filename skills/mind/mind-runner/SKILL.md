@@ -29,15 +29,15 @@ Directory: `.mind/run/<run-id>/` (run-id = `YYYYMMDD-HHMMSS` di avvio).
 
 Se `.mind/run/` esiste già a inizio lavoro → è una **ripresa**, non un nuovo avvio (leggi `state.json` e `ledger.md` prima di fare altro).
 
-### Autonomia reale (hook, 2026-12-03)
+### Autonomia reale (driver, 2026-12-10)
 
-Un turno finisce quando il modello si ferma: "N ore" senza driver non esiste. Per una run autonoma scrivi in `state.json`:
+Un turno finisce quando il modello si ferma o quando scatta lo step limit: "N ore" senza driver non esiste. Un solo plugin, due modalita' (`plugins/mind-autorun.js` + `plugins/autorun/core.mjs`):
 
-```json
-"autonomy": { "active": true, "expires": "<ISO, max 24h>", "max_rounds": 96, "cooldown_ms": 15000 }
-```
+- **Sessione (DUO, senza coda)**: un prompt con "lavora N ore / in autonomia / non fermarti" arma la sessione per N ore (tetto 24h). Il driver attende la fine del turno (`session.wait`) e ri-prompt-a con `session.synthetic`; il prossimo passo si legge da `.mind/duo-handoff.md`, e `DONE` nella prima riga chiude. Senza frase esplicita il driver parte da solo se l handoff contiene `PROSSIMO:` ed e stato scritto negli ultimi 15 minuti (finestra 2h, stesso handoff non riarma dopo un takeover). Un prompt umano disarma (`user-took-over`).
+- **Run (mind-runner, coda)**: resta `.mind/run/<id>/{state.json,queue.json}` con `autonomy.active`; se l armatura arriva dal prompt, `expires` usa le ore lette dal testo invece delle 24h fisse.
 
-Il plugin globale `plugins/mind-autorun.js` legge `.mind/run/<id>/` a ogni `session.idle` e ri-prompta il primo task `pending`, senza timer. Si ferma con coda finita, scadenza, 2 giri senza progresso nella coda, `max_rounds`, o file `STOP` accanto a `state.json`. Se serve una decisione umana: scrivi `HOLD` con la domanda e fermati. Armatura automatica anche dal prompt ("lavora N ore", "in autonomia", "non fermarti") se il run esiste già.
+Guardiani in entrambe: scadenza, `max_rounds` (96), 2 giri senza progresso (hash di handoff/ledger/git status), `.mind/STOP`, `.mind/HOLD`. Un lock per sessione (`mind/autorun/locks/`) impedisce a due istanze del plugin di inviare lo stesso prompt. Prova a secco: `MIND_AUTORUN_DRY=1`. Test: `node tests/autorun.test.mjs`.
+
 
 ## Ciclo di esecuzione
 
