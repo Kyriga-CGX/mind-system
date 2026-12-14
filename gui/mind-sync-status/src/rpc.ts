@@ -24,6 +24,9 @@ export interface SyncResult {
 
 export interface SyncNotImplemented {
   error: string;
+  detail?: string;
+  blocking?: string[];
+  already?: string[];
 }
 
 const statusInputSchema = {
@@ -60,7 +63,12 @@ const syncOutputSchema = {
     at: { type: 'string' },
     backup: { type: 'string' },
     // sync() risponde { commit, at, backup } oppure { error } (mai throw).
+    // Con error può arrivare detail (stderr di git / script) e, per
+    // `local-changes`, gli elenchi blocking/already.
     error: { type: 'string' },
+    detail: { type: 'string' },
+    blocking: { type: 'array', items: { type: 'string' } },
+    already: { type: 'array', items: { type: 'string' } },
   },
   additionalProperties: false,
 } as const;
