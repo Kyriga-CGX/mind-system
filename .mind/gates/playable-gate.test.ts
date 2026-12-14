@@ -3,8 +3,14 @@ import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { PNG } from "pngjs";
 import { runPlayableGate } from "./playable-gate.js";
 import { parseProbe, evaluateProbe } from "./playable-adapters/godot.js";
+import {
+  pixelChangeRatio,
+  MIN_VISUAL_CHANGE_RATIO,
+  VISUAL_PIXEL_CHANNEL_THRESHOLD,
+} from "./playable-adapters/web-three.js";
 
 const FIXTURES = fileURLToPath(new URL("./playable-fixtures", import.meta.url));
 
@@ -91,6 +97,88 @@ describe("Playable Gate — Three.js fixtures", () => {
     },
     90_000
   );
+
+  it(
+    "FAILs telemetry that lies while the picture stays still (visual-change)",
+    async () => {
+      const dir = evidenceDir("lying");
+      created.push(dir);
+
+      const result = await runPlayableGate({
+        engine: "three",
+        projectDir: join(FIXTURES, "three-lying"),
+        evidenceDir: dir,
+        moveDurationMs: 1200,
+        minDisplacement: 0.25,
+        minFps: 10,
+      });
+
+      // Must be a measured FAIL, never BLOCKED and never PASS.
+      expect(
+        result.status,
+        JSON.stringify({ checks: result.checks, blockedReason: result.blockedReason })
+      ).toBe("FAIL");
+      expect(result.status).not.toBe("BLOCKED");
+
+      const movement = result.checks.find((check) => check.name === "player-movement");
+      expect(movement?.status).toBe("PASS");
+
+      const visual = result.checks.find((check) => check.name === "visual-change");
+      expect(visual?.status).toBe("FAIL");
+      const actual = visual?.actual as { ratio?: number };
+      expect(typeof actual.ratio).toBe("number");
+      expect(Number(actual.ratio)).toBeLessThan(MIN_VISUAL_CHANGE_RATIO);
+    },
+    90_000
+  );
+});
+
+describe("Playable Gate — pixel diff", () => {
+  function pngBuffer(width: number, height: number, paint: (index: number) => number[]): Buffer {
+    const png = new PNG({ width, height });
+    for (let i = 0; i < width * height; i++) {
+      const [r, g, b, a] = paint(i);
+      png.data[i * 4] = r;
+      png.data[i * 4 + 1] = g;
+      png.data[i * 4 + 2] = b;
+      png.data[i * 4 + 3] = a ?? 255;
+    }
+    return PNG.sync.write(png);
+  }
+
+  it("reports zero change for identical screenshots", () => {
+    const a = pngBuffer(10, 10, () => [10, 20, 30, 255]);
+    const result = pixelChangeRatio(a, a);
+    expect(result.changedPixels).toBe(0);
+    expect(result.ratio).toBe(0);
+    expect(result.totalPixels).toBe(100);
+  });
+
+  it("counts only pixels above the documented channel threshold", () => {
+    const base = pngBuffer(10, 10, () => [10, 20, 30, 255]);
+    const noise = pngBuffer(10, 10, () => [
+      10 + VISUAL_PIXEL_CHANNEL_THRESHOLD,
+      20,
+      30,
+      255,
+    ]);
+    expect(pixelChangeRatio(base, noise).changedPixels).toBe(0);
+
+    const changed = pngBuffer(10, 10, (i) =>
+      i < 5 ? [250, 20, 30, 255] : [10, 20, 30, 255]
+    );
+    const result = pixelChangeRatio(base, changed);
+    expect(result.changedPixels).toBe(5);
+    expect(result.ratio).toBeCloseTo(0.05, 5);
+    expect(result.ratio).toBeGreaterThanOrEqual(MIN_VISUAL_CHANGE_RATIO);
+  });
+
+  it("treats dimension mismatch as a full change", () => {
+    const a = pngBuffer(10, 10, () => [0, 0, 0, 255]);
+    const b = pngBuffer(12, 10, () => [0, 0, 0, 255]);
+    const result = pixelChangeRatio(a, b);
+    expect(result.ratio).toBe(1);
+  });
 });
 
 describe("Godot probe parser", () => {

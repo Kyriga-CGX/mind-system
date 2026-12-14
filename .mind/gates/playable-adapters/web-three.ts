@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { WebSocket } from "ws";
+import { PNG } from "pngjs";
 import type {
   PlayableCheck,
   PlayableGateOptions,
@@ -59,6 +60,62 @@ const KEYMAP: Record<string, { key: string; code: string; vk: number }> = {
   arrowleft: { key: "ArrowLeft", code: "ArrowLeft", vk: 37 },
   arrowright: { key: "ArrowRight", code: "ArrowRight", vk: 39 },
 };
+
+/**
+ * Visual-change thresholds (documented, measured on real fixtures):
+ * - a pixel counts as changed when one RGB channel differs by more than 12
+ *   (0-255 scale), ignoring anti-aliasing noise;
+ * - at least 0.5% of the screenshot pixels must change between before and
+ *   after the movement input.
+ * Measured: template three-3d ~1.75%, fixture three-correct ~2.13%,
+ * frozen/lying scene 0%. Telemetry alone is not enough.
+ */
+export const VISUAL_PIXEL_CHANNEL_THRESHOLD = 12;
+export const MIN_VISUAL_CHANGE_RATIO = 0.005;
+
+export interface PixelChangeResult {
+  changedPixels: number;
+  totalPixels: number;
+  ratio: number;
+  width: number;
+  height: number;
+}
+
+/** Pixel-by-pixel comparison of two PNG screenshots (RGBA). */
+export function pixelChangeRatio(
+  beforePng: Buffer,
+  afterPng: Buffer,
+  channelThreshold: number = VISUAL_PIXEL_CHANNEL_THRESHOLD
+): PixelChangeResult {
+  const before = PNG.sync.read(beforePng);
+  const after = PNG.sync.read(afterPng);
+  if (before.width !== after.width || before.height !== after.height) {
+    const totalPixels = Math.max(before.width * before.height, after.width * after.height);
+    return {
+      changedPixels: totalPixels,
+      totalPixels,
+      ratio: 1,
+      width: before.width,
+      height: before.height,
+    };
+  }
+  const totalPixels = before.width * before.height;
+  let changedPixels = 0;
+  for (let i = 0; i < totalPixels; i++) {
+    const o = i * 4;
+    const dr = Math.abs(before.data[o] - after.data[o]);
+    const dg = Math.abs(before.data[o + 1] - after.data[o + 1]);
+    const db = Math.abs(before.data[o + 2] - after.data[o + 2]);
+    if (Math.max(dr, dg, db) > channelThreshold) changedPixels++;
+  }
+  return {
+    changedPixels,
+    totalPixels,
+    ratio: totalPixels > 0 ? changedPixels / totalPixels : 0,
+    width: before.width,
+    height: before.height,
+  };
+}
 
 function findBrowser(): string | null {
   for (const candidate of EDGE_CANDIDATES) {
@@ -568,6 +625,32 @@ export async function runThreeAdapter(options: PlayableGateOptions): Promise<Ada
       status: screenshotsValid ? "PASS" : "FAIL",
       expected: "three valid PNG files",
       actual: { before: before.bytes, during: midShot.bytes, after: after.bytes },
+    });
+
+    // Telemetry alone can lie: the picture must visibly change too.
+    let pixelChange: PixelChangeResult | null = null;
+    let visualError: string | undefined;
+    try {
+      if (screenshotsValid) {
+        pixelChange = pixelChangeRatio(readFileSync(screenshots.before), readFileSync(screenshots.after));
+      } else {
+        visualError = "screenshot non validi";
+      }
+    } catch (error) {
+      visualError = error instanceof Error ? error.message : String(error);
+    }
+    checks.push({
+      name: "visual-change",
+      status: pixelChange !== null && pixelChange.ratio >= MIN_VISUAL_CHANGE_RATIO ? "PASS" : "FAIL",
+      expected: `changed pixels (channel delta > ${VISUAL_PIXEL_CHANNEL_THRESHOLD}) >= ${(MIN_VISUAL_CHANGE_RATIO * 100).toFixed(1)}%`,
+      actual: pixelChange
+        ? {
+            ratio: Number(pixelChange.ratio.toFixed(4)),
+            changedPixels: pixelChange.changedPixels,
+            totalPixels: pixelChange.totalPixels,
+          }
+        : { error: visualError ?? "screenshot non leggibili" },
+      details: "confronto pixel per pixel before/after: la telemetria da sola non basta",
     });
 
     const status = checks.every((check) => check.status === "PASS") ? "PASS" : "FAIL";
