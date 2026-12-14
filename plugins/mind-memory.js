@@ -568,6 +568,9 @@ export default {
     // 1) Rileva l'intento nel prompt utente e mette la direttiva in coda.
     await ctx.session.hook('prompt', (event) => {
       try {
+        // Agente di uscita (no-orchestration): nessuna direttiva in coda.
+        const agent = event?.prompt?.agent || event?.agent || event?.session?.agent || '';
+        if (String(agent).trim().toLowerCase() === 'no-orchestration') return;
         const text = event?.prompt?.text || '';
         if (!text) return;
         const directive = directiveFor(text);
@@ -584,6 +587,15 @@ export default {
       try {
         const sid = sessionIdOf(event);
         if (!sid) return;
+        // Agente di uscita (no-orchestration): il marcatore nel suo prompt
+        // spegne memoria e direttive. Convenzione condivisa con mind.js.
+        const systemText = Array.isArray(event?.system)
+          ? event.system.map((p) => (typeof p === 'string' ? p : (p && p.text) || '')).join('\n')
+          : '';
+        if (systemText.includes('<MIND_OFF>')) {
+          delete _pendingDirective[sid];
+          return;
+        }
         const directive = _pendingDirective[sid];
         if (!directive) return;
         delete _pendingDirective[sid];

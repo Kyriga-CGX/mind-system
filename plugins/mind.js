@@ -473,6 +473,57 @@ const partText = (part) => {
   return '';
 };
 
+// --- Agente di uscita: no-orchestration ------------------------------------
+// Un agente che non deve ricevere NULLA di mind: niente bootstrap, router,
+// barra, segnali, registrazione. Due vie perche' una sola non basta:
+//  - il marcatore <MIND_OFF>, che l'agente porta nel proprio prompt, vale dal
+//    primo turno (quando arriva il prompt la sessione non e' ancora leggibile);
+//  - la cache per sessione copre gli hook che non vedono il system (tool).
+// Il marcatore e' una convenzione: chi lo mette nel prompt si autoesclude.
+const MIND_OFF_AGENT = 'no-orchestration';
+const MIND_OFF_MARK = '<MIND_OFF>';
+const _sessionAgent = {};
+
+const isMindOffAgent = (agent) =>
+  String(agent || '').trim().toLowerCase() === MIND_OFF_AGENT;
+
+const systemSaysMindOff = (parts) =>
+  Array.isArray(parts) && parts.map(partText).join('\n').includes(MIND_OFF_MARK);
+
+const mindOffFor = (event) => {
+  const sessionID = sessionIdOf(event);
+  if (sessionID && isMindOffAgent(_sessionAgent[sessionID])) return true;
+  return (
+    isMindOffAgent(event?.agent) ||
+    isMindOffAgent(event?.prompt?.agent) ||
+    isMindOffAgent(event?.session?.agent)
+  );
+};
+
+// Impara l'agente della sessione: sincrono se l'evento lo porta, altrimenti
+// ctx.session.get (best-effort; il turno corrente puo' precedere la risposta).
+const rememberAgent = (ctx, event) => {
+  const sessionID = sessionIdOf(event);
+  if (!sessionID) return;
+  const known = event?.agent || event?.prompt?.agent || event?.session?.agent;
+  if (known) {
+    _sessionAgent[sessionID] = known;
+    return;
+  }
+  if (_sessionAgent[sessionID]) return;
+  try {
+    if (!ctx || !ctx.session || typeof ctx.session.get !== 'function') return;
+    void Promise.resolve(ctx.session.get({ sessionID }))
+      .then((s) => {
+        const agent = s && s.agent;
+        if (agent) _sessionAgent[sessionID] = agent;
+      })
+      .catch(() => {});
+  } catch {
+    // best-effort
+  }
+};
+
 // --- Anti-loop: rifiuto ripetuto dello stesso risultato ---
 // Il rilevamento e' un'euristica, non una verita': deve restare ad ALTA
 // precisione. Un falso positivo qui significa dire al modello "l'utente ha
@@ -649,6 +700,12 @@ export default {
 
         const joined = event.system.map(partText).join('\n');
 
+        // Agente di uscita: nel suo system prompt non entra un byte di mind.
+        if (systemSaysMindOff(event.system) || mindOffFor(event)) {
+          if (sessionID) _sessionAgent[sessionID] = MIND_OFF_AGENT;
+          return;
+        }
+
         if (!joined.includes('EXTREMELY_IMPORTANT')) {
           const bootstrap = getBootstrapContent();
           if (bootstrap) event.system.unshift({ type: 'text', text: bootstrap });
@@ -691,6 +748,9 @@ export default {
         if (!sessionID) return;
         _lastSessionID = sessionID;
         prefetchProjectDir(sessionID);
+        rememberAgent(ctx, event);
+        // Agente di uscita: nessun turno registrato, nessun segnale.
+        if (mindOffFor(event)) return;
         const turn = recordTurnStart(sessionID);
 
         const text = event?.prompt?.text || '';
@@ -719,6 +779,7 @@ export default {
       try {
         const sessionID = sessionIdOf(event);
         if (!sessionID) return;
+        if (mindOffFor(event)) return;
         const tool = event?.tool;
         // V2: la firma e' (input, output) e gli argomenti del tool stanno in
         // input.args. event.input non esiste -> il registratore restava cieco
