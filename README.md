@@ -6,7 +6,7 @@ Non è una raccolta di prompt. È un livello operativo con tre proprietà che si
 
 - **non dichiara il falso**: se una scrittura fallisce, la risposta lo dice; se una protezione è degradata, lo scrive nel contesto;
 - **non perde dati**: scritture atomiche, lock fra processi, quarantena dei file illeggibili;
-- **si può misurare**: 25 suite di test, un banco di routing e un confronto con OpenCode senza mind.
+- **si può misurare**: 26 suite di test, un banco di routing e un confronto con OpenCode senza mind.
 
 ## Architettura
 
@@ -28,7 +28,7 @@ flowchart TD
   F1 --> SK["skill caricate on demand"]
 ```
 
-Nessun server, nessun database, nessuna dipendenza: quattro file JavaScript e file JSON.
+Nessun server, nessun database, nessuna dipendenza: cinque file JavaScript e file JSON.
 
 ## Un turno, dall'inizio alla fine
 
@@ -110,7 +110,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     BUG["bug o comportamento inatteso"] --> DBG["mind-debugging: root cause + test che fallisce"]
-    DBG --> FIX["mind-implementation TDD: il test guida il fix"]
+    DBG --> FIX["mind-implementation (default tdd): il test guida il fix"]
     FIX --> REG["regression check: il vecchio resta verde"]
     REG --> G["mind-verification"]
     SEC{"dati sensibili o auth?"} -->|si| TH["mind-security: threat model PRIMA del codice"]
@@ -256,7 +256,7 @@ La frase "non si puo ridurre senza rompere il routing" ora ha i numeri dietro, n
 
 Durante la misura sono emersi **due difetti del banco**, non del sistema: `caso-18` chiedeva `mind-memory`, che non e una skill (la skill e `mind-recall`), e `caso-05` accettava solo `frontend-design` mentre `nessuna` e una risposta corretta per una modifica minima. Corretti: il 91,7% era il routing **meno due etichette difettose**.
 
-Nel frattempo il tetto è imposto: `tests/context-budget.test.mjs` confronta il catalogo con 26.297 caratteri, e restano **10 caratteri** di margine (misurato 26.287 su 69 skill il 2026-11-13). Una skill nuova non entra senza che qualcuno alzi la soglia a mano, e alzarla è una decisione scritta. (Le righe sopra con 26.127 restano la fotografia storica del benchmark di routing, non il budget corrente.)
+Nel frattempo il tetto è imposto: `tests/context-budget.test.mjs` confronta il catalogo con 26.297 caratteri. Il 2026-11-28 il catalogo ha superato il tetto: **26.346 > 26.297, test rosso**. Le descrizioni aggiunte dopo il 13/11 (metodo testing, FASE 7 di `mind-system-sync`) hanno portato il catalogo a 26.346: 49 caratteri sopra il tetto. O si alza la soglia con una decisione scritta, o si tagliano le descrizioni. (Le righe sopra con 26.127 restano la fotografia storica del benchmark di routing, non il budget corrente.)
 
 ## Le 19 pipeline
 
@@ -287,7 +287,7 @@ Una pipeline si usa **solo** se ricorrono tre condizioni: consegna unica, almeno
 ## Skill, agenti, copertura
 
 - **60 skill** in `skills/mind` (41 di dominio + 19 pipeline) e **8 skill esterne** in `skills/` (design-system, frontend-design, motion, stop-slop, context7-mcp, design-md, execution-hygiene, ecosystem-health-check).
-- **12 agenti** in `config/agents`: `mind-orchestrator` (prima scelta in ogni sessione: dichiara la rotta, pianifica e dispaccia), `sage` (consulenza), `lust` (review visiva), `forge` (sistema), `game-director`, `game-art-director`, `game-ui-designer`, `feel-engineer`, `playtest-critic`, `scout-orchestrazione`, `scout-strumenti`, `scout-design` (scoperta di novità esterne). La coppia `duo`/`cloudgx-coder` vive accanto: modelli locali, si seleziona a mano.
+- **13 agenti** in `config/agents`: `mind-orchestrator` (prima scelta in ogni sessione: dichiara la rotta, pianifica e dispaccia), `sage` (consulenza), `lust` (review visiva), `forge` (sistema), `game-director`, `game-art-director`, `game-ui-designer`, `feel-engineer`, `playtest-critic`, `scout-orchestrazione`, `scout-strumenti`, `scout-design` (scoperta di novità esterne). La coppia `duo`/`cloudgx-coder` vive accanto: modelli locali, si seleziona a mano.
 - **Copertura** dichiarata in `docs/coverage.md`: 13 domini per 4 momenti (capire, progettare, fare, verificare), con i **gap espliciti** dove non esiste un metodo.
 
 ## Corpus di design e snapshot trimestrali
@@ -383,6 +383,8 @@ I file ripristinati tornano locali: il sync successivo propone `.new` invece di 
 
 Un manifest (`mind/installed.json`) registra cosa è stato distribuito e a quale commit: così un aggiornamento rimuove ciò che il repo non contiene più, senza toccare i file che non ha messo lui. Le directory con `.git` vengono saltate e segnalate.
 
+Le modifiche al sistema si annunciano (FASE 7 di `mind-system-sync`): si lavora solo nel repo source, branch + PR su `main` protetto, file announce + patchnote in `announces/` (git-ignorato, resta locale), tag `announce/<flusso>/V<versione>` con push, dry-run poi `--post`, JSON spostato da `pending/` a `done/`. Senza announce il ciclo è aperto.
+
 Cosa **non** è gestito dal repo e vive in `~/.config/opencode/opencode.json`: il provider con i modelli locali e le integrazioni personali (server MCP come `rea`, `notion`, `unityMCP`). Il file condiviso tiene solo `context7`: ogni server in più porta le sue istruzioni e i suoi schemi a ogni richiesta, e non serve a chi clona.
 
 `rea` e `unityMCP` sono usciti da li' il 2026-10-31, dopo una misura: OpenCode avvia un set di server MCP per ogni directory di sessione (nei log, `mcp connected ... directory=`), e il comando `npx -y rea-agents@latest` aggiungeva `cmd` e `conhost` a ogni avvio risolvendo il pacchetto dal registry. Un ciclo di eval ha prodotto 74 nascite di processi in un minuto, 21 set accumulati e circa 5 GB fra `node`, `python`, `conhost` e `cmd`. Se servono, vanno nel config del singolo progetto con la versione fissata (`rea-agents@6.8.0`), non in quello globale.
@@ -391,7 +393,7 @@ OpenCode ricarica configurazione e plugin locali da solo. Se un plugin non viene
 
 ## Verifica
 
-25 suite Node e 26 verifiche PowerShell. Ognuna protegge un comportamento preciso, non una speranza.
+26 suite Node e 26 verifiche PowerShell. Ognuna protegge un comportamento preciso, non una speranza.
 
 | Suite | Cosa impedisce |
 |---|---|
@@ -499,14 +501,15 @@ Cosa manca, per dominio, è in `docs/coverage.md`. Il gap non è nascosto: è un
 
 ```
 config/          bootstrap.md, barra.md, opencode.jsonc, agenti, config dei plugin
-plugins/         mind.js, mind-memory.js, mind-store.js, vibeguard.js
+plugins/         mind.js, mind-memory.js, mind-store.js, mind-update.js, vibeguard.js
+gui/mind-sync-status/  sorgente del plugin stato-sync (installato in plugins/mind-sync-status, node_modules esclusi)
 skills/mind/     60 skill (41 di dominio + 19 pipeline) + using-mind (router)
 skills/          9 skill esterne, ricompilate o copiate con provenienza
 docs/            coverage.md, eval, research, session-registry, scout (registro delle scoperte esterne)
 evals/           casi di valutazione, fixture, ledger dei run
 tools/           eval-run.mjs, mind-memory-migrate.mjs
-tests/           25 suite Node + verifiche PowerShell
-.githooks/       commit-msg: rifiuta il co-autore agente
+tests/           26 suite Node + verifiche PowerShell
+.githooks/       commit-msg: rifiuta il co-autore agente; pre-push: valida i tag announce e accoda in pending/
 sync.ps1         installa e aggiorna la macchina dal repo
 ```
 
