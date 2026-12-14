@@ -149,9 +149,7 @@ Chi riprende il lavoro legge `state.json` e sa sempre: soggetto, audience e comp
 | Hex e px hardcoded nel diff | token del DESIGN.md via `enforce.md` |
 | Dropdown, scrollbar, checkbox e date picker lasciati al default del browser | Stage 6b: N1-N8, ogni superficie stilizzata o dichiarata nativa |
 | Adottare una libreria di componenti per avere "i controlli fatti" | prima il gradino 0 (CSS nativo), poi headless per il comportamento; una styled lib cambia i tuoi token, non i suoi |
-| Ricerca online senza registrare l'esito | versione, licenza e data `verified` in `06-controls.md` |'@
-E $f '- **→ design-md / design-system**: Stage 4 (`create.md` per il DESIGN.md), Stage 9-10 (`enforce.md`, `anti-slop.md`, `patterns.md`).' @'
-- **→ design-md / design-system**: Stage 4 (`create.md` per il DESIGN.md), Stage 6b e 9-10 (`native-controls.md` per le superfici native, `enforce.md`, `anti-slop.md`, `patterns.md`).
+| Ricerca online senza registrare l'esito | versione, licenza e data `verified` in `06-controls.md` |
 | Chi implementa si auto-valuta esteticamente | review in contesto fresco: subagent Lust, read-only |
 | Animazioni sparse per "dare vita" | una coreografia di load + motion che risponde alle azioni |
 | Dire "è bello" senza screenshot | screenshot letti dall'agente; se non è possibile, `DONE_WITH_CONCERNS` + conferma dell'utente |
