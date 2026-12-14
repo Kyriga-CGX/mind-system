@@ -54,6 +54,12 @@ export interface SyncOk {
 
 export interface SyncError {
   error: string;
+  /** Testo utile del motivo (stderr di git, messaggio dello script). */
+  detail?: string;
+  /** File modificati qui che l'arrivo cambia: git rifiuta di sovrascriverli. */
+  blocking?: string[];
+  /** File modificati qui ma gia' identici alla versione in arrivo: non bloccano. */
+  already?: string[];
 }
 
 // --- Lettura ref come file, senza processi (da plugins/mind-update.js) ---
@@ -279,18 +285,87 @@ export const getStatus = (input: StatusInput, deps: StatusDeps = {}): SyncStatus
   };
 };
 
+/** Comandi git nei percorsi di sync: output catturato, mai eccezioni. */
+const gitCapture = (repo: string, args: string[]) =>
+  spawnSync('git', args, { cwd: repo, encoding: 'utf8', windowsHide: true, timeout: 30000 });
+
+/** File tracciati con modifiche locali (index o work tree). Gli untracked non
+ *  contano: non entrano nel merge fast-forward, e il caso "untracked che
+ *  l'arrivo crea" lo riporta git stesso nel suo stderr. */
+const dirtyTracked = (repo: string): string[] => {
+  const res = gitCapture(repo, ['status', '--porcelain', '-z', '-uno']);
+  if (res.status !== 0 || typeof res.stdout !== 'string') return [];
+  const entries = res.stdout.split('\0');
+  const files: string[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (entry.length < 4) continue;
+    files.push(entry.slice(3));
+    // rename/copy: la voce successiva e' il path di origine, non un file suo
+    if (entry[0] === 'R' || entry[0] === 'C') i++;
+  }
+  return files;
+};
+
+/** Il range from..to tocca il path? (`git diff --quiet`: 1 = differenze) */
+const touchedBy = (repo: string, from: string, to: string, file: string): boolean =>
+  gitCapture(repo, ['diff', '--quiet', from, to, '--', file]).status === 1;
+
+/** La copia di lavoro e' identica alla versione del commit? */
+const sameAsCommit = (repo: string, commit: string, file: string): boolean =>
+  gitCapture(repo, ['diff', '--quiet', commit, '--', file]).status === 0;
+
+/** Perche' `git pull --ff-only` puo' rifiutarsi prima di toccare la rete: git
+ *  non sovrascrive un file modificato in locale, nemmeno quando la copia
+ *  locale e' identica alla versione in arrivo (misurato: `merge --ff-only`
+ *  abortisce lo stesso). Qui si dice QUALI file e in che stato sono, invece di
+ *  lasciare che git abortisca con un messaggio che il chiamante buttava via:
+ *   - `blocking`: modificato qui e diverso dalla versione in arrivo -> committalо
+ *     o stash, altrimenti il pull non parte (la modifica non e' in origin);
+ *   - `already`: la copia locale e' gia' identica alla versione in arrivo -> la
+ *     modifica e' gia' nel repo remoto: ripristinare il file non perde niente.
+ *  Gli altri file sporchi restano fuori: l'arrivo non li tocca e non bloccano. */
+const localChanges = (repo: string, head: string, origin: string): { blocking: string[]; already: string[] } => {
+  const blocking: string[] = [];
+  const already: string[] = [];
+  for (const file of dirtyTracked(repo)) {
+    if (!touchedBy(repo, head, origin, file)) continue;
+    if (sameAsCommit(repo, origin, file)) already.push(file);
+    else blocking.push(file);
+  }
+  return { blocking, already };
+};
+
+/** Messaggio d'errore in una riga: e' quello che il toast puo' mostrare. */
+const errText = (e: unknown): string => {
+  const raw =
+    e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+  return raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(' ');
+};
+
 /** Pull esplicito verso origin: solo fast-forward, mai force, mai merge.
- *  Fallisce (mai Half-state) se la storia e' divergente: il chiamante riceve
- *  `{ error: 'pull-failed' }` e niente viene sovrascritto a meta'. */
+ *  Fallisce (mai Half-state) se la storia e' divergente, se la rete manca o se
+ *  ci sono modifiche locali da sovrascrivere: il chiamante riceve
+ *  `{ error: 'pull-failed', detail }` e niente viene sovrascritto a meta'. */
 const defaultPull = (repo: string): void => {
   const res = spawnSync('git', ['pull', '--ff-only'], {
     cwd: repo,
-    stdio: 'ignore',
+    encoding: 'utf8',
     windowsHide: true,
     timeout: 60000,
   });
   if (res.error) throw res.error;
-  if (res.status !== 0) throw new Error('git pull --ff-only fallito');
+  if (res.status !== 0) {
+    // stderr catturato: e' l'unica riga che dice PERCHE' ("Your local changes
+    // to the following files would be overwritten..."). Prima finiva perso.
+    const msg = `${res.stderr ?? ''}${res.stdout ?? ''}`.trim();
+    throw new Error(msg || 'git pull --ff-only fallito');
+  }
 };
 
 /** Esegue sync.ps1 del repo con gli stessi parametri del sync manuale
@@ -332,6 +407,16 @@ export const runSync = async (deps: SyncDeps = {}): Promise<SyncOk | SyncError> 
     // origin e' gia' avanti (mai sync alla cieca sulla rete).
     const local = getStatus({}, { configDir: cfg, repo });
     if (local.behindOrigin) {
+      // Prima del pull: git rifiuterebbe di sovrascrivere le modifiche locali,
+      // senza dire a chi chiama quali sono. Qui i file si nominano e si
+      // distinguono quelli che bloccano davvero da quelli gia' in origin.
+      const origin = originHead(repo);
+      if (local.head && origin) {
+        const report = localChanges(repo, local.head, origin.sha);
+        if (report.blocking.length > 0 || report.already.length > 0) {
+          return { error: 'local-changes', blocking: report.blocking, already: report.already };
+        }
+      }
       try {
         (deps.runFetch ?? defaultFetch)(repo);
       } catch {
@@ -340,15 +425,15 @@ export const runSync = async (deps: SyncDeps = {}): Promise<SyncOk | SyncError> 
       }
       try {
         (deps.runPull ?? defaultPull)(repo);
-      } catch {
-        return { error: 'pull-failed' };
+      } catch (e) {
+        return { error: 'pull-failed', detail: errText(e) };
       }
     }
 
     try {
       (deps.runScript ?? defaultScript)(repo, cfg);
-    } catch {
-      return { error: 'sync-failed' };
+    } catch (e) {
+      return { error: 'sync-failed', detail: errText(e) };
     }
 
     // sync.ps1 ha riscritto il manifest: commit/at del giro e stamp, che

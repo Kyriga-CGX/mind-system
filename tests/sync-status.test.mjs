@@ -265,4 +265,90 @@ assert.strictEqual(p.githubAhead, true, 'bare avanti su main: githubAhead true s
 statusMod.getStatus({}, spyProbe);
 assert.deepStrictEqual(probes, [fakeRepo], 'senza probe: nessun ls-remote');
 
-console.log('TEST OK: shape status, installato-vs-HEAD, .new, nessun fetch senza remote:true, probe ls-remote per githubAhead, sync reale con backup, errori come { error }');
+// 8f) modifiche locali su un file che l'arrivo tocca -> local-changes con i
+// nomi, e il pull NON parte: git abortirebbe ("Your local changes ... would be
+// overwritten"). Prima del fix il toast diceva solo "pull-failed" e i file
+// non erano nominati. Visto dal vivo il 2026-12-11 su README.md.
+const cfg4 = path.join(root, 'cfg4');
+const repo4 = path.join(root, 'repo4');
+fs.mkdirSync(path.join(cfg4, 'mind'), { recursive: true });
+const git4 = (...args) => spawnSync('git', ['-C', repo4, ...args], { encoding: 'utf8' });
+spawnSync('git', ['init', repo4], { encoding: 'utf8' });
+fs.writeFileSync(path.join(repo4, 'doc.md'), 'base\n');
+fs.writeFileSync(path.join(repo4, 'keep.txt'), 'k\n');
+git4('add', '.');
+git4('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-m', 'uno');
+const base4 = git4('rev-parse', 'HEAD').stdout.trim();
+fs.writeFileSync(path.join(repo4, 'doc.md'), 'arrivo\n');
+git4('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-am', 'due');
+const tip4 = git4('rev-parse', 'HEAD').stdout.trim();
+git4('reset', '--hard', base4);
+git4('update-ref', 'refs/remotes/origin/main', tip4);
+fs.writeFileSync(path.join(repo4, 'doc.md'), 'locale\n');
+fs.writeFileSync(path.join(repo4, 'keep.txt'), 'k locale\n');
+const writeManifest4 = (commit, stamp) => {
+  fs.writeFileSync(path.join(cfg4, 'mind', 'installed.json'), JSON.stringify({
+    version: 2, at: new Date().toISOString(), stamp, repo: repo4, commit, files: {}
+  }, null, 2));
+};
+writeManifest4(base4, 'x');
+const touched4 = { fetch: 0, pull: 0, script: 0 };
+let out4 = await statusMod.runSync({
+  configDir: cfg4,
+  repo: repo4,
+  runFetch: () => { touched4.fetch++; },
+  runPull: () => { touched4.pull++; },
+  runScript: () => { touched4.script++; },
+});
+assert.strictEqual(out4.error, 'local-changes', 'dirty + arrivo che tocca: local-changes: ' + JSON.stringify(out4));
+assert.deepStrictEqual(out4.blocking, ['doc.md'], "blocca solo il file toccato e diverso dall'arrivo: " + JSON.stringify(out4.blocking));
+assert.deepStrictEqual(out4.already, [], 'nessun file gia\' in origin in questo caso');
+assert.deepStrictEqual(touched4, { fetch: 0, pull: 0, script: 0 },
+  'con modifiche bloccanti non si tocca ne\' la rete ne\' lo script');
+
+// 8g) sporco ma l'arrivo NON tocca il file -> il pull procede: la modifica
+// resta locale e non e' un motivo per fermare il sync.
+git4('reset', '--hard', base4);
+fs.writeFileSync(path.join(repo4, 'keep.txt'), 'solo locale\n');
+writeManifest4(base4, 'x');
+const ffPull4 = (r) => {
+  const origin = spawnSync('git', ['-C', r, 'rev-parse', 'refs/remotes/origin/main'], { encoding: 'utf8' }).stdout.trim();
+  const m = spawnSync('git', ['-C', r, 'merge', '--ff-only', origin], { encoding: 'utf8' });
+  if (m.status !== 0) throw new Error((m.stderr || 'merge --ff-only fallito').trim());
+};
+const script4 = (r, c) => {
+  const head = spawnSync('git', ['-C', r, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+  fs.writeFileSync(path.join(c, 'mind', 'installed.json'), JSON.stringify({
+    version: 2, at: new Date().toISOString(), stamp: 'y', repo: r, commit: head, files: {}
+  }, null, 2));
+};
+const calls4 = { fetch: 0, pull: 0 };
+out4 = await statusMod.runSync({
+  configDir: cfg4,
+  repo: repo4,
+  runFetch: () => { calls4.fetch++; },
+  runPull: (r) => { calls4.pull++; ffPull4(r); },
+  runScript: script4,
+});
+assert.strictEqual(out4.commit, tip4, 'modifica locale non toccata: il pull deve procedere: ' + JSON.stringify(out4));
+assert.deepStrictEqual(calls4, { fetch: 1, pull: 1 }, 'fetch e pull una volta sola');
+
+// 8h) modifica locale identica alla versione in arrivo -> blocca lo stesso
+// (git confronta work tree e indice, non il risultato del merge: misurato con
+// `merge --ff-only` in un repo usa-e-getta), ma il file va in `already`:
+// ripristinarlo non perde niente.
+git4('reset', '--hard', base4);
+fs.writeFileSync(path.join(repo4, 'doc.md'), 'arrivo\n');
+writeManifest4(base4, 'x');
+out4 = await statusMod.runSync({
+  configDir: cfg4,
+  repo: repo4,
+  runFetch: () => { throw new Error('non deve fare fetch'); },
+  runPull: () => { throw new Error('non deve fare pull'); },
+  runScript: () => { throw new Error('non deve girare lo script'); },
+});
+assert.strictEqual(out4.error, 'local-changes', 'identico a origin blocca comunque: ' + JSON.stringify(out4));
+assert.deepStrictEqual(out4.blocking, [], 'bloccante no: la modifica e\' gia\' in origin');
+assert.deepStrictEqual(out4.already, ['doc.md'], 'il file gia\' in origin va in already: ' + JSON.stringify(out4.already));
+
+console.log('TEST OK: shape status, installato-vs-HEAD, .new, nessun fetch senza remote:true, probe ls-remote per githubAhead, sync reale con backup, local-changes con nomi, errori come { error }');

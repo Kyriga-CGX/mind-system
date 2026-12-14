@@ -228,11 +228,30 @@ export default {
         ` config=${configPath || 'assente'} pattern=${patterns.length}`
     );
 
+    // Agente di uscita (no-orchestration): nessuna redazione, nessuno stato,
+    // nessun ripristino. Convenzione condivisa con mind.js: marcatore <MIND_OFF>.
+    const mindOffSessions = new Set();
+    const systemText = (parts) =>
+      Array.isArray(parts)
+        ? parts.map((p) => (typeof p === 'string' ? p : (p && p.text) || '')).join('\n')
+        : '';
+    const isMindOff = (event) => {
+      const sid = event?.sessionID || event?.session?.id;
+      if (sid && mindOffSessions.has(sid)) return true;
+      const agent = event?.agent || event?.prompt?.agent || event?.session?.agent;
+      return String(agent || '').trim().toLowerCase() === 'no-orchestration';
+    };
+
     // 1) Redazione sul payload in uscita: system + transcript, appena prima della
     //    chiamata al modello. Non tocca la cronologia su disco.
     await ctx.session.hook('context', (event) => {
       try {
         if (!event) return;
+        if (isMindOff(event) || systemText(event.system).includes('<MIND_OFF>')) {
+          const sid = event?.sessionID || event?.session?.id;
+          if (sid) mindOffSessions.add(sid);
+          return;
+        }
         if (configState.level !== 'active' && Array.isArray(event.system)) {
           const joined = event.system
             .map((p) => (typeof p === 'string' ? p : (p && p.text) || ''))
@@ -258,6 +277,7 @@ export default {
     //    con i valori reali, non con i placeholder.
     await ctx.tool.hook('execute.before', (event) => {
       try {
+        if (isMindOff(event)) return;
         // Nessun fallback sull'ultima sessione vista: un placeholder si ripristina
         // solo nella sessione che lo ha generato (o nel bucket "unknown").
         const s = getSession(sessionKeyOf(event), config, false);

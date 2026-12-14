@@ -8,3 +8,4 @@
 duo.md
 cloudgx-coder.md
 mind-orchestrator.md
+no-orchestration.md
