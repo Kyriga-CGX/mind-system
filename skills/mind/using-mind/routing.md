@@ -38,6 +38,7 @@ Un esempio per intent (quello che riduce gli errori su DeepSeek/Qwen):
 ```
 costruire:  mind-brainstorming → mind-planning → mind-implementation → mind-verification
             pulizia senza cambio stack → mind-refactor | endpoint e contratti → mind-api
+            **mod per gioco host (Minecraft Java, Fabric/Forge/NeoForge) → mind-mod** (recon versioni dal vivo → struttura del mod → asset: base CC0 → Blockbench/Blender → QA mesh pre-import → export JSON/PNG dell'host → packaging jar → gate d'uso in gioco) → mind-verification
 design-ui:  Design Track (vedi sotto) → mind-verification
             direzioni visive distinte da far scegliere → mind-design-explore (2-3 direzioni, poi la scelta è dell'utente)
             icona/marchio/favicon → mind-mark (brief → 3 direzioni mono → riduzione 16px → colore/varianti → export → verifica visiva) → mind-verification

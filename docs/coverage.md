@@ -13,7 +13,7 @@ La mappa si aggiorna quando una skill nasce o muore. Il test `tests/coverage.tes
 | Dati e database | `mind-data` | `mind-data-pipeline` | `mind-data` | `mind-data` + `mind-verification` |
 | Performance | `mind-performance` | `mind-performance` | `mind-performance` (web: `reference/web-frontend.md`) | `mind-performance` (rimisura) |
 | Mobile | `mind-explore` | `mind-mobile-pipeline` | `mind-mobile-pipeline` | `mind-verification` |
-| Videogiochi | `mind-game-design` | `mind-game-pipeline` | `mind-game-pipeline` | `playtest-critic` + `mind-verification` |
+| Videogiochi | `mind-game-design` | `mind-game-pipeline` | `mind-game-pipeline`, `mind-mod` | `playtest-critic` + `mind-verification` |
 | Infrastruttura e deploy | `mind-explore` | `mind-infra-pipeline` | `mind-devops` | `mind-verification` |
 | Sicurezza | `mind-security` | `mind-security` | `mind-breach` (gate auth) | `mind-security-audit-pipeline` |
 | Scrittura e documentazione | `stop-slop` | `mind-copy` | `mind-docs` (regole: `stop-slop/references/writing.md`) | `stop-slop` |
