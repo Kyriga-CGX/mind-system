@@ -1,6 +1,6 @@
 {
   "name": "mind-system",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Orchestrazione per agenti di codice: routing, skill, pipeline e gate verificabili.",
   "main": "index.js",
   "directories": {

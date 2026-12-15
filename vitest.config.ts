@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     include: ["**/*.test.ts"],
     exclude: ["node_modules/**", "**/node_modules/**", ".mind/reverse/**"],
+    // I test del Playable Gate avviano Edge headless (WebGL): in parallelo i
+    // worker si contendono il contesto GPU e falliscono a intermittenza.
+    fileParallelism: false,
   },
 });

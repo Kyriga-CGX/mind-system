@@ -167,7 +167,7 @@ function gateStatusFrom(value: unknown): string | null {
 const pluginDefinition = {
   id: "mind-v4",
   name: "Mind V4 Plugin",
-  version: "4.1.0",
+  version: "4.1.1",
   async setup(ctx: any) {
     const options = (ctx.options as PluginOptions) || {};
     const comfyUIBaseUrl = options.comfyUIBaseUrl || "http://127.0.0.1:8188";

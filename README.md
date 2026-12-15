@@ -4,7 +4,7 @@
 qualità, e registra perché una cosa è "fatta bene" — invece di lasciarlo all'improvvisazione del
 modello.
 
-`v4.1.0` · licenza MIT · 76 skill disponibili (60 mind + 9 agents + 7 Game Pack) · 19 pipeline · test 342/342
+`v4.1.1` · licenza MIT · 77 skill disponibili (61 mind + 9 agents + 7 Game Pack) · 19 pipeline · test 357/357
 
 ---
 
@@ -178,9 +178,9 @@ elenca le skill del sistema, il transform le nasconde dal registry. È disattiva
 il transform è distruttivo e va validato in una sessione live. Il probe scrive
 `.mind/diag/skill-transform.jsonl` con ciò che ha visto.
 
-Costo misurato con `node scripts/measure-skill-context.mjs` su 76 skill: tutte le descrizioni sono
-**30.905 caratteri (~7.727 token)**; un sistema ne usa **850–3.276** (riduzione ~89–97%). I corpi
-passano da 586 KB a 18–70 KB. Il taglio è reale solo se il filtro è attivo; senza filtro resta un
+Costo misurato con `node scripts/measure-skill-context.mjs` su 77 skill: tutte le descrizioni sono
+**31.702 caratteri (~7.926 token)**; un sistema ne usa **850–3.276** (riduzione ~90–97%). I corpi
+passano da 609 KB a 19–70 KB. Il taglio è reale solo se il filtro è attivo; senza filtro resta un
 guadagno di attenzione, non di token.
 
 ---
@@ -191,13 +191,19 @@ Una scena che "sembra" un gioco non è un gioco. Il Playable Gate avvia il proge
 headless reale (Edge/Chrome via DevTools Protocol) o in Godot, simula il tasto di movimento, misura
 lo spostamento del player e salva tre PNG prima/durante/dopo più un JSON di telemetria.
 
-- **PASS**: frame reali, player spostato oltre soglia, camera coerente, zero errori console, PNG validi.
-- **FAIL**: l'engine gira ma una misura non torna (il classico cubo fermo).
+- **PASS**: frame reali, player spostato oltre soglia, camera coerente, zero errori console, PNG validi
+  e **cambio visivo misurato**: gli screenshot before/after sono confrontati pixel per pixel
+  (soglia documentata: canale > 12 su 255, almeno 0,5% di pixel cambiati). La telemetria da sola
+  non basta: una scena che dichiara movimento restando ferma è un FAIL.
+- **FAIL**: l'engine gira ma una misura non torna (cubo fermo o telemetria bugiarda).
 - **BLOCKED**: manca browser o Godot. Non è successo e non si dichiara DONE.
 
 ```bash
 npx tsx scripts/run-playable-gate.ts --engine three --project .mind/templates/three-3d
 ```
+
+Fixture del gate: `three-correct` (PASS), `three-broken` (ferma, FAIL) e `three-lying`
+(telemetria falsa con immagine ferma, FAIL su `visual-change`).
 
 La rotta `gioco` spezza il lavoro in `game-boot → game-movement → game-camera → game-interaction →
 game-loop → game-polish`; nessuno stage si chiude senza il gate `playable`. Un solo builder possiede
@@ -293,6 +299,17 @@ Il `opencode.jsonc` del repo aggiunge solo il Game Pack locale:
 Tenere il plugin **solo** nella config globale evita che lo stesso plugin venga caricato due volte
 (globale + progetto) e registri hook duplicati.
 
+### Cosa sta nel clone e cosa è locale
+
+Il clone contiene il codice (router, plugin, gate, coordinatore, metriche) e **9 `SKILL.md`
+tracciati**: le 7 skill del Game Pack (`.mind/skills/mind-game-skills/skills`), il router del Game
+Pack e `ecosystem-health-check`. Le **61 skill mind** vivono in `~/.config/opencode/mind/skills` e
+le **9 skill agents** in `~/.agents/skills`: non sono nel repository e un clone pulito non le ha.
+Le **19 pipeline** stanno nelle 61 skill mind locali.
+
+`node scripts/verify-skills.mjs` è la verifica: stampa i tre root, il conteggio per root e il totale
+deduplicato (al 2026-12-15: 61 + 9 + 7 = 77).
+
 I segreti (webhook, chiavi API) vivono **solo** in `.env`, che è git-ignorato. Il repository non
 contiene credenziali: vedi `.gitignore`.
 
@@ -357,12 +374,13 @@ Gli asset, i modelli, i binari e il materiale di reverse engineering **non** sta
 
 ## Stato
 
-- Test: **342/342** (`npm test`) + **39/39** (`npm run test:node`).
+- Test: **357/357** (`npm test`, vitest con `fileParallelism: false`) + **40/40** (`npm run test:node`).
 - Typecheck: `npm run typecheck` esce **0** sul codice sorgente (i test restano eseguiti da vitest).
 - Validator del Game Pack: **OK** (7 skill). Trigger eval: **2 pass, 8 skip** con il catalogo
   attuale; gli skip sono skill di genere/disciplina non ancora scritte, non bug del router.
-- Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **BLOCKED** su Godot
-  (binario assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
+- Playable Gate: **PASS** sul template Three.js, **FAIL** sulla fixture ferma, **FAIL** sulla fixture
+  bugiarda (`three-lying`, telemetria falsa con immagine ferma), **BLOCKED** su Godot (binario
+  assente) e su engine sconosciuti. `BLOCKED` non è mai trattato come successo.
 - Metriche: persistite in `.mind/metrics.jsonl`; il plugin registra skill usage, esito gate e durata
   della rotta. La dashboard legge il file, non solo la memoria del processo.
 - Architettura V4: stabile. Il Game Pack è in costruzione per contratto, non per accumulo.

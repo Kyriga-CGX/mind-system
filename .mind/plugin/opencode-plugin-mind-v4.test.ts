@@ -81,7 +81,7 @@ describe("opencode-plugin-mind-v4", () => {
     expect(plugin).toBeDefined();
     expect(plugin.id).toBe("mind-v4");
     expect(plugin.name).toBe("Mind V4 Plugin");
-    expect(plugin.version).toBe("4.1.0");
+    expect(plugin.version).toBe("4.1.1");
     expect(typeof plugin.setup).toBe("function");
   });
 

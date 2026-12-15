@@ -1,5 +1,34 @@
 ﻿# Changelog
 
+## [4.1.1] - 2026-12-15
+
+### Chiusura audit #57
+
+**Playable Gate**
+- Check `visual-change`: screenshot before/after confrontati pixel per pixel con `pngjs`; soglia
+  documentata canale > 12 (0-255) e almeno 0,5% di pixel cambiati (`MIN_VISUAL_CHANGE_RATIO`). La
+  telemetria da sola non basta piu.
+- Nuova fixture `three-lying`: scena ferma che dichiara movimento; il gate restituisce `FAIL`
+  (non `BLOCKED`), con `player-movement` PASS e `visual-change` FAIL.
+- Test unitari del pixel diff (identiche, sotto soglia, sopra soglia, dimensioni diverse) e test
+  della fixture bugiarda.
+
+**Router e plugin**
+- Nuovo modulo `context-signals.ts`: `hasCode` da manifest/sorgenti del workspace, `isGame` ed
+  `engine` da marker Godot/Unity o da skill/gate della sessione, trigger sicurezza da
+  `.mind/auth-gate.md` o da skill/gate di sicurezza.
+- `decideFromText(text, context, triggersSecurity)` accetta il trigger; il plugin non passa piu
+  `{} as Context`.
+- Test: i segnali cambiano la rotta (esplorare -> costruire, gioco, security) e il contesto resta
+  compatto in `localModel`.
+
+**Documentazione, conteggi e test**
+- README: 77 skill (61 mind + 9 agents + 7 Game Pack), test 357/357 + 40/40 node, sezione clone vs
+  configurazione locale, stato Playable Gate con fixture bugiarda, misura contesto aggiornata.
+- `package-lock.json`: versione allineata (era 4.0.0).
+- `vitest.config.ts`: `fileParallelism: false` per evitare errori WebGL/Edge intermittenti dei
+  test Playable Gate in parallelo.
+
 ## [4.1.0] - 2026-12-12
 
 ### Runtime wiring e Playable Gate
